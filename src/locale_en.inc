@@ -290,7 +290,7 @@
 {L"Без анимации. Минимум перерисовки.",L"No animation. Minimal redraws."},
 {L"Плавное появление Дракулы и спокойные индикаторы.",L"Dracula fade and calm meters."},
 {L"Пульсация, мягкое свечение и частицы заставки.",L"Pulse, soft glow and intro particles."},
-{L"Детальная заставка, частицы и свечение. Лимит FPS — во вкладке Themes.",L"Detailed intro, particles and glow. Set the FPS limit in Themes."},
+{L"Переходы вкладок, световые шлейфы, отклик параметров, сигнальные маршруты и частицы. FPS — в Themes.",L"Tab reveals, light trails, parameter response, signal routes and embers. Set the FPS limit in Themes."},
 {L"✓ Граф Дракула при запуске",L"✓ Count Dracula at startup"},
 {L"Граф Дракула при запуске",L"Count Dracula at startup"},
 {L"Показать появление Дракулы",L"Replay Dracula intro"},

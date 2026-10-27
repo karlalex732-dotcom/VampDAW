@@ -19,7 +19,7 @@
 namespace vamp {
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
-constexpr int TrackCount=512, MasterChannel=512, PluginSlotCount=16, MaxBlock=4096, MaxVoices=4096, MaxBlockEvents=8192;
+constexpr int TrackCount=512, MasterChannel=512, MaxBlock=4096, MaxVoices=4096, MaxBlockEvents=8192;
 constexpr double MinTempo=10.,MaxTempo=999.;
 inline double clamp(double x, double lo, double hi) { return std::max(lo, std::min(hi, x)); }
 inline int barsForEnd(double beat){return (int)clamp(std::ceil(beat/4-1e-5),1,4096);}
@@ -45,6 +45,7 @@ struct Send{int target=MasterChannel;float gain=.25f;bool sidechain=false,preFad
 struct Slice{double start=0,end=0;float semitones=0,gain=1;bool reverse=false;};
 struct Marker{double beat=0;std::string name="Section";int color=0;};
 struct Track {
+    bool bus=false,fxCollapsed=false,channelEqEnabled=false,automationRead=true;int channelMode=0;Json channelEqState=Json::object();
     int folder=-1;float playlistHeight=0; // 0 follows the workspace; otherwise logical pixels.
     bool frozen=false;double freezeBpm=0;std::shared_ptr<Sample>freezeAudio;
     std::string name="Empty",patternName="Pattern 1"; int color=0, sound=0;
@@ -73,7 +74,7 @@ struct Project {
     std::vector<Groove>grooves;std::vector<ProjectVersion>versions;std::shared_ptr<Project>abWorking;
     std::vector<TrackFolder>folders;
     std::string name="Nocturne"; double bpm=112; int bars=8; bool loop=true;
-    double loopStart=0,loopEnd=0;std::vector<Marker>markers;
+    bool rangeEnabled=true;double loopStart=0,loopEnd=0;std::vector<Marker>markers;
     std::vector<Track>tracks=std::vector<Track>(8);Track master;
     Project(){master.name="Master";master.volume=.8f;}
 };

@@ -1,0 +1,595 @@
+{
+  "product": "VampDAW",
+  "version": "0.5.7-alpha",
+  "passed": true,
+  "application_sha256": "7683121457ab8c14ffcfbb2a09c04cf24ce8442063a66c65d06e52173b7fff34",
+  "tests": {
+    "viewport": {
+      "audio_device_opened": false,
+      "inherited_clip_cases": [
+        {
+          "mode": 0,
+          "passed": true,
+          "pixels_outside_owner": 0
+        },
+        {
+          "mode": 1,
+          "passed": true,
+          "pixels_outside_owner": 0
+        },
+        {
+          "mode": 2,
+          "passed": true,
+          "pixels_outside_owner": 0
+        },
+        {
+          "mode": 3,
+          "passed": true,
+          "pixels_outside_owner": 0
+        },
+        {
+          "mode": 4,
+          "passed": true,
+          "pixels_outside_owner": 0
+        },
+        {
+          "mode": 7,
+          "passed": true,
+          "pixels_outside_owner": 0
+        },
+        {
+          "mode": 9,
+          "passed": true,
+          "pixels_outside_owner": 0
+        },
+        {
+          "mode": 10,
+          "passed": true,
+          "pixels_outside_owner": 0
+        },
+        {
+          "mode": 11,
+          "passed": true,
+          "pixels_outside_owner": 0
+        }
+      ],
+      "partial_bottom_row": {
+        "passed": true,
+        "pixels_changed_when_revealing_more": 0,
+        "rows_sampled": 146
+      },
+      "passed": true,
+      "playlist_case_count": 16,
+      "playlist_cases": [
+        {
+          "changed_y_range": [
+            185,
+            -1
+          ],
+          "checked_above_y": 185,
+          "passed": true,
+          "row_offset": 0.5,
+          "size": [
+            1280,
+            720
+          ],
+          "theme": 0,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.15000000596046448
+        },
+        {
+          "changed_y_range": [
+            185,
+            -1
+          ],
+          "checked_above_y": 185,
+          "passed": true,
+          "row_offset": 0.9,
+          "size": [
+            1280,
+            720
+          ],
+          "theme": 0,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.15000000596046448
+        },
+        {
+          "changed_y_range": [
+            185,
+            -1
+          ],
+          "checked_above_y": 185,
+          "passed": true,
+          "row_offset": 0.5,
+          "size": [
+            1280,
+            720
+          ],
+          "theme": 0,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.5699999928474426
+        },
+        {
+          "changed_y_range": [
+            185,
+            -1
+          ],
+          "checked_above_y": 185,
+          "passed": true,
+          "row_offset": 0.9,
+          "size": [
+            1280,
+            720
+          ],
+          "theme": 0,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.5699999928474426
+        },
+        {
+          "changed_y_range": [
+            263,
+            -1
+          ],
+          "checked_above_y": 263,
+          "passed": true,
+          "row_offset": 0.5,
+          "size": [
+            1920,
+            1080
+          ],
+          "theme": 0,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.15000000596046448
+        },
+        {
+          "changed_y_range": [
+            263,
+            -1
+          ],
+          "checked_above_y": 263,
+          "passed": true,
+          "row_offset": 0.9,
+          "size": [
+            1920,
+            1080
+          ],
+          "theme": 0,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.15000000596046448
+        },
+        {
+          "changed_y_range": [
+            263,
+            -1
+          ],
+          "checked_above_y": 263,
+          "passed": true,
+          "row_offset": 0.5,
+          "size": [
+            1920,
+            1080
+          ],
+          "theme": 0,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.5699999928474426
+        },
+        {
+          "changed_y_range": [
+            263,
+            -1
+          ],
+          "checked_above_y": 263,
+          "passed": true,
+          "row_offset": 0.9,
+          "size": [
+            1920,
+            1080
+          ],
+          "theme": 0,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.5699999928474426
+        },
+        {
+          "changed_y_range": [
+            185,
+            -1
+          ],
+          "checked_above_y": 185,
+          "passed": true,
+          "row_offset": 0.5,
+          "size": [
+            1280,
+            720
+          ],
+          "theme": 5,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.15000000596046448
+        },
+        {
+          "changed_y_range": [
+            185,
+            -1
+          ],
+          "checked_above_y": 185,
+          "passed": true,
+          "row_offset": 0.9,
+          "size": [
+            1280,
+            720
+          ],
+          "theme": 5,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.15000000596046448
+        },
+        {
+          "changed_y_range": [
+            185,
+            -1
+          ],
+          "checked_above_y": 185,
+          "passed": true,
+          "row_offset": 0.5,
+          "size": [
+            1280,
+            720
+          ],
+          "theme": 5,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.5699999928474426
+        },
+        {
+          "changed_y_range": [
+            185,
+            -1
+          ],
+          "checked_above_y": 185,
+          "passed": true,
+          "row_offset": 0.9,
+          "size": [
+            1280,
+            720
+          ],
+          "theme": 5,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.5699999928474426
+        },
+        {
+          "changed_y_range": [
+            263,
+            -1
+          ],
+          "checked_above_y": 263,
+          "passed": true,
+          "row_offset": 0.5,
+          "size": [
+            1920,
+            1080
+          ],
+          "theme": 5,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.15000000596046448
+        },
+        {
+          "changed_y_range": [
+            263,
+            -1
+          ],
+          "checked_above_y": 263,
+          "passed": true,
+          "row_offset": 0.9,
+          "size": [
+            1920,
+            1080
+          ],
+          "theme": 5,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.15000000596046448
+        },
+        {
+          "changed_y_range": [
+            263,
+            -1
+          ],
+          "checked_above_y": 263,
+          "passed": true,
+          "row_offset": 0.5,
+          "size": [
+            1920,
+            1080
+          ],
+          "theme": 5,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.5699999928474426
+        },
+        {
+          "changed_y_range": [
+            263,
+            -1
+          ],
+          "checked_above_y": 263,
+          "passed": true,
+          "row_offset": 0.9,
+          "size": [
+            1920,
+            1080
+          ],
+          "theme": 5,
+          "toolbar_pixels_changed_by_clips": 0,
+          "vertical_zoom": 0.5699999928474426
+        }
+      ]
+    },
+    "workstation": {
+      "audio_device_opened": false,
+      "automation_bidirectional_sync": true,
+      "background_warp_cache": true,
+      "bilingual_tooltips_with_animation_off": true,
+      "cached_catalogue_no_startup_scan": true,
+      "current_case": {
+        "compact": true,
+        "language": 1,
+        "mode": 9,
+        "width": 2560
+      },
+      "dock_expand_restore_close": true,
+      "dock_native_click_cases": 24,
+      "dynamic_rack_slots": 24,
+      "empty_automation_baseline_visible": true,
+      "empty_automation_is_view_only": true,
+      "frames": 72,
+      "fx_delete_preserves_slot_positions": true,
+      "group_delete_one_undo": true,
+      "inline_automation_and_quantize": true,
+      "inline_delete_undo_redo": true,
+      "owned_panel_style_cases": 5,
+      "paint_ms_per_frame": {
+        "allocate_every_frame": 15.177066666666667,
+        "reuse_buffer": 14.124525
+      },
+      "passed": true,
+      "playlist_pointer_dispatch": true,
+      "range_both_edges_move_toggle": true,
+      "signal_icons": true,
+      "source_removal_buttons": true,
+      "source_removal_preserves_notes_and_files": true,
+      "source_removal_undo_redo": true,
+      "stereo_meters": true,
+      "tempo_ramp": true,
+      "themed_plugin_search": true,
+      "tooltip_setting_persisted": true,
+      "undo_steps_tested": 256
+    },
+    "responsiveness": {
+      "audio_device_opened": false,
+      "background_project_load": {
+        "completed": true,
+        "kickoff_ms": 0.2434,
+        "paint_during_load": true
+      },
+      "channel_eq_gesture_debounce": true,
+      "editor_message_fairness": {
+        "duration_ms": 1000,
+        "editor_frames": 40,
+        "editor_ticks": 40,
+        "host_frames": 67,
+        "synchronous_frame_paint": false
+      },
+      "frame_pulse_probe": {
+        "has_update": true,
+        "iconic": false,
+        "paint_calls": 0,
+        "visible": true
+      },
+      "passed": true,
+      "plugin_state_work": {
+        "during_playback": 0,
+        "full_rack_ms": 255.6675,
+        "plugins": 32,
+        "reads_for_one_edit": 1,
+        "single_dirty_ms": 6.6892,
+        "undo_preserves_other_instances": true,
+        "vst2_vst3_dirty_tracking": true
+      },
+      "scenes": [
+        {
+          "median_ms": 11.9101,
+          "mode": 0,
+          "p95_ms": 13.2356,
+          "phases_ms": [
+            1.9714050000000003,
+            0.99939,
+            8.317485,
+            0.4490000000000001,
+            0.00161,
+            0.12431,
+            0.026715000000000003
+          ],
+          "timer_ms": 0.0020074999999999997,
+          "tracks": 8
+        },
+        {
+          "median_ms": 13.6283,
+          "mode": 0,
+          "p95_ms": 16.7445,
+          "phases_ms": [
+            2.2656000000000005,
+            1.0697999999999999,
+            9.700614999999999,
+            0.5409149999999999,
+            0.0021300000000000004,
+            0.14309000000000002,
+            0.04102
+          ],
+          "timer_ms": 0.009882499999999999,
+          "tracks": 128
+        },
+        {
+          "median_ms": 7.1621,
+          "mode": 1,
+          "p95_ms": 7.8061,
+          "phases_ms": [
+            1.9817100000000003,
+            1.0344700000000002,
+            3.5727900000000004,
+            0.46203,
+            0.0014449999999999997,
+            0.124655,
+            0.0248
+          ],
+          "timer_ms": 0.0014975000000000001,
+          "tracks": 8
+        },
+        {
+          "median_ms": 6.9963,
+          "mode": 1,
+          "p95_ms": 7.581,
+          "phases_ms": [
+            1.803945,
+            0.9313200000000001,
+            3.6669050000000003,
+            0.46106,
+            0.0011699999999999996,
+            0.12498000000000001,
+            0.020395000000000003
+          ],
+          "timer_ms": 0.0102075,
+          "tracks": 128
+        },
+        {
+          "median_ms": 6.1141,
+          "mode": 2,
+          "p95_ms": 6.5416,
+          "phases_ms": [
+            2.02177,
+            1.0415050000000001,
+            2.40023,
+            0.5272549999999999,
+            0.0016449999999999998,
+            0.12811,
+            0.020454999999999997
+          ],
+          "timer_ms": 0.001475,
+          "tracks": 8
+        },
+        {
+          "median_ms": 6.3269,
+          "mode": 2,
+          "p95_ms": 6.8064,
+          "phases_ms": [
+            1.94529,
+            0.991825,
+            2.85845,
+            0.4592250000000001,
+            0.0014349999999999996,
+            0.12099000000000001,
+            0.021890000000000003
+          ],
+          "timer_ms": 0.009049999999999999,
+          "tracks": 128
+        },
+        {
+          "median_ms": 7.9151,
+          "mode": 3,
+          "p95_ms": 8.4042,
+          "phases_ms": [
+            2.1132800000000005,
+            1.06089,
+            4.24335,
+            0.38179,
+            0.002895,
+            0.13657999999999998,
+            0.029735000000000004
+          ],
+          "timer_ms": 0.0014,
+          "tracks": 8
+        },
+        {
+          "median_ms": 9.5068,
+          "mode": 3,
+          "p95_ms": 11.3753,
+          "phases_ms": [
+            2.3346500000000003,
+            1.1224599999999998,
+            5.620675,
+            0.39523499999999995,
+            0.0019150000000000003,
+            0.13277500000000003,
+            0.029695
+          ],
+          "timer_ms": 0.0083175,
+          "tracks": 128
+        }
+      ],
+      "video_feedback": {
+        "channel_settings_copy_paste": true,
+        "count_in_off_available": true,
+        "custom_colors_persist": true,
+        "last_touched_automation": true,
+        "manual_knobs_keep_automation_active": true,
+        "mini_mixer_scroll_pan_rec_mon": true,
+        "named_lanes": true,
+        "palette_colors": 48,
+        "time_signature_editing": true,
+        "track_copy_paste": true,
+        "video_9_deferred_by_user": true,
+        "videos_reviewed": 9,
+        "visible_playlist_add_track": true
+      }
+    },
+    "exports": {
+      "asio_driver_count": 2,
+      "binary_directory": "E:\\VampDAW",
+      "data_directory": "E:\\VampDAW\\work\\self-check-057",
+      "encoder_path": "E:\\VampDAW\\tools/ffmpeg/bin/ffmpeg.exe",
+      "exports": [
+        {
+          "bytes": 288044,
+          "format": "WAV"
+        },
+        {
+          "bytes": 25389,
+          "format": "MP3"
+        },
+        {
+          "bytes": 37005,
+          "format": "FLAC"
+        },
+        {
+          "bytes": 8992,
+          "format": "OGG Vorbis"
+        },
+        {
+          "bytes": 12598,
+          "format": "AAC / M4A"
+        },
+        {
+          "bytes": 31537,
+          "format": "Opus"
+        },
+        {
+          "bytes": 288054,
+          "format": "AIFF"
+        }
+      ],
+      "installed": false,
+      "passed": true,
+      "project_round_trip": true,
+      "settings_directory": "E:\\VampDAW\\work\\self-check-057\\Settings",
+      "settings_writable": true,
+      "standard_vst3_directory": "C:\\Program Files\\Common Files\\VST3",
+      "version": "0.5.7-alpha"
+    }
+  },
+  "original_bug_reproduced_before_fix": true,
+  "inherited_clipping_preserved_in_nine_painters": true,
+  "partial_rows_keep_full_geometry": true,
+  "full_surface_clear_prevents_fractional_scale_edge_accumulation": true,
+  "unchanged_audio_and_waveform_sources": [
+    "src/engine.cpp",
+    "src/dsp_workers.hpp",
+    "src/native_fx.cpp",
+    "src/playlist_waveform.hpp",
+    "src/playlist_waveform_ui.inc"
+  ],
+  "legacy_test_note": "The old standalone --playlist-waveform-check harness stalled and was terminated; it is not counted as passing. Current viewport tests include audio/Sample Lab paint clipping, and the waveform implementation is byte-identical to 0.5.6."
+}

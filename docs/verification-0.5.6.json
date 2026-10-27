@@ -1,0 +1,374 @@
+{
+  "product": "VampDAW",
+  "version": "0.5.6-alpha",
+  "passed": true,
+  "project_schema": 10,
+  "application_sha256": "911fb6bced6fbdcd0d440849b2791bc5cc4845b433817c6a643bb7da9e658956",
+  "tests": {
+    "ui": {
+      "audio_device_opened": false,
+      "automation_bidirectional_sync": true,
+      "background_warp_cache": true,
+      "bilingual_tooltips_with_animation_off": true,
+      "cached_catalogue_no_startup_scan": true,
+      "current_case": {
+        "compact": true,
+        "language": 1,
+        "mode": 9,
+        "width": 2560
+      },
+      "dock_expand_restore_close": true,
+      "dock_native_click_cases": 24,
+      "dynamic_rack_slots": 24,
+      "empty_automation_baseline_visible": true,
+      "empty_automation_is_view_only": true,
+      "frames": 72,
+      "fx_delete_preserves_slot_positions": true,
+      "group_delete_one_undo": true,
+      "inline_automation_and_quantize": true,
+      "inline_delete_undo_redo": true,
+      "owned_panel_style_cases": 5,
+      "paint_ms_per_frame": {
+        "allocate_every_frame": 7.199541666666666,
+        "reuse_buffer": 5.750304166666666
+      },
+      "passed": true,
+      "playlist_pointer_dispatch": true,
+      "range_both_edges_move_toggle": true,
+      "signal_icons": true,
+      "source_removal_buttons": true,
+      "source_removal_preserves_notes_and_files": true,
+      "source_removal_undo_redo": true,
+      "stereo_meters": true,
+      "tempo_ramp": true,
+      "themed_plugin_search": true,
+      "tooltip_setting_persisted": true,
+      "undo_steps_tested": 256
+    },
+    "responsiveness": {
+      "audio_device_opened": false,
+      "background_project_load": {
+        "completed": true,
+        "kickoff_ms": 0.307,
+        "paint_during_load": true
+      },
+      "channel_eq_gesture_debounce": true,
+      "editor_message_fairness": {
+        "duration_ms": 1000,
+        "editor_frames": 38,
+        "editor_ticks": 38,
+        "host_frames": 81,
+        "synchronous_frame_paint": false
+      },
+      "frame_pulse_probe": {
+        "has_update": true,
+        "iconic": false,
+        "paint_calls": 0,
+        "visible": true
+      },
+      "passed": true,
+      "plugin_state_work": {
+        "during_playback": 0,
+        "full_rack_ms": 291.3573,
+        "plugins": 32,
+        "reads_for_one_edit": 1,
+        "single_dirty_ms": 15.2154,
+        "undo_preserves_other_instances": true,
+        "vst2_vst3_dirty_tracking": true
+      },
+      "scenes": [
+        {
+          "median_ms": 11.6693,
+          "mode": 0,
+          "p95_ms": 12.2046,
+          "phases_ms": [
+            1.61904,
+            1.065525,
+            8.258815,
+            0.448855,
+            0.00193,
+            0.12533999999999998,
+            0.029019999999999997
+          ],
+          "timer_ms": 0.0024000000000000002,
+          "tracks": 8
+        },
+        {
+          "median_ms": 12.063,
+          "mode": 0,
+          "p95_ms": 12.5712,
+          "phases_ms": [
+            1.5944800000000001,
+            1.036895,
+            8.826215000000001,
+            0.41908,
+            0.00164,
+            0.121145,
+            0.022435
+          ],
+          "timer_ms": 0.0083825,
+          "tracks": 128
+        },
+        {
+          "median_ms": 6.7419,
+          "mode": 1,
+          "p95_ms": 7.2965,
+          "phases_ms": [
+            1.606215,
+            1.027495,
+            3.5405699999999993,
+            0.4793050000000001,
+            0.0014249999999999996,
+            0.124955,
+            0.020205
+          ],
+          "timer_ms": 0.001555,
+          "tracks": 8
+        },
+        {
+          "median_ms": 6.8472,
+          "mode": 1,
+          "p95_ms": 7.0703,
+          "phases_ms": [
+            1.58106,
+            0.9418399999999998,
+            3.6758800000000003,
+            0.48058000000000006,
+            0.0011999999999999997,
+            0.140465,
+            0.018250000000000002
+          ],
+          "timer_ms": 0.009685000000000001,
+          "tracks": 128
+        },
+        {
+          "median_ms": 5.285,
+          "mode": 2,
+          "p95_ms": 5.6047,
+          "phases_ms": [
+            1.566905,
+            0.9502850000000002,
+            2.1418399999999997,
+            0.47948499999999994,
+            0.001,
+            0.11819500000000002,
+            0.014745000000000001
+          ],
+          "timer_ms": 0.00162,
+          "tracks": 8
+        },
+        {
+          "median_ms": 6.3202,
+          "mode": 2,
+          "p95_ms": 6.7381,
+          "phases_ms": [
+            1.6929850000000002,
+            1.04109,
+            2.884845,
+            0.512775,
+            0.00218,
+            0.12772999999999998,
+            0.02529
+          ],
+          "timer_ms": 0.0093375,
+          "tracks": 128
+        },
+        {
+          "median_ms": 6.8873,
+          "mode": 3,
+          "p95_ms": 7.3058,
+          "phases_ms": [
+            1.6590749999999999,
+            0.9823550000000001,
+            3.7418749999999994,
+            0.33470999999999995,
+            0.0011949999999999999,
+            0.14717500000000003,
+            0.018039999999999997
+          ],
+          "timer_ms": 0.0037375,
+          "tracks": 8
+        },
+        {
+          "median_ms": 8.2741,
+          "mode": 3,
+          "p95_ms": 8.7614,
+          "phases_ms": [
+            1.592465,
+            1.0128050000000002,
+            5.131390000000001,
+            0.325175,
+            0.0014349999999999996,
+            0.12508999999999998,
+            0.020894999999999997
+          ],
+          "timer_ms": 0.00863,
+          "tracks": 128
+        }
+      ],
+      "video_feedback": {
+        "channel_settings_copy_paste": true,
+        "count_in_off_available": true,
+        "custom_colors_persist": true,
+        "last_touched_automation": true,
+        "manual_knobs_keep_automation_active": true,
+        "mini_mixer_scroll_pan_rec_mon": true,
+        "named_lanes": true,
+        "palette_colors": 48,
+        "time_signature_editing": true,
+        "track_copy_paste": true,
+        "video_9_deferred_by_user": true,
+        "videos_reviewed": 9,
+        "visible_playlist_add_track": true
+      }
+    },
+    "core": {
+      "audio_duration_ms": 10666.666666666666,
+      "benchmark_frames": 512000,
+      "benchmark_ms": 38.7658,
+      "comparison_to_FL_Studio": null,
+      "demo_energy": 306.5776103683995,
+      "passed": true,
+      "renderer_load_percent": 0.36342937500000005
+    },
+    "export_and_storage": {
+      "asio_driver_count": 2,
+      "binary_directory": "E:\\VampDAW",
+      "data_directory": "E:\\VampDAW\\work\\self-check-056",
+      "encoder_path": "E:\\VampDAW\\tools/ffmpeg/bin/ffmpeg.exe",
+      "exports": [
+        {
+          "bytes": 288044,
+          "format": "WAV"
+        },
+        {
+          "bytes": 25389,
+          "format": "MP3"
+        },
+        {
+          "bytes": 37005,
+          "format": "FLAC"
+        },
+        {
+          "bytes": 8992,
+          "format": "OGG Vorbis"
+        },
+        {
+          "bytes": 12598,
+          "format": "AAC / M4A"
+        },
+        {
+          "bytes": 31537,
+          "format": "Opus"
+        },
+        {
+          "bytes": 288054,
+          "format": "AIFF"
+        }
+      ],
+      "installed": false,
+      "passed": true,
+      "project_round_trip": true,
+      "settings_directory": "E:\\VampDAW\\work\\self-check-056\\Settings",
+      "settings_writable": true,
+      "standard_vst3_directory": "C:\\Program Files\\Common Files\\VST3",
+      "version": "0.5.6-alpha"
+    }
+  },
+  "paint_comparison": [
+    {
+      "mode": 0,
+      "tracks": 8,
+      "before_ms": 39.06,
+      "after_ms": 11.6693,
+      "ratio": 3.3472444791032885
+    },
+    {
+      "mode": 0,
+      "tracks": 128,
+      "before_ms": 40.5032,
+      "after_ms": 12.063,
+      "ratio": 3.357639061593302
+    },
+    {
+      "mode": 1,
+      "tracks": 8,
+      "before_ms": 26.8281,
+      "after_ms": 6.7419,
+      "ratio": 3.9793085035375784
+    },
+    {
+      "mode": 1,
+      "tracks": 128,
+      "before_ms": 27.1352,
+      "after_ms": 6.8472,
+      "ratio": 3.9629629629629632
+    },
+    {
+      "mode": 2,
+      "tracks": 8,
+      "before_ms": 22.0156,
+      "after_ms": 5.285,
+      "ratio": 4.1656764427625355
+    },
+    {
+      "mode": 2,
+      "tracks": 128,
+      "before_ms": 23.6403,
+      "after_ms": 6.3202,
+      "ratio": 3.740435429258568
+    },
+    {
+      "mode": 3,
+      "tracks": 8,
+      "before_ms": 29.2225,
+      "after_ms": 6.8873,
+      "ratio": 4.2429544233589365
+    },
+    {
+      "mode": 3,
+      "tracks": 128,
+      "before_ms": 35.9302,
+      "after_ms": 8.2741,
+      "ratio": 4.342490421919
+    }
+  ],
+  "unchanged_source_files_compared_to_055": 144,
+  "changed_source_files": [
+    "src/arrangement.inc",
+    "src/automation_editor.inc",
+    "src/button_icon_policy.inc",
+    "src/button_style.hpp",
+    "src/button_tooltips.inc",
+    "src/frame_pacer.hpp",
+    "src/installation_check.inc",
+    "src/loading_ui.inc",
+    "src/locale_ui048_ru.inc",
+    "src/localization.hpp",
+    "src/main.cpp",
+    "src/mixer_view.inc",
+    "src/model.cpp",
+    "src/native_fx.cpp",
+    "src/native_fx.hpp",
+    "src/native_fx_editor.cpp",
+    "src/navigation.inc",
+    "src/piano.inc",
+    "src/plugin.cpp",
+    "src/plugin.hpp",
+    "src/vst2_host.cpp",
+    "src/vst2_host.hpp",
+    "src/window_paint.hpp",
+    "src/workflow.inc",
+    "src/workstation.inc",
+    "src/workstation_actions.inc",
+    "src/workstation_upgrade.inc"
+  ],
+  "audio_render_math_and_worker_scheduler_unchanged": true,
+  "waveform_analysis_and_drawing_unchanged": true,
+  "limits": [
+    "Paint measurements are warm native-window fixture tests on this PC, not a promise of a particular FPS on every project or on a 14900K.",
+    "VST state tests use VST2/VST3 fixture plug-ins with a deliberate 4 ms state-query delay. Vendor editors and initialisation can have their own bottlenecks.",
+    "Project parsing and media reading run in the background. VST initialisation and state APIs remain on the UI thread for compatibility.",
+    "Video 9 was explicitly deferred by the user. No new folder/group or take-lane system was added."
+  ]
+}

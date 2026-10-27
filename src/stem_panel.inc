@@ -29,13 +29,15 @@
     void drawStemWidget(Painter&p,int id,float w,float h,HWND child){
         bool enabled=IsWindowEnabled(child),hover=child==stemHover,focus=GetFocus()==child;Color ink=enabled?textColor:muted;Rect r{0,0,w,h};bool combo=(id>=710&&id<=721)||id==737,check=id>=722&&id<=727,tab=id==740||id==741;
         if(id==736){p.fill(r,lineColor,2);p.fill({0,0,w*(float)clamp(stems.progress.load(),0,1),h},crimson,2);return;}
-        if(tab){bool active=id==740+stemSettingsTab;p.fill(r,active?alpha(crimson,28):raised,6);if(active)p.fill({8,h-2,w-16,2},crimson,1);p.text(stemControlText(child),r,11.5,active?crimson:ink,active,1);return;}
-        if(check){bool checked=stemCheck(id);p.fill(r,panel);p.fill({0,(h-15)/2,15,15},checked?crimson:lineColor,4);if(checked)p.text(L"✓",{0,(h-17)/2,15,17},12,bg,true,1);p.text(stemControlText(child),{22,0,w-22,h},11,ink);if(focus)p.line(22,h-1,w,h-1,crimson);return;}
+        ui::ButtonState state;state.enabled=enabled;state.focus=focus;state.pressed=(SendMessageW(child,BM_GETSTATE,0,0)&BST_PUSHED)!=0;state.hover=hover&&hoverGlowEnabled&&animationLevel>0?1.f:0.f;
+        auto palette=buttonPalette();
+        if(tab){bool active=id==740+stemSettingsTab;state.selected=active;ui::drawButtonChrome(p.g,r.f(),palette,state);buttonLabel(p,stemControlText(child),r,11,ui::nativeColor(ui::buttonInk(palette,state)),1,false);return;}
+        if(check){bool checked=stemCheck(id);p.fill(r,panel);auto mark=state;mark.focus=false;mark.selected=checked;mark.tone=ui::ButtonTone::Positive;ui::drawButtonChrome(p.g,{0,(h-15)/2,15,15},palette,mark);if(checked)p.text(L"✓",{0,(h-17)/2,15,17},12,ui::nativeColor(ui::buttonInk(palette,mark)),true,1);p.text(stemControlText(child),{22,0,w-22,h},11,ink);if(focus)p.line(22,h-1,w,h-1,crimson);return;}
         bool primary=id==732,readOnly=id==700||id==731;
-        p.fill(r,focus?crimson:hover&&enabled?alpha(crimson,135):lineColor,6);p.fill({1,1,w-2,h-2},primary&&enabled?crimson:hover&&enabled?alpha(crimson,35):raised,5);
+        state.primary=primary;p.fill(r,panel);if(combo||readOnly)p.fill(r,raised,5);ui::drawButtonChrome(p.g,r.f(),palette,state);ink=ui::nativeColor(ui::buttonInk(palette,state));
         std::wstring text=stemControlText(child);if(id==731){auto path=fs::path(text);text=L"↳ "+path.wstring();}if(id==737&&text.empty())text=ui::translate(L"Preview a stem after separation");
         if(combo){p.text(text,{9,0,w-31,h},11.5,ink,false,0,false);float x=w-13,y=h/2;p.line(x-3,y-2,x,y+1,ink,1.3f);p.line(x,y+1,x+3,y-2,ink,1.3f);}
-        else p.text(text,{readOnly?9.f:4.f,0,w-(readOnly?18.f:8.f),h},id==700||id==731?10.5f:11.5f,primary&&enabled?bg:ink,primary,readOnly?0:1,false);
+        else if(readOnly||!ui::drawButtonSymbol(p.g,r.f(),text,RGB(ink.GetR(),ink.GetG(),ink.GetB())))buttonLabel(p,text,{readOnly?9.f:8.f,0,w-(readOnly?18.f:16.f),h},id==700||id==731?10.5f:h>=32?13.f:11.f,ink,readOnly?0:1,false);
     }
     void paintStemControl(HWND child,HDC dc,int id){RECT r{};GetClientRect(child,&r);Graphics g(dc);g.ScaleTransform((float)stemZoom,(float)stemZoom);Painter p(g,fonts);drawStemWidget(p,id,(float)(r.right/stemZoom),(float)(r.bottom/stemZoom),child);}
     void paintStemBackground(Painter&p){
@@ -49,7 +51,7 @@
         try{if(msg==WM_ERASEBKGND)return 1;if(msg==WM_PAINT){WindowPaintBuffer buffer(h);a->paintStemControl(h,buffer.dc,(int)id);return 0;}
             if(msg==WM_MOUSEWHEEL&&!SendMessageW(h,CB_GETDROPPEDSTATE,0,0))return 0;
             if(msg==WM_MOUSEMOVE&&a->stemHover!=h){auto old=a->stemHover;a->stemHover=h;if(old)InvalidateRect(old,nullptr,FALSE);InvalidateRect(h,nullptr,FALSE);TRACKMOUSEEVENT tracking{sizeof tracking,TME_LEAVE,h,0};TrackMouseEvent(&tracking);}
-            if(msg==WM_MOUSELEAVE){a->stemHover=nullptr;InvalidateRect(h,nullptr,FALSE);}if(msg==WM_SETFOCUS||msg==WM_KILLFOCUS||msg==WM_ENABLE||msg==BM_SETCHECK||msg==CB_SETCURSEL)InvalidateRect(h,nullptr,FALSE);
+            if(msg==WM_MOUSELEAVE){a->stemHover=nullptr;InvalidateRect(h,nullptr,FALSE);}if(msg==WM_SETFOCUS||msg==WM_KILLFOCUS||msg==WM_ENABLE||msg==BM_SETCHECK||msg==BM_SETSTATE||msg==CB_SETCURSEL||msg==WM_LBUTTONDOWN||msg==WM_LBUTTONUP||msg==WM_KEYDOWN||msg==WM_KEYUP||msg==WM_CAPTURECHANGED)InvalidateRect(h,nullptr,FALSE);
             if(msg==WM_NCDESTROY)RemoveWindowSubclass(h,stemControlProc,id);
         }catch(const std::exception&e){a->queueStemError(e.what(),true);return 0;}catch(...){a->queueStemError("Blood Stems control error",true);return 0;}
         return DefSubclassProc(h,msg,w,l);

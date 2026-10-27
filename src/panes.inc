@@ -1,6 +1,7 @@
     void showEditor(int pane,bool toggle=false){
         if(editGesture)mouseUp();
         if(toggle&&editorVisible&&mode==pane){closePane(pane);return;}
+        if(pane==7&&mode==0&&automationVisible){automationStart=viewStart;automationSpan=visibleBars*4;normalizeAutomationView();}
         if(maximizedPane>=0&&maximizedPane!=pane){maximizedPane=-1;maximizeRestoreMode=-1;}
         mode=pane;editorVisible=true;navigationFocus=0;InvalidateRect(window,nullptr,FALSE);
     }

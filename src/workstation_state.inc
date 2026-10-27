@@ -22,7 +22,7 @@
     float browserWidth=260,inspectorWidth=234,mixerDockHeight=143,automationHeight=58,velocityHeight=77;
     Rect tempoRect{};ULONGLONG tempoEditTime=0;
     Rect instrumentDrop{};fs::path browserDragPath;bool browserDragging=false;
-    int hoverTool=-1;bool hoverVisible=false;ULONGLONG hoverStarted=0;Rect hoverRect{};
+    int hoverTool=-1;bool hoverVisible=false,tooltipsEnabled=true;ULONGLONG hoverStarted=0;Rect hoverRect{};Hit hoverHit{None,{}};std::wstring hoverTitle,hoverDetail,hoverShortcut;Rect tooltipBox{};
     int canvasScrollX=0,canvasScrollY=0;double deviceZoom=1;std::vector<HFONT>deviceFonts;
     int maximizedPane=-1,navigationFocus=0,maximizeRestoreMode=-1;int browserVisibleRows=1;Rect browserList{};
     struct NavBar{Rect rail;int id;double value,total,page;bool vertical;};std::vector<NavBar>navBars;NavBar activeNav{};float navGrab=0;

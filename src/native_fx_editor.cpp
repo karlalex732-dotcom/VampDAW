@@ -1,5 +1,7 @@
 #include "plugin_brand.hpp"
 #include "native_window_style.hpp"
+#include "native_popup.hpp"
+#define TrackPopupMenu vamp::ui::trackPopupMenu
 #include "window_lifecycle.hpp"
 #include "native_fx.hpp"
 #include "localization.hpp"
@@ -20,6 +22,14 @@ const COLORREF&background=ui::nativePalette.panel,&panelColor=ui::nativePalette.
 std::wstring numberFx(double value,int digits=1){std::wostringstream s;s<<std::fixed<<std::setprecision(digits)<<value;return s.str();}
 void fillFx(HDC dc,RECT rect,COLORREF color){auto brush=CreateSolidBrush(color);FillRect(dc,&rect,brush);DeleteObject(brush);}
 void textFx(HDC dc,const std::wstring&value,RECT rect,COLORREF color=ink,UINT flags=DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS){SetTextColor(dc,color);SetBkMode(dc,TRANSPARENT);auto localized=ui::translate(value);DrawTextW(dc,localized.c_str(),-1,&rect,flags);}
+void buttonTextFx(HDC dc,const std::wstring&value,RECT rect,COLORREF color){auto old=SelectObject(dc,ui::nativeFont());rect.left+=6;rect.right-=6;textFx(dc,value,rect,color,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);SelectObject(dc,old);}
+COLORREF buttonFx(NativeEffect&fx,HDC dc,RECT rect,bool selected=false,bool primary=false,bool enabled=true){
+    ui::ButtonState state;state.selected=selected;state.primary=primary;state.enabled=enabled;
+    if(EqualRect(&rect,&fx.hoverRect)&&ui::hoverMotionEnabled&&ui::hoverMotionLevel>0)state.hover=fx.hoverGlow.value;
+    if(IsWindowVisible(fx.window)&&(GetKeyState(VK_LBUTTON)&0x8000)){POINT point;GetCursorPos(&point);ScreenToClient(fx.window,&point);state.pressed=PtInRect(&rect,point)!=FALSE;}
+    {Gdiplus::Graphics g(dc);ui::drawButtonChrome(g,{(float)rect.left,(float)rect.top,(float)(rect.right-rect.left),(float)(rect.bottom-rect.top)},ui::nativePalette,state);}
+    return ui::buttonInk(ui::nativePalette,state);
+}
 struct LayoutFx {
     int w,h,cols,row,header;double zoom;
     LayoutFx(HWND window,double scale,int kind):zoom(scale){RECT r;GetClientRect(window,&r);w=r.right;h=r.bottom;cols=(int)clamp(w/(240*scale),1,4);row=(int)(64*scale);header=(int)((kind==29?242:kind==31?160:142)*scale);}
@@ -57,12 +67,12 @@ void fxHoverInput(NativeEffect&fx,UINT message,LPARAM l){
 #include "oracle_editor.inc"
 void NativeEffect::paint(){
     if(kind==46){paintAssistant(*this);return;}
-    PAINTSTRUCT ps;HDC target=BeginPaint(window,&ps);LayoutFx layout(window,zoom,kind);HDC dc=CreateCompatibleDC(target);auto bitmap=CreateCompatibleBitmap(target,std::max(1,layout.w),std::max(1,layout.h));auto oldBitmap=SelectObject(dc,bitmap);
+    PAINTSTRUCT ps;HDC target=BeginPaint(window,&ps);LayoutFx layout(window,zoom,kind);HDC dc=CreateCompatibleDC(target);auto bitmap=createPaintBitmap(target,layout.w,layout.h);auto oldBitmap=SelectObject(dc,bitmap);
     fillFx(dc,{0,0,layout.w,layout.h},background);fillFx(dc,{0,0,layout.w,4},accent);
     auto font=CreateFontW((int)(16*zoom),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto titleFont=CreateFontW((int)(27*zoom),0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto oldFont=SelectObject(dc,titleFont);
     textFx(dc,wide(spec().name),{22,14,layout.w-255,56});SelectObject(dc,font);
     textFx(dc,L"KARSEI  /  VAMP PLUGINS",{23,57,layout.w-30,80},mutedInk);
-    const wchar_t*buttons[]={activeB?L"B ▾":L"A ▾",L"Copy A/B",L"Preset ▾"};int widths[]={53,88,100};int x=layout.w-255;for(int i=0;i<3;i++){RECT r{x,20,x+widths[i]-5,53};fillFx(dc,r,panelColor);textFx(dc,buttons[i],r,i==0?accent:ink,DT_CENTER|DT_VCENTER|DT_SINGLELINE);x+=widths[i];}
+    const wchar_t*buttons[]={activeB?L"B ▾":L"A ▾",L"Copy A/B",L"Preset ▾"};int widths[]={53,88,100};int x=layout.w-255;for(int i=0;i<3;i++){RECT r{x,20,x+widths[i]-5,53};auto color=buttonFx(*this,dc,r,i==0);buttonTextFx(dc,buttons[i],r,color);x+=widths[i];}
     double input=20*std::log10(std::max(1e-7f,inputPeak.load())),output=20*std::log10(std::max(1e-7f,outputPeak.load()));
     textFx(dc,L"IN "+numberFx(input)+L" dBFS   OUT "+numberFx(output)+L" dBFS   GR "+numberFx(reduction.load())+L" dB",{22,87,layout.w-22,110});
     RECT meter{22,115,layout.w-22,121};fillFx(dc,meter,panelColor);meter.right=meter.left+(int)((meter.right-meter.left)*clamp((output+60)/60,0,1));fillFx(dc,meter,accent);
@@ -84,6 +94,8 @@ LRESULT CALLBACK NativeEffect::windowProc(HWND h,UINT message,WPARAM w,LPARAM l)
     if(self->kind==46)return assistantWindowProc(*self,h,message,w,l);
     auto refresh=[&]{if(self->kind==0){ShowScrollBar(h,SB_VERT,FALSE);InvalidateRect(h,nullptr,FALSE);return;}LayoutFx z(h,self->zoom,self->kind);SCROLLINFO si{sizeof si,SIF_RANGE|SIF_PAGE|SIF_POS};si.nMin=0;si.nMax=(int)((self->spec().parameters.size()+z.cols-1)/z.cols)*z.row;si.nPage=std::max(1,z.h-z.header-40);self->scroll=(int)clamp(self->scroll,0,std::max(0,si.nMax-(int)si.nPage));si.nPos=self->scroll;SetScrollInfo(h,SB_VERT,&si,TRUE);InvalidateRect(h,nullptr,FALSE);};
     auto hit=[&](int x,int y){if(self->kind==0){RECT r;GetClientRect(h,&r);return eqParameterAt(*self,EqLayout(r.right,r.bottom),x,y);}LayoutFx z(h,self->zoom,self->kind);if(y<z.header||y>z.h-35)return -1;for(size_t i=0;i<self->spec().parameters.size();i++){auto rect=z.rect((int)i,self->scroll);POINT point{x,y};if(PtInRect(&rect,point))return(int)i;}return -1;};
+    if(message==WM_KEYDOWN&&(GetKeyState(VK_CONTROL)&0x8000)&&(w=='Z'||w=='Y')){bool redo=w=='Y'||(GetKeyState(VK_SHIFT)&0x8000);auto&from=redo?self->editorRedo:self->editorUndo;auto&to=redo?self->editorUndo:self->editorRedo;if(!from.empty()){to.push_back(self->state());auto state=from.back();from.pop_back();self->restore(state);self->edited=true;refresh();}return 0;}
+    if(message==WM_LBUTTONDOWN||message==WM_LBUTTONDBLCLK||message==WM_RBUTTONUP||(message==WM_MOUSEWHEEL&&GetTickCount64()-self->editorWheelTime>250)){auto current=self->state();if(self->editorUndo.empty()||self->editorUndo.back()!=current)self->editorUndo.push_back(std::move(current));self->editorRedo.clear();}if(message==WM_MOUSEWHEEL)self->editorWheelTime=GetTickCount64();
     if(self->kind==0&&equalizerInput(*self,h,message,w,l)){refresh();return 0;}
     switch(message){
         case WM_PAINT:self->paint();return 0;
@@ -108,5 +120,5 @@ LRESULT CALLBACK NativeEffect::windowProc(HWND h,UINT message,WPARAM w,LPARAM l)
         case WM_CAPTURECHANGED:self->drag=-1;return 0;
     }return DefWindowProcW(h,message,w,l);
 }
-void NativeEffect::editor(HWND parent){if(window){ShowWindow(window,SW_SHOW);SetForegroundWindow(window);return;}static bool registered=false;if(!registered){WNDCLASSW c{};c.style=CS_DBLCLKS;c.lpfnWndProc=windowProc;c.hInstance=pluginUiModule();c.lpszClassName=nativeEffectClass;c.hCursor=LoadCursorW(nullptr,IDC_ARROW);RegisterClassW(&c);registered=true;}auto title=wide(spec().name)+L" / VampDAW";window=CreateWindowExW(0,nativeEffectClass,title.c_str(),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN|(kind==0||kind==46?0:WS_VSCROLL),CW_USEDEFAULT,CW_USEDEFAULT,1000,kind==0?740:kind==46?760:660,parent,nullptr,pluginUiModule(),this);if(window){ui::watchHoverWindow(window);ui::styleNativePanel(window);installPanelEscape(window);BOOL dark=TRUE;DwmSetWindowAttribute(window,20,&dark,sizeof dark);SetTimer(window,1,66,nullptr);ShowWindow(window,SW_SHOW);}}
+void NativeEffect::editor(HWND parent){if(window){ShowWindow(window,SW_SHOW);SetForegroundWindow(window);return;}static bool registered=false;if(!registered){WNDCLASSW c{};c.style=CS_DBLCLKS;c.lpfnWndProc=windowProc;c.hInstance=pluginUiModule();c.lpszClassName=nativeEffectClass;c.hCursor=LoadCursorW(nullptr,IDC_ARROW);RegisterClassW(&c);registered=true;}auto title=wide(spec().name)+L" / VampDAW";window=CreateWindowExW(0,nativeEffectClass,title.c_str(),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN|(kind==0||kind==46?0:WS_VSCROLL),CW_USEDEFAULT,CW_USEDEFAULT,1000,kind==0?740:kind==46?760:660,parent,nullptr,pluginUiModule(),this);if(window){ui::watchHoverWindow(window);ui::styleNativePanel(window);installPanelEscape(window);BOOL dark=TRUE;DwmSetWindowAttribute(window,20,&dark,sizeof dark);SetTimer(window,1,kind==0?16:33,nullptr);ShowWindow(window,SW_SHOW);}}
 }

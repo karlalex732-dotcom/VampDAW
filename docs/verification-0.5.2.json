@@ -1,0 +1,98 @@
+{
+  "product": "VampDAW",
+  "version": "0.5.2-alpha",
+  "passed": true,
+  "application_sha256": "43657a1bcf941543a7204e4015e8ba569e1959c3584559a1dfb2f41d03cae4fd",
+  "project_schema": 10,
+  "tests": {
+    "ui": {
+      "audio_device_opened": false,
+      "automation_bidirectional_sync": true,
+      "background_warp_cache": true,
+      "current_case": {
+        "compact": true,
+        "language": 1,
+        "mode": 9,
+        "width": 2560
+      },
+      "dynamic_rack_slots": 24,
+      "empty_automation_baseline_visible": true,
+      "empty_automation_is_view_only": true,
+      "frames": 72,
+      "group_delete_one_undo": true,
+      "inline_automation_and_quantize": true,
+      "inline_delete_undo_redo": true,
+      "paint_ms_per_frame": {
+        "allocate_every_frame": 27.2108375,
+        "reuse_buffer": 26.195095833333337
+      },
+      "passed": true,
+      "playlist_pointer_dispatch": true,
+      "range_both_edges_move_toggle": true,
+      "stereo_meters": true,
+      "tempo_ramp": true,
+      "undo_steps_tested": 256
+    },
+    "export_and_storage": {
+      "asio_driver_count": 2,
+      "binary_directory": "E:\\VampDAW",
+      "data_directory": "E:\\VampDAW\\work\\self-check-052",
+      "encoder_path": "E:\\VampDAW\\tools/ffmpeg/bin/ffmpeg.exe",
+      "exports": [
+        {
+          "bytes": 288044,
+          "format": "WAV"
+        },
+        {
+          "bytes": 25389,
+          "format": "MP3"
+        },
+        {
+          "bytes": 37005,
+          "format": "FLAC"
+        },
+        {
+          "bytes": 8992,
+          "format": "OGG Vorbis"
+        },
+        {
+          "bytes": 12598,
+          "format": "AAC / M4A"
+        },
+        {
+          "bytes": 31537,
+          "format": "Opus"
+        },
+        {
+          "bytes": 288054,
+          "format": "AIFF"
+        }
+      ],
+      "installed": false,
+      "passed": true,
+      "project_round_trip": true,
+      "settings_directory": "E:\\VampDAW\\work\\self-check-052\\Settings",
+      "settings_writable": true,
+      "standard_vst3_directory": "C:\\Program Files\\Common Files\\VST3",
+      "version": "0.5.2-alpha"
+    }
+  },
+  "unchanged_source_files_compared_to_051": 163,
+  "base_release_verification": [
+    "verification-0.5.0.json",
+    "verification-0.5.1.json"
+  ],
+  "pointer_coverage": [
+    "Playlist add/drag over clips and playhead",
+    "Expand using real action dispatcher",
+    "Large-editor point returned to Playlist",
+    "Playlist right-click eraser",
+    "Undo/Redo inline erase",
+    "Delete inline selected point",
+    "Playlist tempo line and expanded view"
+  ],
+  "clips_preserved": true,
+  "limits": [
+    "Automated GUI checks do not validate external ASIO hardware or every commercial plug-in."
+  ]
+}

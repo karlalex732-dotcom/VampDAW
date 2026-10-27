@@ -1,6 +1,6 @@
         if(argc>2&&std::wstring(argv[1])==L"--self-check") {
             fs::path reportPath=fs::absolute(argv[2]);
-            Json report={{"version","0.4.19-alpha"},{"passed",false}};
+            Json report={{"version","0.5.7-alpha"},{"passed",false}};
             try {
                 auto paths=AppPaths::current();
                 if(argc>4&&std::wstring(argv[3])==L"--data-dir") {

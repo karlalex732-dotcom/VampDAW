@@ -29,6 +29,7 @@ public:
     static constexpr int ParameterCapacity=32;
     std::array<std::atomic<double>,ParameterCapacity>values{};
     std::atomic<bool>edited{false};
+    std::atomic<uint32_t>lastTouchedId{0};std::atomic<uint64_t>lastTouchedTime{0};
     std::unique_ptr<AssistantCapture>assistantCapture;
     AssistantPlan assistantPlan;bool assistantAuto=true,assistantMaster=false,assistantApplied=false;
     bool assistantAnyPlugins=false,assistantStandalone=false;Json assistantOverrides=Json::object();
@@ -45,6 +46,8 @@ public:
     struct EqAnalysis{std::array<std::atomic<float>,4096>input{},inputR{},output{},outputR{};std::atomic<uint64_t>head{0};};
     std::unique_ptr<EqAnalysis>eqAnalysis;
     std::atomic<bool>analyzerRunning{false};bool analyzerEnabled=true,analyzerPre=false;int eqSelected=0;bool eqDragging=false;float eqDragY=0;double eqDragGain=0;
+    std::array<double,32>eqCurveParameters{};double eqCurveRate=0;int eqCurveSelected=-1;std::array<float,800>eqTotalDb{},eqBandDb{};ULONGLONG eqSpectrumTime=0;
+    std::vector<Json>editorUndo,editorRedo;ULONGLONG editorWheelTime=0;
     std::array<float,512>eqSpectrum{};uint64_t eqSpectrumHead=~uint64_t(0);
     std::array<double,ParameterCapacity>bankA{},bankB{};bool activeB=false;
     std::atomic<int>quality{0};HWND window=nullptr;float zoom=1;int scroll=0,drag=-1;float dragX=0;double dragValue=0;

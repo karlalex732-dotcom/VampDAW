@@ -1,4 +1,4 @@
-VampDAW 0.4.19-alpha — corresponding source / GPL-3.0-only
+VampDAW 0.5.7-alpha — corresponding source / GPL-3.0-only
 
 The source archive is included in every offline installer, in Sources, and is also
 provided separately. No subscription or further permission is required to access it.
@@ -30,7 +30,7 @@ Build on Windows 11 x64:
    alongside the application in tools/ffmpeg/bin/. No executable is extracted at runtime.
    Then run:
      .\build.ps1 -Tests
-     .\build.ps1 -NoCopy -OutputName VampDAW-0.4.19.exe
+     .\build.ps1 -NoCopy -OutputName VampDAW-0.5.7.exe
    Zig compiles C++17 for native x64 Windows, with its static C++ runtime.
 5. To build the installer, download Inno Setup 6.7.3 from the official release:
    https://github.com/jrsoftware/issrc/releases/tag/is-6_7_3

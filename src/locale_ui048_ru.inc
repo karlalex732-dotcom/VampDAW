@@ -130,7 +130,7 @@
 {L"Bounce cancelled; original clips preserved",L"Bounce отменён; исходные клипы сохранены"},
 {L"Bounce in place ready · clean audio lane · Ctrl+Z restores sources",L"Bounce готов · аудио на соседней дорожке · Ctrl+Z вернёт исходники"},
 
-{L"VampDAW Alpha 0.4.10\nNative x64 DAW / Windows 11.\nGNU GPLv3 / source code in Sources.\n\nTest VST3 and USB with your devices.\n47 built-in effects, including mastering tools and Oracle.\nBlood Stems: local neural audio separation.\nNight Arranger: local rule-based arrangement using your material.",L"VampDAW Alpha 0.4.10\nНативная x64 DAW / Windows 11.\nGNU GPLv3 / исходники в Sources.\n\nПроверьте VST3 и USB на своих устройствах.\n47 встроенных эффектов, включая мастеринг и Oracle.\nBlood Stems: локальное нейросетевое разделение аудио.\nNight Arranger: локальная аранжировка по правилам из вашего материала."},
+{L"VampDAW Alpha 0.5.7\nNative x64 DAW / Windows 11.\nGNU GPLv3 / source code in Sources.\n\nTest VST3 and USB with your devices.\n47 built-in effects, including mastering tools and Oracle.\nBlood Stems: local neural audio separation.\nNight Arranger: local rule-based arrangement using your material.",L"VampDAW Alpha 0.5.7\nНативная x64 DAW / Windows 11.\nGNU GPLv3 / исходники в Sources.\n\nПроверьте VST3 и USB на своих устройствах.\n47 встроенных эффектов, включая мастеринг и Oracle.\nBlood Stems: локальное нейросетевое разделение аудио.\nNight Arranger: локальная аранжировка по правилам из вашего материала."},
 
 {L"MIDI controllers…",L"MIDI-контроллеры…"},
 {L"MIDI Controllers",L"MIDI-контроллеры"},

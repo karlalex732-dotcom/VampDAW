@@ -1,0 +1,111 @@
+{
+  "product": "VampDAW",
+  "version": "0.5.3-alpha",
+  "passed": true,
+  "application_sha256": "c7880a14face03f12045e0f87c50474b8805f97787cc4d4fa283576473c99ec1",
+  "project_schema": 10,
+  "tests": {
+    "ui": {
+      "audio_device_opened": false,
+      "automation_bidirectional_sync": true,
+      "background_warp_cache": true,
+      "current_case": {
+        "compact": true,
+        "language": 1,
+        "mode": 9,
+        "width": 2560
+      },
+      "dynamic_rack_slots": 24,
+      "empty_automation_baseline_visible": true,
+      "empty_automation_is_view_only": true,
+      "frames": 72,
+      "fx_delete_preserves_slot_positions": true,
+      "group_delete_one_undo": true,
+      "inline_automation_and_quantize": true,
+      "inline_delete_undo_redo": true,
+      "paint_ms_per_frame": {
+        "allocate_every_frame": 29.059729166666667,
+        "reuse_buffer": 28.629162500000003
+      },
+      "passed": true,
+      "playlist_pointer_dispatch": true,
+      "range_both_edges_move_toggle": true,
+      "source_removal_buttons": true,
+      "source_removal_preserves_notes_and_files": true,
+      "source_removal_undo_redo": true,
+      "stereo_meters": true,
+      "tempo_ramp": true,
+      "undo_steps_tested": 256
+    },
+    "core": {
+      "audio_duration_ms": 10666.666666666666,
+      "benchmark_frames": 512000,
+      "benchmark_ms": 40.3045,
+      "comparison_to_FL_Studio": null,
+      "demo_energy": 306.5776103683995,
+      "passed": true,
+      "renderer_load_percent": 0.37785468749999995
+    },
+    "source_removal_core": {
+      "empty_source_silent": true,
+      "independent_audio_preserved": true,
+      "legacy_source_preserved": true,
+      "notes_and_clips_roundtrip": true,
+      "passed": true,
+      "sample_reload": true
+    },
+    "export_and_storage": {
+      "asio_driver_count": 2,
+      "binary_directory": "E:\\VampDAW",
+      "data_directory": "E:\\VampDAW\\work\\self-check-053",
+      "encoder_path": "E:\\VampDAW\\tools/ffmpeg/bin/ffmpeg.exe",
+      "exports": [
+        {
+          "bytes": 288044,
+          "format": "WAV"
+        },
+        {
+          "bytes": 25389,
+          "format": "MP3"
+        },
+        {
+          "bytes": 37005,
+          "format": "FLAC"
+        },
+        {
+          "bytes": 8992,
+          "format": "OGG Vorbis"
+        },
+        {
+          "bytes": 12598,
+          "format": "AAC / M4A"
+        },
+        {
+          "bytes": 31537,
+          "format": "Opus"
+        },
+        {
+          "bytes": 288054,
+          "format": "AIFF"
+        }
+      ],
+      "installed": false,
+      "passed": true,
+      "project_round_trip": true,
+      "settings_directory": "E:\\VampDAW\\work\\self-check-053\\Settings",
+      "settings_writable": true,
+      "standard_vst3_directory": "C:\\Program Files\\Common Files\\VST3",
+      "version": "0.5.3-alpha"
+    }
+  },
+  "unchanged_source_files_compared_to_052": 157,
+  "base_release_verification": [
+    "verification-0.5.0.json",
+    "verification-0.5.1.json",
+    "verification-0.5.2.json"
+  ],
+  "limits": [
+    "Empty MIDI sources use sound=-1 and should be opened with 0.5.3 or later.",
+    "Automated checks use VST2/VST3 fixtures; external hardware and every commercial plug-in were not tested."
+  ]
+}

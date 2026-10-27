@@ -1,5 +1,5 @@
-#define AppVersion "0.4.19-alpha"
-#define AppNumericVersion "0.4.19.0"
+#define AppVersion "0.5.7-alpha"
+#define AppNumericVersion "0.5.7.0"
 #ifndef Stage
   #define Stage "..\build\installer-stage"
 #endif
@@ -8,7 +8,7 @@
 AppId={{B03D437B-A588-4B11-9AD7-1BB136FEF240}
 AppName=VampDAW
 AppVersion={#AppVersion}
-AppVerName=VampDAW Alpha 0.4.19
+AppVerName=VampDAW Alpha 0.5.7
 AppPublisher=Karsei
 VersionInfoCompany=Karsei
 VersionInfoVersion={#AppNumericVersion}
@@ -21,7 +21,7 @@ ArchitecturesAllowed=x64compatible and not arm64
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.22000
 OutputDir=..\dist
-OutputBaseFilename=VampDAW-0.4.19-alpha-win64-Setup
+OutputBaseFilename=VampDAW-0.5.7-alpha-win64-Setup
 SetupIconFile=..\assets\vamp.ico
 UninstallDisplayIcon={app}\VampDAW.exe
 UninstallDisplayName=VampDAW Alpha

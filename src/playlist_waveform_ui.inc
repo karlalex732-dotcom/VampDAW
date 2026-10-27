@@ -1,7 +1,7 @@
     PlaylistWaveformCache playlistWaveforms;
     void drawPlaylistWaveform(Painter&p,const std::shared_ptr<Sample>&audio,const Clip&clip,Rect box,float start,float unit,Color color,const TempoMap&clock){
         auto peaks=playlistWaveforms.get(audio,window);float center=box.y+box.h*.5f,amplitude=std::max(1.f,(box.h-4)*.5f);
-        float displayScale=peaks&&peaks->peak>1e-9f?1.f/peaks->peak:1.f;
+        float displayScale=peaks&&peaks->peak>1e-9f?1.f/peaks->peak:1.f;displayScale*=(float)waveformZoom;
         float left=std::max(box.x,arrangement.x),right=std::min(box.x+box.w,arrangement.x+arrangement.w);
         p.line(left,center,right,center,alpha(color,65));
         for(float x=left;x<right;x+=1){

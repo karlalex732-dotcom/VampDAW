@@ -8,6 +8,7 @@
 #include <thread>
 #include <vector>
 #include <memory>
+#include <algorithm>
 namespace vamp {
 inline int availableDspProcessors(){DWORD n=GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);return (int)std::max<DWORD>(1,n?n:std::thread::hardware_concurrency());}
 inline int resolvedDspProcessors(int requested,int available){return requested<=0?std::max(1,available):std::clamp(requested,1,std::max(1,available));}
@@ -27,7 +28,7 @@ public:
             try{auto*slot=w.get();w->thread=std::thread([this,slot]{CoInitializeEx(nullptr,COINIT_MULTITHREADED);_mm_setcsr(_mm_getcsr()|0x8040);DWORD index=0;HANDLE mm=AvSetMmThreadCharacteristicsW(L"Pro Audio",&index);while(WaitForSingleObject(slot->start,INFINITE)==WAIT_OBJECT_0){if(quit)break;drain();SetEvent(slot->done);}if(mm)AvRevertMmThreadCharacteristics(mm);CoUninitialize();});workers.push_back(std::move(w));count++;}catch(...){CloseHandle(w->start);CloseHandle(w->done);break;}
         }
     }
-    void run(int n,void*data,void(*fn)(void*,int)){if(n<2||!count){for(int i=0;i<n;i++)fn(data,i);return;}jobs=n;context=data;task=fn;next=0;generation.fetch_add(1,std::memory_order_release);int awake=std::min(count,n-1);for(int i=0;i<awake;i++)SetEvent(workers[i]->start);drain();
+    void run(int n,void*data,void(*fn)(void*,int),int blockFrames=4096){if(n<2||!count){for(int i=0;i<n;i++)fn(data,i);return;}jobs=n;context=data;task=fn;next=0;generation.fetch_add(1,std::memory_order_release);int useful=std::max(1,n*std::max(1,blockFrames)/512);int awake=std::min({count,n-1,useful-1});for(int i=0;i<awake;i++)SetEvent(workers[i]->start);drain();
         // Each worker is already running. Individual waits avoid the 64-handle limit.
         for(int i=0;i<awake;i++)WaitForSingleObject(workers[i]->done,INFINITE);
     }

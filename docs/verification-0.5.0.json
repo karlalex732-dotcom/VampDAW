@@ -1,0 +1,285 @@
+{
+  "product": "VampDAW",
+  "version": "0.5.0-alpha",
+  "passed": true,
+  "application_sha256": "2eb392428971ea568f91c206986cc6e22376cc4480e676eb1dcc7ea4281ef1dd",
+  "languages": [
+    "English",
+    "Russian"
+  ],
+  "project_schema": 10,
+  "tests": {
+    "core": {
+      "audio_duration_ms": 10666.666666666666,
+      "benchmark_frames": 512000,
+      "benchmark_ms": 35.4522,
+      "comparison_to_FL_Studio": null,
+      "demo_energy": 306.5776103683995,
+      "passed": true,
+      "renderer_load_percent": 0.332364375
+    },
+    "workstation_core": {
+      "continuous_scroll": true,
+      "legacy_version": 8,
+      "passed": true,
+      "quantize_strength": true,
+      "sparse_slots": 48,
+      "tempo_clock_round_trips": 1847
+    },
+    "workstation_ui": {
+      "audio_device_opened": false,
+      "background_warp_cache": true,
+      "current_case": {
+        "compact": true,
+        "language": 1,
+        "mode": 9,
+        "width": 2560
+      },
+      "dynamic_rack_slots": 24,
+      "frames": 72,
+      "group_delete_one_undo": true,
+      "inline_automation_and_quantize": true,
+      "paint_ms_per_frame": {
+        "allocate_every_frame": 29.001441666666665,
+        "reuse_buffer": 29.638070833333334
+      },
+      "passed": true,
+      "range_both_edges_move_toggle": true,
+      "stereo_meters": true,
+      "tempo_ramp": true,
+      "undo_steps_tested": 256
+    },
+    "dsp_workers": {
+      "available_logical_processors": 20,
+      "dispatch": [
+        {
+          "block": 64,
+          "cores": 1,
+          "equal_results": true,
+          "new_median_us": 7.1,
+          "new_p95_us": 7.2,
+          "old_median_us": 7.1,
+          "old_p95_us": 7.2
+        },
+        {
+          "block": 128,
+          "cores": 1,
+          "equal_results": true,
+          "new_median_us": 14.1,
+          "new_p95_us": 15.0,
+          "old_median_us": 14.1,
+          "old_p95_us": 25.0
+        },
+        {
+          "block": 512,
+          "cores": 1,
+          "equal_results": true,
+          "new_median_us": 52.4,
+          "new_p95_us": 69.8,
+          "old_median_us": 52.4,
+          "old_p95_us": 65.0
+        },
+        {
+          "block": 64,
+          "cores": 8,
+          "equal_results": true,
+          "new_median_us": 13.0,
+          "new_p95_us": 17.9,
+          "old_median_us": 12.2,
+          "old_p95_us": 18.7
+        },
+        {
+          "block": 128,
+          "cores": 8,
+          "equal_results": true,
+          "new_median_us": 12.0,
+          "new_p95_us": 16.3,
+          "old_median_us": 12.3,
+          "old_p95_us": 17.5
+        },
+        {
+          "block": 512,
+          "cores": 8,
+          "equal_results": true,
+          "new_median_us": 20.4,
+          "new_p95_us": 28.3,
+          "old_median_us": 19.0,
+          "old_p95_us": 30.3
+        },
+        {
+          "block": 64,
+          "cores": 16,
+          "equal_results": true,
+          "new_median_us": 10.6,
+          "new_p95_us": 17.0,
+          "old_median_us": 18.5,
+          "old_p95_us": 24.4
+        },
+        {
+          "block": 128,
+          "cores": 16,
+          "equal_results": true,
+          "new_median_us": 21.1,
+          "new_p95_us": 36.3,
+          "old_median_us": 18.4,
+          "old_p95_us": 26.2
+        },
+        {
+          "block": 512,
+          "cores": 16,
+          "equal_results": true,
+          "new_median_us": 29.2,
+          "new_p95_us": 37.7,
+          "old_median_us": 28.4,
+          "old_p95_us": 35.6
+        },
+        {
+          "block": 64,
+          "cores": 20,
+          "equal_results": true,
+          "new_median_us": 11.9,
+          "new_p95_us": 16.8,
+          "old_median_us": 25.3,
+          "old_p95_us": 36.9
+        },
+        {
+          "block": 128,
+          "cores": 20,
+          "equal_results": true,
+          "new_median_us": 19.4,
+          "new_p95_us": 26.9,
+          "old_median_us": 25.4,
+          "old_p95_us": 29.6
+        },
+        {
+          "block": 512,
+          "cores": 20,
+          "equal_results": true,
+          "new_median_us": 31.8,
+          "new_p95_us": 46.1,
+          "old_median_us": 32.8,
+          "old_p95_us": 43.3
+        }
+      ],
+      "passed": true,
+      "real_renderer": [
+        {
+          "bit_identical_to_single_core": true,
+          "block_budget_us": 2666.6666666666665,
+          "cores": 1,
+          "worst_block_us": 44.4
+        },
+        {
+          "bit_identical_to_single_core": true,
+          "block_budget_us": 2666.6666666666665,
+          "cores": 8,
+          "worst_block_us": 16.5
+        },
+        {
+          "bit_identical_to_single_core": true,
+          "block_budget_us": 2666.6666666666665,
+          "cores": 16,
+          "worst_block_us": 15.6
+        },
+        {
+          "bit_identical_to_single_core": true,
+          "block_budget_us": 2666.6666666666665,
+          "cores": 20,
+          "worst_block_us": 21.3
+        }
+      ]
+    },
+    "eq_ui": {
+      "passed": true,
+      "sizes": [
+        [
+          720,
+          520
+        ],
+        [
+          1000,
+          740
+        ],
+        [
+          1440,
+          960
+        ]
+      ]
+    },
+    "vst_racks": {
+      "dynamic_racks": true,
+      "effect": "Processing Status Fixture",
+      "latency_samples": 0,
+      "master_slots": 16,
+      "multiple_parameter_lanes": false,
+      "passed": true,
+      "rack_energy": 271.7910473218118,
+      "rate_reconfiguration": true,
+      "state_round_trip": true,
+      "track_slots": 16
+    },
+    "export_and_storage": {
+      "asio_driver_count": 2,
+      "binary_directory": "E:\\VampDAW",
+      "data_directory": "E:\\VampDAW\\work\\self-check-050",
+      "encoder_path": "E:\\VampDAW\\tools/ffmpeg/bin/ffmpeg.exe",
+      "exports": [
+        {
+          "bytes": 288044,
+          "format": "WAV"
+        },
+        {
+          "bytes": 25389,
+          "format": "MP3"
+        },
+        {
+          "bytes": 37005,
+          "format": "FLAC"
+        },
+        {
+          "bytes": 8992,
+          "format": "OGG Vorbis"
+        },
+        {
+          "bytes": 12598,
+          "format": "AAC / M4A"
+        },
+        {
+          "bytes": 31537,
+          "format": "Opus"
+        },
+        {
+          "bytes": 288054,
+          "format": "AIFF"
+        }
+      ],
+      "installed": false,
+      "passed": true,
+      "project_round_trip": true,
+      "settings_directory": "E:\\VampDAW\\work\\self-check-050\\Settings",
+      "settings_writable": true,
+      "standard_vst3_directory": "C:\\Program Files\\Common Files\\VST3",
+      "version": "0.5.0-alpha"
+    }
+  },
+  "visual_review": [
+    "Playlist two-track grid and unused area",
+    "Playlist automation overlay and note/audio reference",
+    "Compact and expanded piano roll",
+    "Stereo mixer, channel EQ preview and long effect racks",
+    "Blood EQ at 720x520, 1000x740 and 1440x960"
+  ],
+  "performance_interpretation": {
+    "ui": "Buffer reuse avoids per-frame surface allocation. The recorded waveform paint benchmark did not demonstrate a frame-time improvement; no general FPS speedup is claimed.",
+    "workers": "All-core small-block dispatch improved in the recorded synthetic case. Other configurations can be slower. Real-renderer output was bit-identical in the tested 1/8/16/20-worker configurations.",
+    "warp": "Tempo-dependent Warp cache preparation now runs in the background. The previous playback plan stays active until new caches are ready.",
+    "comparison_to_other_daws": null
+  },
+  "limits": [
+    "Hardware ASIO drivers, external MIDI controllers and commercial plug-ins were not verified by these automated checks.",
+    "Navigation sliders for Playlist, piano time, audio and effect racks are continuous; discrete list and keyboard selection controls remain discrete.",
+    "Undo history has no fixed step-count cap and consumes available memory.",
+    "VST rack validation uses the included processing fixture; compatibility with every third-party plug-in is not implied.",
+    "This is an alpha build; saved schema-10 projects require VampDAW 0.5.0 or later."
+  ]
+}

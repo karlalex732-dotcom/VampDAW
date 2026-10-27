@@ -10,6 +10,7 @@ std::vector<Json>nativePluginCatalog();
 struct PluginNote { int offset=0,pitch=60,id=0;float velocity=.7f;bool on=true;int channel=0; };
 struct PluginInfo {std::string name, vendor,category;bool instrument=false;bool araAvailable=false;};
 struct PluginParameter{uint32_t id;std::string name,unit;};
+struct PluginTouch{uint32_t id=0;uint64_t time=0;};
 class Plugin {
 public:
     struct Impl; std::unique_ptr<Impl> impl;std::unique_ptr<NativeEffect>native;std::unique_ptr<Vst2Host>vst2;
@@ -22,6 +23,7 @@ public:
     int latency()const; bool instrument()const;bool acceptsNotes()const;
     Json audioBusLayout()const;
     bool takeChanges();std::vector<PluginParameter> parameters();void displayParameter(uint32_t id,double value);
+    PluginTouch lastTouch()const;
     bool setParameter(uint32_t id,double value);double parameterValue(uint32_t id)const;
     bool setParameterText(uint32_t id,const std::string&text);
     std::string parameterDisplay(uint32_t id,double normalized);

@@ -3,7 +3,7 @@ constexpr COLORREF eqColors[]={RGB(235,74,108),RGB(214,105,168),RGB(168,115,225)
 const wchar_t*eqTypes[]={L"Bell",L"Low shelf",L"High shelf",L"High-pass",L"Low-pass",L"Band-pass",L"Notch",L"Off"};
 struct EqLayout {
     int w,h;RECT graph;int bandY,detailY,outputY;
-    EqLayout(int width,int height):w(width),h(height){graph={54,153,w-56,std::max(263,h-181)};bandY=graph.bottom+30;detailY=graph.bottom+65;outputY=graph.bottom+122;}
+    EqLayout(int width,int height):w(width),h(height){graph={54,153,w-56,std::max(263,h-128)};bandY=graph.bottom+27;detailY=graph.bottom-58;outputY=graph.bottom+62;}
     double frequency(int x)const{return 20*std::pow(1000.,clamp((x-graph.left)/double(graph.right-graph.left),0,1));}
     int x(double hz)const{return graph.left+(int)(std::log(clamp(hz,20,20000)/20)/std::log(1000.)*(graph.right-graph.left));}
     int y(double db)const{return graph.top+(int)((18-clamp(db,-18,18))/36*(graph.bottom-graph.top));}
@@ -26,19 +26,19 @@ int eqParameterAt(const NativeEffect&fx,const EqLayout&z,int x,int y){
 void paintEqualizer(NativeEffect&fx,HDC dc,int width,int height){
     EqLayout z(width,height);fillFx(dc,{22,128,width-22,height-35},background);
     textFx(dc,L"7 BANDS / PARAMETRIC",{24,126,width-315,149},mutedInk);
-    fillFx(dc,{width-300,126,width-164,149},panelColor);textFx(dc,fx.analyzerEnabled?L"Spectrum: ON":L"Spectrum: OFF",{width-294,126,width-164,149},fx.analyzerEnabled?ink:mutedInk,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
-    fillFx(dc,{width-156,126,width-24,149},panelColor);textFx(dc,fx.analyzerPre?L"PRE / input":L"POST / output",{width-153,126,width-24,149},accent,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
+    auto spectrumInk=buttonFx(fx,dc,{width-300,126,width-164,149},fx.analyzerEnabled);textFx(dc,fx.analyzerEnabled?L"Spectrum: ON":L"Spectrum: OFF",{width-294,126,width-164,149},spectrumInk,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
+    auto preInk=buttonFx(fx,dc,{width-156,126,width-24,149},fx.analyzerPre);textFx(dc,fx.analyzerPre?L"PRE / input":L"POST / output",{width-153,126,width-24,149},preInk,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
     using namespace Gdiplus;
     {
         Graphics g(dc);g.SetSmoothingMode(SmoothingModeAntiAlias);
         RectF graph((float)z.graph.left,(float)z.graph.top,(float)(z.graph.right-z.graph.left),(float)(z.graph.bottom-z.graph.top));
         LinearGradientBrush backdrop(Gdiplus::Point(z.graph.left,z.graph.top),Gdiplus::Point(z.graph.left,z.graph.bottom),Color(255,26,20,36),Color(255,15,14,24));g.FillRectangle(&backdrop,graph);
-        auto saved=g.Save();g.SetClip(graph);
+        auto saved=g.Save();g.SetClip(graph,CombineModeIntersect);
         for(double hz:{20.,30.,40.,50.,70.,100.,150.,200.,300.,400.,500.,700.,1000.,1500.,2000.,3000.,4000.,5000.,7000.,10000.,15000.,20000.}){Pen grid(Color(255,43,34,52),1);g.DrawLine(&grid,z.x(hz),z.graph.top,z.x(hz),z.graph.bottom);}
         for(int db=-18;db<=18;db+=3){Pen grid(db==0?Color(255,115,82,109):Color(255,47,37,55),db==0?1.5f:1.f);g.DrawLine(&grid,z.graph.left,z.y(db),z.graph.right,z.y(db));}
         if(fx.analyzerEnabled&&fx.eqAnalysis){
             auto head=fx.eqAnalysis->head.load(std::memory_order_acquire);
-            if(head!=fx.eqSpectrumHead){
+            if(head!=fx.eqSpectrumHead&&GetTickCount64()-fx.eqSpectrumTime>=30){fx.eqSpectrumTime=GetTickCount64();
                 std::array<std::complex<double>,4096>signal,signalR;
                 auto&ring=fx.analyzerPre?fx.eqAnalysis->input:fx.eqAnalysis->output;
                 auto&right=fx.analyzerPre?fx.eqAnalysis->inputR:fx.eqAnalysis->outputR;
@@ -56,14 +56,9 @@ void paintEqualizer(NativeEffect&fx,HDC dc,int width,int height){
             shape.AddLine((int)z.graph.right,(int)z.graph.bottom,(int)z.graph.left,(int)z.graph.bottom);shape.CloseFigure();
             LinearGradientBrush spectrum(Gdiplus::Point(z.graph.left,z.graph.top),Gdiplus::Point(z.graph.left,z.graph.bottom),Color(110,219,67,111),Color(8,148,74,166));g.FillPath(&spectrum,&shape);
         }
-        std::array<NativeBiquad,7>filters;for(int band=0;band<7;band++){int base=eqBandBase(band);filters[band].set(eqFilterType(eqMode(fx,band)),eqValue(fx,base),eqValue(fx,base+2),eqValue(fx,base+1),fx.rate);}
-        int points=std::max(2,std::min(800,(int)(z.graph.right-z.graph.left)));std::vector<PointF>total(points),selected(points);
-        double wet=eqValue(fx,18)*.01,output=std::pow(10.,eqValue(fx,19)/20.);
-        for(int i=0;i<points;i++){
-            int x=z.graph.left+(int)(i/double(points-1)*(z.graph.right-z.graph.left));double hz=z.frequency(x);std::complex<double>response=1.;for(auto&filter:filters)response*=filter.response(hz,fx.rate);
-            total[i]=PointF((float)x,(float)z.y(20*std::log10(std::max(1e-12,std::abs(((1-wet)+wet*response)*output)))));
-            selected[i]=PointF((float)x,(float)z.y(20*std::log10(std::max(1e-12,std::abs(filters[fx.eqSelected].response(hz,fx.rate))))));
-        }
+        bool curveDirty=fx.eqCurveRate!=fx.rate||fx.eqCurveSelected!=fx.eqSelected;for(int i=0;i<32;i++)curveDirty|=fx.eqCurveParameters[i]!=fx.values[i].load();
+        if(curveDirty){fx.eqCurveRate=fx.rate;fx.eqCurveSelected=fx.eqSelected;for(int i=0;i<32;i++)fx.eqCurveParameters[i]=fx.values[i].load();std::array<NativeBiquad,7>filters;for(int band=0;band<7;band++){int base=eqBandBase(band);filters[band].set(eqFilterType(eqMode(fx,band)),eqValue(fx,base),eqValue(fx,base+2),eqValue(fx,base+1),fx.rate);}double wet=eqValue(fx,18)*.01,output=std::pow(10.,eqValue(fx,19)/20.);for(int i=0;i<800;i++){double hz=20*std::pow(1000.,i/799.);std::complex<double>response=1.;for(auto&filter:filters)response*=filter.response(hz,fx.rate);fx.eqTotalDb[i]=(float)(20*std::log10(std::max(1e-12,std::abs(((1-wet)+wet*response)*output))));fx.eqBandDb[i]=(float)(20*std::log10(std::max(1e-12,std::abs(filters[fx.eqSelected].response(hz,fx.rate)))));}}
+        int points=800;std::array<PointF,800>total,selected;for(int i=0;i<points;i++){float x=z.graph.left+i/799.f*(z.graph.right-z.graph.left);total[i]=PointF(x,(float)z.y(fx.eqTotalDb[i]));selected[i]=PointF(x,(float)z.y(fx.eqBandDb[i]));}
         COLORREF selectedColor=eqColors[fx.eqSelected];auto color=[&](int a,COLORREF c){return Color((BYTE)a,GetRValue(c),GetGValue(c),GetBValue(c));};
         GraphicsPath bandFill;bandFill.AddLines(selected.data(),points);bandFill.AddLine(selected.back(),PointF((float)z.graph.right,(float)z.y(0)));bandFill.AddLine(PointF((float)z.graph.right,(float)z.y(0)),PointF((float)z.graph.left,(float)z.y(0)));bandFill.CloseFigure();SolidBrush wash(color(22,selectedColor));g.FillPath(&wash,&bandFill);
         Pen bandPen(color(150,selectedColor),1.2f),glow(Color(35,235,100,141),7),curve(Color(255,246,220,233),2);g.DrawLines(&bandPen,selected.data(),points);g.DrawLines(&glow,total.data(),points);g.DrawLines(&curve,total.data(),points);
@@ -78,7 +73,7 @@ void paintEqualizer(NativeEffect&fx,HDC dc,int width,int height){
     int previous=-100;for(int hz:{20,50,100,200,500,1000,2000,5000,10000,20000}){int x=z.x(hz);if(x-previous<45&&hz!=20000)continue;previous=x;textFx(dc,hz>=1000?std::to_wstring(hz/1000)+L"k":std::to_wstring(hz),{x-24,z.graph.bottom+3,x+26,z.graph.bottom+23},mutedInk,DT_CENTER|DT_SINGLELINE|DT_VCENTER);}
     for(int band=0;band<7;band++){
         int base=eqBandBase(band),mode=eqMode(fx,band),x=z.x(eqValue(fx,base)),y=z.y(mode>=3?0:eqValue(fx,base+1));textFx(dc,std::to_wstring(band+1),{x-9,y-10,x+10,y+10},RGB(24,16,27),DT_CENTER|DT_SINGLELINE|DT_VCENTER);
-        auto r=z.tab(band);fillFx(dc,r,band==fx.eqSelected?RGB(57,34,53):panelColor);textFx(dc,std::to_wstring(band+1)+L"  "+(mode==7?L"OFF":numberFx(eqValue(fx,base+1),1)+L" dB"),r,mode==7?mutedInk:eqColors[band],DT_CENTER|DT_SINGLELINE|DT_VCENTER);
+        auto r=z.tab(band);auto color=buttonFx(fx,dc,r,band==fx.eqSelected);textFx(dc,std::to_wstring(band+1)+L"  "+(mode==7?L"OFF":numberFx(eqValue(fx,base+1),1)+L" dB"),r,band==fx.eqSelected?color:mode==7?mutedInk:eqColors[band],DT_CENTER|DT_SINGLELINE|DT_VCENTER);
     }
     int base=eqBandBase(fx.eqSelected);const wchar_t*labels[]={L"Frequency",L"Gain",L"Bandwidth / Q",L"Filter type ▾"};
     for(int i=0;i<4;i++){auto r=z.detail(i);fillFx(dc,r,panelColor);textFx(dc,labels[i],{r.left+10,r.top+1,r.right-10,r.top+23},mutedInk);std::wstring value=i==3?eqTypes[eqMode(fx,fx.eqSelected)]:numberFx(eqValue(fx,base+i),i==0?1:2)+(i==0?L" Hz":i==1?L" dB":L"");textFx(dc,value,{r.left+10,r.top+22,r.right-10,r.bottom-1},eqColors[fx.eqSelected]);}
@@ -108,7 +103,7 @@ bool equalizerInput(NativeEffect&fx,HWND window,UINT message,WPARAM w,LPARAM l){
         if(y>=126&&y<149&&x>=z.w-300){if(x<z.w-164){fx.analyzerEnabled=!fx.analyzerEnabled;fx.analyzerRunning=fx.analyzerEnabled;}else if(x>=z.w-156){fx.analyzerPre=!fx.analyzerPre;fx.eqSpectrumHead=~uint64_t(0);}return true;}
         for(int band=0;band<7;band++)if(inEqRect(z.tab(band),x,y)){fx.eqSelected=band;SetFocus(window);return true;}
         if(inEqRect(z.detail(3),x,y)){eqBandMenu(fx,window);return true;}
-        if(inEqRect(z.graph,x,y)){fx.eqSelected=eqPointBand(fx,z,x,y);fx.eqDragging=true;fx.dragX=(float)x;fx.eqDragY=(float)y;int base=eqBandBase(fx.eqSelected);fx.dragValue=fx.values[base].load();fx.eqDragGain=fx.values[base+1].load();SetFocus(window);SetCapture(window);return true;}
+        if(eqParameterAt(fx,z,x,y)>=0)return false;if(inEqRect(z.graph,x,y)){fx.eqSelected=eqPointBand(fx,z,x,y);fx.eqDragging=true;fx.dragX=(float)x;fx.eqDragY=(float)y;int base=eqBandBase(fx.eqSelected);fx.dragValue=fx.values[base].load();fx.eqDragGain=fx.values[base+1].load();SetFocus(window);SetCapture(window);return true;}
     }
     if(message==WM_LBUTTONDBLCLK&&inEqRect(z.graph,x,y)){int band=eqPointBand(fx,z,x,y);fx.eqSelected=band;fx.set(eqBandBase(band)+1,fx.spec().parameters[eqBandBase(band)+1].normalized(0),true);return true;}
     if(message==WM_RBUTTONUP&&inEqRect(z.graph,x,y)){fx.eqSelected=eqPointBand(fx,z,x,y);eqBandMenu(fx,window);return true;}
@@ -118,7 +113,7 @@ bool equalizerInput(NativeEffect&fx,HWND window,UINT message,WPARAM w,LPARAM l){
     if(message==WM_KEYDOWN){int base=eqBandBase(fx.eqSelected);bool control=GetKeyState(VK_CONTROL)&0x8000;
         if(w==VK_LEFT||w==VK_RIGHT){fx.set(base,fx.values[base].load()+(w==VK_LEFT?-1:1)*(control?.001:.005),true);return true;}
         if(w==VK_UP||w==VK_DOWN){fx.set(base+1,fx.spec().parameters[base+1].normalized(eqValue(fx,base+1)+(w==VK_DOWN?-1:1)*(control?.1:.5)),true);return true;}
-        if(w==VK_TAB){fx.eqSelected=(fx.eqSelected+((GetKeyState(VK_SHIFT)&0x8000)?6:1))%7;return true;}
+        if(w==VK_DELETE){fx.set(23+fx.eqSelected,1,true);return true;}if(w==VK_TAB){fx.eqSelected=(fx.eqSelected+((GetKeyState(VK_SHIFT)&0x8000)?6:1))%7;return true;}
         if(w==VK_ESCAPE){SendMessageW(window,WM_CLOSE,0,0);return true;}
     }
     return false;

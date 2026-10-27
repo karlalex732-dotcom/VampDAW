@@ -8,6 +8,7 @@
 using namespace vamp;
 namespace SB=Steinberg;namespace V=Steinberg::Vst;
 namespace {
+uint32_t stateReads=0,stateRestores=0;
 class FixturePlugin final:public BusTestPlugin {
     SB::uint32 refs=1;SB::tresult result=SB::kResultOk;bool failSetup=false,failActive=false;std::array<uint8_t,257>saved{};
 public:
@@ -18,8 +19,8 @@ public:
     SB::tresult PLUGIN_API setProcessing(SB::TBool active)override{return active?result:SB::kResultOk;}
     SB::tresult PLUGIN_API setupProcessing(V::ProcessSetup&s)override{return failSetup?SB::kInternalError:BusTestPlugin::setupProcessing(s);}
     SB::tresult PLUGIN_API setActive(SB::TBool active)override{return active&&failActive?SB::kInternalError:SB::kResultOk;}
-    SB::tresult PLUGIN_API getState(SB::IBStream*stream)override{SB::int32 written=0;return stream->write(saved.data(),(SB::int32)saved.size(),&written)==0&&written==saved.size()?SB::kResultOk:SB::kInternalError;}
-    SB::tresult PLUGIN_API setState(SB::IBStream*stream)override{SB::int32 read=0;return stream->read(saved.data(),(SB::int32)saved.size(),&read)==0&&read==saved.size()?SB::kResultOk:SB::kInternalError;}
+    SB::tresult PLUGIN_API getState(SB::IBStream*stream)override{++stateReads;wchar_t delay[16]{};GetEnvironmentVariableW(L"VAMP_FIXTURE_STATE_MS",delay,16);if(*delay)Sleep(_wtoi(delay));SB::int32 written=0;return stream->write(saved.data(),(SB::int32)saved.size(),&written)==0&&written==saved.size()?SB::kResultOk:SB::kInternalError;}
+    SB::tresult PLUGIN_API setState(SB::IBStream*stream)override{++stateRestores;SB::int32 read=0;return stream->read(saved.data(),(SB::int32)saved.size(),&read)==0&&read==saved.size()?SB::kResultOk:SB::kInternalError;}
     SB::tresult PLUGIN_API process(V::ProcessData&data)override{for(int c=0;c<2;c++)for(int n=0;n<data.numSamples;n++)data.outputs[0].channelBuffers32[c][n]=data.inputs[0].channelBuffers32[c][n];return 0;}
 };
 class Factory final:public SB::IPluginFactory {
@@ -33,5 +34,8 @@ public:
 }factory;
 }
 extern "C" __declspec(dllexport) SB::IPluginFactory* PLUGIN_API GetPluginFactory(){return &factory;}
+extern "C" __declspec(dllexport) uint32_t VampFixtureStateReads(){return stateReads;}
+extern "C" __declspec(dllexport) uint32_t VampFixtureStateRestores(){return stateRestores;}
+extern "C" __declspec(dllexport) void VampFixtureReset(){stateReads=stateRestores=0;}
 extern "C" __declspec(dllexport) bool PLUGIN_API InitDll(){return true;}
 extern "C" __declspec(dllexport) bool PLUGIN_API ExitDll(){return true;}

@@ -7,7 +7,7 @@
         fx.assistantApply=[this,source=std::weak_ptr<Plugin>(plug)](const AssistantPlan&plan){
             auto owner=source.lock();if(!owner)return false;int target=-1;for(int channel:channelIds())if(std::find(plugins[channel].begin(),plugins[channel].end(),owner)!=plugins[channel].end()){target=channel;break;}
             if(target<0||channel(target).frozen||recording||audioRecording||exportBusy)return false;
-            if(plan.steps.empty()||plugins[target].size()+plan.steps.size()>PluginSlotCount){notify(L"Oracle Assist: not enough free effect slots");return false;}
+            if(plan.steps.empty()){notify(L"Oracle Assist: not enough free effect slots");return false;}
             std::vector<std::shared_ptr<Plugin>>additions;int external=0,mapped=0;
             try{LoadingOperation loading(*this,L"Calibrating Oracle chain");auto built=buildOracleChain(plan,engine.rate,owner->native->assistantCapture.get(),[&](size_t done,size_t total){loading.update(L"Effect "+number(done)+L" / "+number(total),done/double(std::max<size_t>(1,total)));},songClock(project).bpmAt(engine.beat),engine.beat);owner->native->assistantReport=built.report;for(auto&stage:built.stages){additions.push_back(stage.effect);if(!stage.step.path.empty()){external++;mapped+=stage.mapped;}}for(size_t i=0;i<built.stages.size();i++)owner->native->assistantPlan.steps[i]=built.stages[i].step;}
             catch(const std::exception&e){error(e.what());return false;}

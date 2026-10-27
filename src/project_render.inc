@@ -12,7 +12,7 @@
             auto project=loadProject(argv[2]);PluginRack rack;Json loaded=Json::array();
             auto load=[&](const Track&track,int channel){if(track.frozen)return;
                 for(size_t slot=0;slot<track.pluginPaths.size();slot++){
-                    auto plugin=std::make_shared<Plugin>();std::string error;fs::path file=wide(track.pluginPaths[slot]);
+                    auto plugin=std::make_shared<Plugin>();if(track.pluginPaths[slot].empty()){rack[channel].push_back(plugin);continue;}std::string error;fs::path file=wide(track.pluginPaths[slot]);
                     if(file.is_relative())file=fs::path(argv[2]).parent_path()/file;
                     std::optional<AraTrackContext>ara;if(slot<track.pluginStates.size()&&track.pluginStates[slot].is_object()&&track.pluginStates[slot].contains("ara"))ara=makeAraTrackContext(project,channel);if(!plugin->load(file,48000,error,ara?&*ara:nullptr))throw std::runtime_error(track.name+": "+error);
                     if(slot<track.pluginStates.size())plugin->restore(track.pluginStates[slot]);

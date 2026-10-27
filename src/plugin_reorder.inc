@@ -22,8 +22,8 @@
     void pluginDragScroll(){
         if(!editGesture||drag.extra!=61||!pluginDragging||GetTickCount64()-pluginScrollTime<400)return;
         for(auto&h:hits)if(h.rect.contains(gestureX,gestureY)){
-            if(h.action==MixerFxPage){mixerSlotOffset=(int)clamp(mixerSlotOffset+h.index*mixerFxRows,0,16-mixerFxRows);}
-            else if(h.action==SlotPrev||h.action==SlotNext){slotOffset=(int)clamp(slotOffset+(h.action==SlotPrev?-4:4),0,12);}
+            if(h.action==MixerFxPage){mixerSlotOffset=(int)clamp(mixerSlotOffset+h.index*mixerFxRows,0,maxRackSlots()-mixerFxRows);}
+            else if(h.action==SlotPrev||h.action==SlotNext){slotOffset=(int)clamp(slotOffset+(h.action==SlotPrev?-4:4),0,std::max(0,(int)plugins[selected].size()-4));}
             else continue;pluginScrollTime=GetTickCount64();InvalidateRect(window,nullptr,FALSE);break;
         }
     }

@@ -1,9 +1,11 @@
     struct LoadingTask{uint64_t id=0;std::wstring title,detail;double progress=-1;};
     std::vector<LoadingTask>loadingTasks;uint64_t loadingId=0;bool loadingWasActive=false;ULONGLONG lastLoadingPaint=0;
     std::vector<LoadingTask>currentLoadingTasks(){auto tasks=loadingTasks;
+        if(projectLoadBusy)tasks.push_back({0,L"Loading project",projectLoadPath.filename().wstring(),-1});
         if(projectImporter.busy)tasks.push_back({0,L"Importing project · Esc cancels",projectImporter.status(),projectImporter.progress.load()});
         if(audioImportWorker.joinable()&&!audioImportDone)tasks.push_back({0,L"Loading audio",activeAudioImport.source.filename().wstring(),-1});
         if(!catalogDone)tasks.push_back({0,L"Scanning plugins",number(catalogScanned)+L" / "+number(catalogTotal),catalogTotal?catalogScanned/double(catalogTotal):-1});
+        if(tempoWarpBusy)tasks.push_back({0,L"Preparing tempo / Warp",number(tempoWarpCompleted.load())+L" / "+number(tempoWarpJobs.size()),tempoWarpJobs.empty()?0:tempoWarpCompleted.load()/double(tempoWarpJobs.size())});
         if(warpBusy)tasks.push_back({0,L"Warp audio",number(warpCompleted.load())+L" / "+number(warpJobs.size()),warpJobs.size()>1?warpCompleted.load()/double(warpJobs.size()):-1});
         if(sampleBusy)tasks.push_back({0,L"Processing audio",L"Sample Lab",-1});
         if(stems.running)tasks.push_back({0,L"Blood Stems",stemStatusText(true,stemResult,stems.status()),stems.progress.load()});
@@ -22,18 +24,20 @@
         Rect rail{area.x+6,area.y+23,std::max(1.f,area.w-12),2};p.fill(rail,lineColor,1);
         float length=t.progress<0?rail.w*.18f:rail.w*(float)clamp(t.progress,0,1),x=rail.x;
         if(t.progress<0){double phase=animationLevel?GetTickCount64()%1800/1800.:.35;x+=(rail.w-length)*(float)(1-std::abs(2*phase-1));}
-        p.fill({x,rail.y,length,2},crimson,1);return true;
+        p.fill({x,rail.y,length,2},crimson,1);
+        if(cinemaEnabled()&&length>2){float phase=(GetTickCount64()%1400)/1400.f,span=std::min(24.f,length),glint=x+(length-span)*phase;LinearGradientBrush light(PointF(glint,rail.y),PointF(glint+span,rail.y),Color(0,255,245,248),Color(230,255,245,248));p.g.FillRectangle(&light,glint,rail.y,span,2.f);}
+        return true;
     }
     RECT loadingFooterRect(const RECT&client)const{
         return {std::max(0L,(LONG)std::floor(-canvasScrollX)),
-            std::max(0L,(LONG)std::floor((height-28+26)*scale-canvasScrollY-1)),
+            std::max(0L,(LONG)std::floor((height-28+26-headerLift())*scale-canvasScrollY-1)),
             std::min(client.right,(LONG)std::ceil(width*scale-canvasScrollX)),
-            std::min(client.bottom,(LONG)std::ceil((height+26)*scale-canvasScrollY))};
+            std::min(client.bottom,(LONG)std::ceil((height+26-headerLift())*scale-canvasScrollY))};
     }
     bool paintLoadingUpdate(HDC target){
         RECT client{};if(!GetClientRect(window,&client))return false;auto bounds=loadingFooterRect(client);
         WindowPaintRegion buffer(target,bounds);if(!buffer.valid())return false;
-        {Graphics g(buffer.dc);g.Clear(bg);Matrix transform(scale,0,0,scale,-canvasScrollX-bounds.left,26*scale-canvasScrollY-bounds.top);g.SetTransform(&transform);Painter p(g,fonts);footer(p);}
+        {Graphics g(buffer.dc);g.Clear(bg);Matrix transform(scale,0,0,scale,-canvasScrollX-bounds.left,(26-headerLift())*scale-canvasScrollY-bounds.top);g.SetTransform(&transform);Painter p(g,fonts);footer(p);}
         return true;
     }
     void refreshLoading(){

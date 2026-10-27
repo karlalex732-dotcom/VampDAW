@@ -1,0 +1,130 @@
+{
+  "product": "VampDAW",
+  "version": "0.5.5-alpha",
+  "passed": true,
+  "application_sha256": "d08a7cb7d429102582ed6dc919177c37297b58df6a5f51327dee6c6bd805a36a",
+  "project_schema": 10,
+  "tests": {
+    "ui": {
+      "audio_device_opened": false,
+      "automation_bidirectional_sync": true,
+      "background_warp_cache": true,
+      "bilingual_tooltips_with_animation_off": true,
+      "cached_catalogue_no_startup_scan": true,
+      "current_case": {
+        "compact": true,
+        "language": 1,
+        "mode": 9,
+        "width": 2560
+      },
+      "dock_expand_restore_close": true,
+      "dock_native_click_cases": 24,
+      "dynamic_rack_slots": 24,
+      "empty_automation_baseline_visible": true,
+      "empty_automation_is_view_only": true,
+      "frames": 72,
+      "fx_delete_preserves_slot_positions": true,
+      "group_delete_one_undo": true,
+      "inline_automation_and_quantize": true,
+      "inline_delete_undo_redo": true,
+      "owned_panel_style_cases": 5,
+      "paint_ms_per_frame": {
+        "allocate_every_frame": 24.302345833333334,
+        "reuse_buffer": 23.7089625
+      },
+      "passed": true,
+      "playlist_pointer_dispatch": true,
+      "range_both_edges_move_toggle": true,
+      "signal_icons": true,
+      "source_removal_buttons": true,
+      "source_removal_preserves_notes_and_files": true,
+      "source_removal_undo_redo": true,
+      "stereo_meters": true,
+      "tempo_ramp": true,
+      "themed_plugin_search": true,
+      "tooltip_setting_persisted": true,
+      "undo_steps_tested": 256
+    },
+    "export_and_storage": {
+      "asio_driver_count": 2,
+      "binary_directory": "E:\\VampDAW",
+      "data_directory": "E:\\VampDAW\\work\\self-check-055",
+      "encoder_path": "E:\\VampDAW\\tools/ffmpeg/bin/ffmpeg.exe",
+      "exports": [
+        {
+          "bytes": 288044,
+          "format": "WAV"
+        },
+        {
+          "bytes": 25389,
+          "format": "MP3"
+        },
+        {
+          "bytes": 37005,
+          "format": "FLAC"
+        },
+        {
+          "bytes": 8992,
+          "format": "OGG Vorbis"
+        },
+        {
+          "bytes": 12598,
+          "format": "AAC / M4A"
+        },
+        {
+          "bytes": 31537,
+          "format": "Opus"
+        },
+        {
+          "bytes": 288054,
+          "format": "AIFF"
+        }
+      ],
+      "installed": false,
+      "passed": true,
+      "project_round_trip": true,
+      "settings_directory": "E:\\VampDAW\\work\\self-check-055\\Settings",
+      "settings_writable": true,
+      "standard_vst3_directory": "C:\\Program Files\\Common Files\\VST3",
+      "version": "0.5.5-alpha"
+    }
+  },
+  "style": "Signal icons / existing layout",
+  "active_tone_contrast_cases": 72,
+  "owned_panels": [
+    "Plugin picker",
+    "Audio/MIDI",
+    "Aggregate device",
+    "MIDI controllers",
+    "Project Pool"
+  ],
+  "unchanged_source_files_compared_to_054": 151,
+  "changed_source_files": [
+    "src/button_icons.hpp",
+    "src/button_style.hpp",
+    "src/button_ui.inc",
+    "src/controller_ui.inc",
+    "src/installation_check.inc",
+    "src/locale_ui048_ru.inc",
+    "src/main.cpp",
+    "src/mixer_view.inc",
+    "src/native_window_style.hpp",
+    "src/plugin_picker.inc",
+    "src/project_pool.inc",
+    "src/stem_panel.inc",
+    "src/stem_ui.inc",
+    "src/theme_editor.inc",
+    "src/window_paint.hpp",
+    "src/workstation.inc",
+    "src/workstation_actions.inc",
+    "src/workstation_state.inc"
+  ],
+  "audio_engine_unchanged": true,
+  "base_release_verification": [
+    "verification-0.5.4.json"
+  ],
+  "limits": [
+    "Third-party plug-in editors and Windows file dialogs retain vendor/system appearance.",
+    "Tests use fixture plug-ins and do not open an audio device."
+  ]
+}

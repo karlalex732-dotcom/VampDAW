@@ -1,21 +1,21 @@
     struct ProjectRow{int id,depth;bool folder;};std::vector<ProjectRow>projectRows;
     PlaylistLayout playlistLayout;
-    void layoutPlaylistRows(){std::vector<float>heights;for(auto&r:projectRows)heights.push_back(r.folder?(trackFolder(r.id)->playlistHeight>0?trackFolder(r.id)->playlistHeight:(float)clamp(trackHeight,24,40)):project.tracks[r.id].playlistHeight>0?project.tracks[r.id].playlistHeight:trackHeight);playlistLayout.reset(heights,arrangement.h);playlistRowOffset=std::clamp(playlistRowOffset,0,playlistLayout.maxOffset());}
-    int playlistRowOffset=0,projectTreeScroll=0,projectTreeFocus=-1,projectTreeFolder=-1;Rect projectTreeList{};
+    void layoutPlaylistRows(){std::vector<float>heights;for(auto&r:projectRows)heights.push_back(r.folder?(trackFolder(r.id)->playlistHeight>0?trackFolder(r.id)->playlistHeight:(float)clamp(trackHeight,24,40)):project.tracks[r.id].playlistHeight>0?project.tracks[r.id].playlistHeight:trackHeight);for(auto&h:heights)h*=.6f+1.6f*(float)playlistZoomY;playlistLayout.reset(heights,arrangement.h);playlistRowOffset=clamp(playlistRowOffset,0,playlistLayout.maxOffset());}
+    double playlistRowOffset=0;int projectTreeScroll=0,projectTreeFocus=-1,projectTreeFolder=-1;Rect projectTreeList{};
     TrackFolder*trackFolder(int id){for(auto&f:project.folders)if(f.id==id)return &f;return nullptr;}
     void refreshProjectRows(){
         projectRows.clear();std::function<void(int,int)>append=[&](int parent,int depth){
             if(depth>32)return;
             for(auto&f:project.folders)if(f.parent==parent){projectRows.push_back({f.id,depth,true});if(!f.collapsed)append(f.id,depth+1);}
             for(int i=0;i<(int)project.tracks.size();i++)if(project.tracks[i].folder==parent)projectRows.push_back({i,depth,false});
-        };append(-1,0);playlistRowOffset=(int)clamp(playlistRowOffset,0,std::max(0,(int)projectRows.size()-1));
+        };append(-1,0);playlistRowOffset=clamp(playlistRowOffset,0,std::max(0,(int)projectRows.size()-1));
     }
-    int playlistTrackAt(int row)const{int pos=playlistRowOffset+row;return pos>=0&&pos<(int)projectRows.size()&&!projectRows[pos].folder?projectRows[pos].id:-1;}
+    int playlistTrackAt(int row)const{int pos=(int)std::floor(playlistRowOffset)+row;return pos>=0&&pos<(int)projectRows.size()&&!projectRows[pos].folder?projectRows[pos].id:-1;}
     int playlistTrackAtY(float y)const{int row=playlistLayout.hit(y-arrangement.y,playlistRowOffset);return row>=0&&!projectRows[row].folder?projectRows[row].id:-1;}
     int playlistRowIndex(int track)const{for(int i=0;i<(int)projectRows.size();i++)if(!projectRows[i].folder&&projectRows[i].id==track)return i;return -1;}
     void revealPlaylistTrack(int track){
         if(track==MasterChannel)return;int id=project.tracks[track].folder;for(int depth=0;id>=0&&depth<32;depth++){auto*f=trackFolder(id);if(!f)break;f->collapsed=false;id=f->parent;}
-        refreshProjectRows();layoutPlaylistRows();int row=playlistRowIndex(track);if(row>=0&&(row<playlistRowOffset||row>=playlistLayout.end(playlistRowOffset)))playlistRowOffset=(int)clamp(row,0,playlistLayout.maxOffset());
+        refreshProjectRows();layoutPlaylistRows();int row=playlistRowIndex(track);if(row>=0&&(row<playlistRowOffset||row>=playlistLayout.end(playlistRowOffset)))playlistRowOffset=clamp(row,0,playlistLayout.maxOffset());
     }
     ClipSelection playlistRectangle(double a,double b,double top,double bottom){
         ClipSelection result;int first=(int)std::floor(std::min(top,bottom)),last=(int)std::floor(std::max(top,bottom));

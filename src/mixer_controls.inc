@@ -48,7 +48,7 @@
             float value=h.action==Pan?(float)clamp(t.pan+delta/double(WHEEL_DELTA)*step/50,-1,1):(float)clamp((t.volume>0?t.volume:.00001585)*std::pow(10.,delta/double(WHEEL_DELTA)*step/20),0,1.5);
             changeMixerValue(h,value,h.action==Pan);mixerGesture.clear();return true;
         }
-        for(auto&r:mixerFxAreas)if(r.w>0&&r.contains(x,y)){mixerSlotOffset=(int)clamp(mixerSlotOffset+(delta>0?-1:1),0,16-mixerFxRows);InvalidateRect(window,nullptr,FALSE);return true;}
+        for(int i:channelIds())if(auto&r=mixerFxAreas[i];r.w>0&&r.contains(x,y)){fxScroll[i]=clamp(fxScroll[i]-delta/double(WHEEL_DELTA)*.7,0,std::max(0,(int)plugins[i].size()-mixerFxRows));InvalidateRect(window,nullptr,FALSE);return true;}
         return false;
     }
     void mixerSwitch(const Hit&h,bool solo){

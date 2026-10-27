@@ -1,22 +1,15 @@
 {
-  "product": "VampDAW",
-  "version": "0.4.19-alpha",
-  "tag": "v0.4.19-alpha",
-  "corresponding_source_asset": "VampDAW-0.4.19-source.zip",
-  "corresponding_source_sha256": "6758d96cd8df2b86ee2f034527444ed2b8c19ef8fdf2922287f61cebc42a483b",
-  "original_files_unchanged": true,
-  "original_source_manifest": "SOURCE-SHA256.json",
-  "github_presentation_files": [
-    ".gitattributes",
-    ".github/ISSUE_TEMPLATE/bug_report.yml",
-    ".github/ISSUE_TEMPLATE/config.yml",
-    ".github/ISSUE_TEMPLATE/feature_request.yml",
-    ".gitignore",
-    "CONTRIBUTING.md",
-    "README.md",
-    "README.ru.md",
-    "docs/ALPHA-TESTING.md",
-    "docs/RELEASE-0.4.19.md"
-  ],
-  "notes": "GitHub presentation files are additional documentation only; all original release source files retain their exact bytes."
+  "version": "0.5.7-alpha",
+  "source_asset": "VampDAW-0.5.7-source.zip",
+  "additional_files": {
+    ".gitattributes": "f65dc1154b45fae506fe07dd04c2eeba37f21f051f54bc49c17ccce525ee9b72",
+    ".gitignore": "0fd7e6d1291b5c32081abf017c5422c916c41553948fe525d857c1248bead92c",
+    "CONTRIBUTING.md": "836dc1af8d75a09caf64321d99d15fb042d568f29a5312ede1b0d59328ba61d1",
+    "README.md": "34c00783e7552e01ac29fc0ba3fdf461a2bfa4aecba14e4b9983267295df6425",
+    "README.ru.md": "59d5f64352c625a030fc0d25621fc694d4939388e6f3f7a9f7109887fd525f24",
+    "docs/RELEASE-0.5.7.md": "b28638ff0ba634f09698f432027051baf8f4b9473888b7af6c100d8e3e45f2cb",
+    ".github/ISSUE_TEMPLATE/bug_report.yml": "204079ae403d82a396d40ab8b050bbb47b4dee834339fdd83a72317a730a7398",
+    ".github/ISSUE_TEMPLATE/config.yml": "13064e7bea658e01e718b414fbb7b3b244f36411fe25ee2055c151f7b534547a",
+    ".github/ISSUE_TEMPLATE/feature_request.yml": "d738bb08528b327ffa553784776295d120fbc91ae6cfaa32b9ddc4363e932738"
+  }
 }

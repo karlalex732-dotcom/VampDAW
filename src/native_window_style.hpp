@@ -1,6 +1,7 @@
 #pragma once
 #include "window_paint.hpp"
 #include "hover_motion.hpp"
+#include "button_style.hpp"
 #include <commctrl.h>
 #include <gdiplus.h>
 #include <dwmapi.h>
@@ -8,10 +9,7 @@
 #include <vector>
 
 namespace vamp::ui {
-struct NativePalette {
-    COLORREF panel=RGB(22,21,29),field=RGB(30,27,37),line=RGB(47,41,54),
-        text=RGB(234,225,235),muted=RGB(139,131,150),accent=RGB(215,67,98);
-};
+using NativePalette=ButtonPalette;
 inline NativePalette nativePalette;
 inline bool hoverMotionEnabled=true;
 inline int hoverMotionLevel=2;
@@ -20,49 +18,83 @@ inline void watchHoverWindow(HWND h){if(std::find(hoverWindows.begin(),hoverWind
 inline void unwatchHoverWindow(HWND h){hoverWindows.erase(std::remove(hoverWindows.begin(),hoverWindows.end(),h),hoverWindows.end());}
 inline void setHoverMotion(bool enabled,int level){hoverMotionEnabled=enabled;hoverMotionLevel=level;for(HWND h:hoverWindows)InvalidateRect(h,nullptr,FALSE);}
 inline void drawHoverGlow(Gdiplus::Graphics&g,Gdiplus::RectF rect,float amount,int level,COLORREF accent){
-    if(amount<=0||rect.Width<=2||rect.Height<=2)return;
-    float power=amount*(level==3?1.f:level==2?.65f:.4f);
-    auto state=g.Save();g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
-    auto path=[&](Gdiplus::GraphicsPath&p,float inset){float x=rect.X+inset,y=rect.Y+inset,w=rect.Width-inset*2,h=rect.Height-inset*2,d=std::min(12.f,std::min(w,h));if(d<=0)return;p.AddArc(x,y,d,d,180,90);p.AddArc(x+w-d,y,d,d,270,90);p.AddArc(x+w-d,y+h-d,d,d,0,90);p.AddArc(x,y+h-d,d,d,90,90);p.CloseFigure();};
-    auto color=[&](int alpha){return Gdiplus::Color((BYTE)std::min(255,int(alpha*power)),GetRValue(accent),GetGValue(accent),GetBValue(accent));};
-    Gdiplus::GraphicsPath edge;path(edge,.8f);Gdiplus::SolidBrush wash(color(14));g.FillPath(&wash,&edge);
-    for(int i=level==3?3:1;i>=1;i--){Gdiplus::Pen halo(color(i==1?34:10),float(i*2+1));g.DrawPath(&halo,&edge);}
-    Gdiplus::Pen outline(color(210),1.2f);g.DrawPath(&outline,&edge);g.Restore(state);
+    drawButtonHover(g,rect,amount,level,accent);
 }
 struct NativeBrush {HBRUSH handle=nullptr;COLORREF color=~COLORREF(0);~NativeBrush(){if(handle)DeleteObject(handle);}HBRUSH get(COLORREF value){if(!handle||color!=value){if(handle)DeleteObject(handle);handle=CreateSolidBrush(color=value);}return handle;}};
 inline NativeBrush panelBrush,fieldBrush,accentBrush;
-inline HFONT nativeFont(){static HFONT font=CreateFontW(-14,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");return font;}
+inline HFONT nativeFont(){static HFONT font=CreateFontW(-13,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");return font;}
 inline Gdiplus::Color nativeColor(COLORREF c){return Gdiplus::Color(255,GetRValue(c),GetGValue(c),GetBValue(c));}
 inline std::wstring nativeText(HWND h){int n=GetWindowTextLengthW(h);std::wstring s(n+1,L'\0');GetWindowTextW(h,s.data(),n+1);s.resize(n);return s;}
+inline bool nativeTipsEnabled=true,nativeTipsRussian=false;
+inline HWND nativeTipWindow=nullptr,nativeTipOwner=nullptr;inline std::wstring nativeTipText;
+inline void hideNativeTooltip(HWND owner=nullptr){if(owner&&owner!=nativeTipOwner)return;if(nativeTipWindow&&nativeTipOwner){TOOLINFOW info{sizeof info};info.hwnd=nativeTipOwner;info.uId=1;SendMessageW(nativeTipWindow,TTM_TRACKACTIVATE,FALSE,(LPARAM)&info);SendMessageW(nativeTipWindow,TTM_DELTOOLW,0,(LPARAM)&info);}nativeTipOwner=nullptr;}
+inline void setNativeTooltips(bool enabled,bool russian){nativeTipsEnabled=enabled;nativeTipsRussian=russian;if(!enabled)hideNativeTooltip();EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM enabled)->BOOL{wchar_t name[64]{};GetClassNameW(h,name,64);if(!_wcsicmp(name,TOOLTIPS_CLASSW))SendMessageW(h,TTM_ACTIVATE,enabled,0);return TRUE;},enabled);}
+inline ButtonIcon nativeActionIcon(const std::wstring&text){
+    auto starts=[&](const wchar_t*en,const wchar_t*ru){return text.rfind(en,0)==0||text.rfind(ru,0)==0;};
+    if(starts(L"Save",L"Сохранить"))return ButtonIcon::Save;if(starts(L"Open",L"Открыть"))return ButtonIcon::FolderOpen;
+    if(starts(L"Delete",L"Удалить")||starts(L"Remove",L"Убрать"))return ButtonIcon::Trash2;
+    if(starts(L"Scan",L"Сканировать")||starts(L"Refresh",L"Обновить")||starts(L"Rescan",L"Пересканировать"))return ButtonIcon::RefreshCw;
+    if(starts(L"Close",L"Закрыть"))return ButtonIcon::X;if(starts(L"Add",L"Добавить"))return ButtonIcon::Plus;
+    if(starts(L"Export",L"Экспорт"))return ButtonIcon::Upload;if(starts(L"Import",L"Импорт"))return ButtonIcon::Download;
+    if(starts(L"Play",L"Прослушать")||starts(L"Preview",L"Предпрослушать"))return ButtonIcon::Play;
+    if(starts(L"Stop",L"Стоп"))return ButtonIcon::Square;return ButtonIcon::None;
+}
+inline std::wstring nativeButtonHelp(const std::wstring&value){
+    if(value==L"×"||value==L"✕")return nativeTipsRussian?L"Закрыть окно":L"Close window";
+    if(value==L"+")return nativeTipsRussian?L"Добавить":L"Add";if(value==L"−"||value==L"-")return nativeTipsRussian?L"Уменьшить":L"Decrease";
+    if(value==L"↻")return nativeTipsRussian?L"Обновить список":L"Refresh list";return value;
+}
+inline void showNativeTooltip(HWND owner){
+    wchar_t kind[32]{};GetClassNameW(owner,kind,32);if(!nativeTipsEnabled||_wcsicmp(kind,L"BUTTON")||!IsWindowVisible(owner)||!IsWindowEnabled(owner))return;
+    auto value=nativeButtonHelp(nativeText(owner));if(value.empty())return;hideNativeTooltip();
+    if(!nativeTipWindow){INITCOMMONCONTROLSEX cc{sizeof cc,ICC_WIN95_CLASSES};InitCommonControlsEx(&cc);nativeTipWindow=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE,TOOLTIPS_CLASSW,nullptr,WS_POPUP|TTS_ALWAYSTIP|TTS_NOPREFIX|TTS_NOANIMATE|TTS_NOFADE,0,0,0,0,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);if(!nativeTipWindow)return;auto theme=LoadLibraryW(L"uxtheme.dll");if(theme){using Fn=HRESULT(WINAPI*)(HWND,LPCWSTR,LPCWSTR);auto fn=(Fn)GetProcAddress(theme,"SetWindowTheme");if(fn)fn(nativeTipWindow,L"",L"");FreeLibrary(theme);}}
+    nativeTipText=std::move(value);nativeTipOwner=owner;SendMessageW(nativeTipWindow,TTM_SETTIPBKCOLOR,nativePalette.field,0);SendMessageW(nativeTipWindow,TTM_SETTIPTEXTCOLOR,nativePalette.text,0);SendMessageW(nativeTipWindow,WM_SETFONT,(WPARAM)nativeFont(),FALSE);SendMessageW(nativeTipWindow,TTM_SETMAXTIPWIDTH,0,360*GetDpiForWindow(owner)/96);
+    TOOLINFOW info{sizeof info};info.hwnd=owner;info.uId=1;info.uFlags=TTF_TRACK|TTF_ABSOLUTE;info.lpszText=nativeTipText.data();SendMessageW(nativeTipWindow,TTM_DELTOOLW,0,(LPARAM)&info);SendMessageW(nativeTipWindow,TTM_ADDTOOLW,0,(LPARAM)&info);RECT rect{};GetWindowRect(owner,&rect);SendMessageW(nativeTipWindow,TTM_TRACKPOSITION,0,MAKELPARAM(rect.left,rect.bottom+6));SendMessageW(nativeTipWindow,TTM_TRACKACTIVATE,TRUE,(LPARAM)&info);
+}
 inline void nativeLabel(HDC dc,const std::wstring&text,RECT r,COLORREF color,UINT alignment=DT_LEFT){auto font=(HFONT)SendMessageW(WindowFromDC(dc),WM_GETFONT,0,0);auto old=SelectObject(dc,font?font:nativeFont());SetBkMode(dc,TRANSPARENT);SetTextColor(dc,color);DrawTextW(dc,text.c_str(),(int)text.size(),&r,alignment|DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);SelectObject(dc,old);}
-struct NativeControlState {bool hover=false;HoverEnvelope glow;};
+struct NativeControlState {bool hover=false,ownerDraw=false;HoverEnvelope glow;};
 inline void drawNativeWidget(HWND h,HDC dc,float glow=0){
     RECT r{};GetClientRect(h,&r);auto&c=nativePalette;wchar_t kind[64]{};GetClassNameW(h,kind,64);bool button=!_wcsicmp(kind,L"BUTTON"),combo=!_wcsicmp(kind,L"COMBOBOX");if(!button&&!combo)return;
     FillRect(dc,&r,panelBrush.get(c.panel));Gdiplus::Graphics g(dc);g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
     bool enabled=IsWindowEnabled(h),focus=GetFocus()==h;DWORD style=(DWORD)GetWindowLongPtrW(h,GWL_STYLE);int type=style&BS_TYPEMASK;
-    bool check=button&&(type==BS_CHECKBOX||type==BS_AUTOCHECKBOX||type==BS_RADIOBUTTON||type==BS_AUTORADIOBUTTON);
+    bool radio=button&&(type==BS_RADIOBUTTON||type==BS_AUTORADIOBUTTON);
+    bool check=button&&!(style&BS_PUSHLIKE)&&(type==BS_CHECKBOX||type==BS_AUTOCHECKBOX||type==BS_3STATE||type==BS_AUTO3STATE||radio);
     auto rounded=[&](float x,float y,float width,float height,COLORREF color){float d=std::min(10.f,std::min(width,height));if(d<=0)return;Gdiplus::GraphicsPath path;path.AddArc(x,y,d,d,180,90);path.AddArc(x+width-d,y,d,d,270,90);path.AddArc(x+width-d,y+height-d,d,d,0,90);path.AddArc(x,y+height-d,d,d,90,90);path.CloseFigure();Gdiplus::SolidBrush brush(nativeColor(color));g.FillPath(&brush,&path);};
-    RECT text=r;auto ink=enabled?c.text:c.muted;
-    if(check){bool checked=SendMessageW(h,BM_GETCHECK,0,0)==BST_CHECKED;float y=(r.bottom-16)/2.f;rounded(1,y,16,16,checked?c.accent:c.line);if(checked){Gdiplus::Pen pen(nativeColor(c.panel),2);g.DrawLine(&pen,4.f,y+8,7.f,y+11);g.DrawLine(&pen,7.f,y+11,13.f,y+4);}text.left+=25;}
-    else {rounded(0,0,(float)r.right,(float)r.bottom,focus?c.accent:c.line);rounded(1,1,(float)r.right-2,(float)r.bottom-2,c.field);text.left+=8;text.right-=combo?28:8;}
-    if(enabled&&hoverMotionEnabled&&hoverMotionLevel>0&&glow>0)drawHoverGlow(g,Gdiplus::RectF(1,1,(float)r.right-2,(float)r.bottom-2),glow,hoverMotionLevel,c.accent);
-    auto font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);auto old=SelectObject(dc,font?font:nativeFont());SetBkMode(dc,TRANSPARENT);SetTextColor(dc,ink);auto value=nativeText(h);DrawTextW(dc,value.c_str(),(int)value.size(),&text,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX|(!combo&&!check?DT_CENTER:DT_LEFT));SelectObject(dc,old);
+    ButtonState state;state.enabled=enabled;state.focus=focus;state.primary=button&&type==BS_DEFPUSHBUTTON;
+    state.selected=button&&(style&BS_PUSHLIKE)&&SendMessageW(h,BM_GETCHECK,0,0)==BST_CHECKED;
+    state.selected|=GetPropW(h,L"Vamp.Selected")!=nullptr;
+    state.pressed=button&&(SendMessageW(h,BM_GETSTATE,0,0)&BST_PUSHED);
+    state.hover=hoverMotionEnabled&&hoverMotionLevel>0?glow:0;
+    if(button&&(check||style&BS_PUSHLIKE)&&!radio)state.tone=ButtonTone::Positive;
+    RECT text=r;auto ink=check?(enabled?c.text:c.muted):buttonInk(c,state);
+    if(check){int value=(int)SendMessageW(h,BM_GETCHECK,0,0);bool checked=value!=BST_UNCHECKED;float y=(r.bottom-16)/2.f;
+        auto mark=state;mark.focus=false;mark.primary=false;mark.selected=checked;
+        if(radio){Gdiplus::SolidBrush fill(buttonColor(checked?c.accent:buttonMix(c.panel,c.text,.065f)));Gdiplus::Pen edge(buttonColor(checked?c.accent:buttonMix(c.panel,c.text,.2f)));g.FillEllipse(&fill,1.f,y,16.f,16.f);g.DrawEllipse(&edge,1.f,y,16.f,16.f);if(checked){Gdiplus::SolidBrush dot(buttonColor(buttonInk(c,mark)));g.FillEllipse(&dot,6.f,y+5,6.f,6.f);}}
+        else {rounded(1,y,16,16,c.field);Gdiplus::Pen box(buttonColor(c.line));g.DrawRectangle(&box,1.f,y,16.f,16.f);drawButtonChrome(g,{1,y,16,16},c,mark);if(checked){Gdiplus::Pen pen(buttonColor(buttonInk(c,mark)),1.7f);if(value==BST_INDETERMINATE)g.DrawLine(&pen,5.f,y+8,13.f,y+8);else {g.DrawLine(&pen,5.f,y+8,8.f,y+11);g.DrawLine(&pen,8.f,y+11,13.f,y+5);}}}
+        text.left+=25;
+    }else {if(combo)rounded(0,0,(float)r.right,(float)r.bottom,c.field);drawButtonChrome(g,{0,0,(float)r.right,(float)r.bottom},c,state);text.left+=8;text.right-=combo?28:8;}
+    auto font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);auto old=SelectObject(dc,font?font:nativeFont());SetBkMode(dc,TRANSPARENT);SetTextColor(dc,ink);auto value=nativeText(h);
+    bool drawn=false;if(button&&!check){drawn=drawButtonSymbol(g,{0,state.pressed?1.f:0.f,(float)r.right,(float)r.bottom},value,ink);if(!drawn){auto icon=nativeActionIcon(value);if(icon!=ButtonIcon::None){if(r.right<=48){drawPreviewIcon(g,{0,0,(float)r.right,(float)r.bottom},icon,ink);drawn=true;}else{drawPreviewIcon(g,{8,0,17,(float)r.bottom},icon,ink);text.left+=21;}}}}
+    if(!drawn)DrawTextW(dc,value.c_str(),(int)value.size(),&text,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX|(!combo&&!check?DT_CENTER:DT_LEFT));SelectObject(dc,old);
     if(combo){float x=r.right-13.f,y=r.bottom/2.f;Gdiplus::Pen pen(nativeColor(ink),1.4f);g.DrawLine(&pen,x-3,y-2,x,y+1);g.DrawLine(&pen,x,y+1,x+3,y-2);}
+    if(hoverMotionEnabled&&hoverMotionLevel==3&&glow>0&&!check)drawButtonHover(g,{0,0,(float)r.right,(float)r.bottom},glow,3,buttonStateAccent(c,state));
     if(focus&&check){Gdiplus::Pen pen(nativeColor(c.accent));g.DrawLine(&pen,25.f,(float)r.bottom-1,(float)r.right,(float)r.bottom-1);}
 }
 inline LRESULT CALLBACK nativeControlProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR data){
     auto*s=(NativeControlState*)data;
     constexpr UINT_PTR timer=0x564748;
     auto animate=[&]{if(!hoverMotionEnabled||!hoverMotionLevel||!IsWindowEnabled(h)){s->glow.reset();KillTimer(h,timer);}else{s->glow.aim(s->hover,GetTickCount64());if(s->glow.moving)SetTimer(h,timer,hoverMotionLevel==3?16:33,nullptr);else KillTimer(h,timer);}};
-    if(msg==WM_PAINT){animate();WindowPaintBuffer buffer(h);drawNativeWidget(h,buffer.dc,s->glow.value);return 0;}
-    if(msg==WM_PRINTCLIENT){animate();drawNativeWidget(h,(HDC)w,s->glow.value);return 0;}
+    if(msg==WM_PAINT&&!s->ownerDraw){animate();WindowPaintBuffer buffer(h);drawNativeWidget(h,buffer.dc,s->glow.value);return 0;}
+    if(msg==WM_PRINTCLIENT){WindowPaintBuffer buffer(h,(HDC)w);if(!s->ownerDraw){animate();drawNativeWidget(h,buffer.dc,s->glow.value);}else{RECT rect{};GetClientRect(h,&rect);FillRect(buffer.dc,&rect,panelBrush.get(nativePalette.panel));DRAWITEMSTRUCT item{};item.CtlType=ODT_BUTTON;item.CtlID=GetDlgCtrlID(h);item.hwndItem=h;item.hDC=buffer.dc;item.rcItem=rect;item.itemAction=ODA_DRAWENTIRE;SendMessageW(GetParent(h),WM_DRAWITEM,item.CtlID,(LPARAM)&item);}return 0;}
     if(msg==WM_TIMER&&w==timer){animate();InvalidateRect(h,nullptr,FALSE);return 0;}
     if(msg==WM_ERASEBKGND)return 1;
-    if(msg==WM_MOUSEMOVE&&!s->hover){s->hover=true;TRACKMOUSEEVENT track{sizeof track,TME_LEAVE,h,0};TrackMouseEvent(&track);animate();InvalidateRect(h,nullptr,FALSE);}
-    if(msg==WM_MOUSELEAVE){s->hover=false;animate();InvalidateRect(h,nullptr,FALSE);}
-    if(msg==WM_SETFOCUS||msg==WM_KILLFOCUS||msg==WM_ENABLE||msg==BM_SETCHECK||msg==CB_SETCURSEL||msg==WM_SETTEXT)InvalidateRect(h,nullptr,FALSE);
-    if(msg==WM_NCDESTROY){KillTimer(h,timer);unwatchHoverWindow(h);RemoveWindowSubclass(h,nativeControlProc,id);delete s;}
-    return DefSubclassProc(h,msg,w,l);
+    if(msg==WM_MOUSEMOVE&&!s->hover){s->hover=true;TRACKMOUSEEVENT track{sizeof track,TME_LEAVE|TME_HOVER,h,550};TrackMouseEvent(&track);animate();InvalidateRect(h,nullptr,FALSE);}
+    if(msg==WM_MOUSEHOVER){showNativeTooltip(h);return 0;}
+    if(msg==WM_MOUSELEAVE){s->hover=false;hideNativeTooltip(h);animate();InvalidateRect(h,nullptr,FALSE);}
+    if(msg==WM_LBUTTONDOWN||msg==WM_KILLFOCUS||msg==WM_KEYDOWN)hideNativeTooltip(h);
+    bool repaint=msg==WM_SETFOCUS||msg==WM_KILLFOCUS||msg==WM_ENABLE||msg==BM_SETCHECK||msg==BM_SETSTATE||msg==CB_SETCURSEL||msg==WM_SETTEXT||msg==WM_LBUTTONDOWN||msg==WM_LBUTTONUP||msg==WM_KEYDOWN||msg==WM_KEYUP||msg==WM_CAPTURECHANGED;
+    if(msg==WM_NCDESTROY){hideNativeTooltip(h);KillTimer(h,timer);unwatchHoverWindow(h);RemoveWindowSubclass(h,nativeControlProc,id);delete s;}
+    auto result=DefSubclassProc(h,msg,w,l);if(repaint&&IsWindow(h))InvalidateRect(h,nullptr,FALSE);return result;
 }
 inline LRESULT CALLBACK nativeHeaderProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR){
     if(msg==WM_PAINT||msg==WM_PRINTCLIENT){auto draw=[&](HDC dc){RECT r{};GetClientRect(h,&r);FillRect(dc,&r,fieldBrush.get(nativePalette.field));for(int i=0;i<Header_GetItemCount(h);i++){RECT cell{};Header_GetItemRect(h,i,&cell);wchar_t value[256]{};HDITEMW item{};item.mask=HDI_TEXT|HDI_FORMAT;item.pszText=value;item.cchTextMax=256;Header_GetItem(h,i,&item);cell.left+=10;if(item.fmt&HDF_SORTUP)wcscat_s(value,L" ↑");if(item.fmt&HDF_SORTDOWN)wcscat_s(value,L" ↓");nativeLabel(dc,value,cell,nativePalette.muted);}};
@@ -79,14 +111,14 @@ inline LRESULT CALLBACK nativePanelProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_P
 inline void styleNativeControl(HWND h){
     wchar_t kind[64]{};GetClassNameW(h,kind,64);DWORD_PTR data=0;
     if(!_wcsicmp(kind,L"BUTTON")||!_wcsicmp(kind,L"COMBOBOX")){
-        if(!_wcsicmp(kind,L"BUTTON")&&(GetWindowLongPtrW(h,GWL_STYLE)&BS_TYPEMASK)==BS_OWNERDRAW)return;
-        if(!GetWindowSubclass(h,nativeControlProc,0x56414d53,&data)){auto*s=new NativeControlState();if(!SetWindowSubclass(h,nativeControlProc,0x56414d53,(DWORD_PTR)s))delete s;else watchHoverWindow(h);}
+        if(!GetWindowSubclass(h,nativeControlProc,0x56414d53,&data)){auto*s=new NativeControlState();s->ownerDraw=!_wcsicmp(kind,L"BUTTON")&&(GetWindowLongPtrW(h,GWL_STYLE)&BS_TYPEMASK)==BS_OWNERDRAW;if(!SetWindowSubclass(h,nativeControlProc,0x56414d53,(DWORD_PTR)s))delete s;else watchHoverWindow(h);}
     }
+    if(!_wcsicmp(kind,L"EDIT")||!_wcsicmp(kind,L"LISTBOX")){auto style=GetWindowLongPtrW(h,GWL_STYLE),ex=GetWindowLongPtrW(h,GWL_EXSTYLE);if((style&WS_BORDER)||(ex&WS_EX_CLIENTEDGE)){SetWindowLongPtrW(h,GWL_STYLE,style&~WS_BORDER);SetWindowLongPtrW(h,GWL_EXSTYLE,ex&~WS_EX_CLIENTEDGE);SetWindowPos(h,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);}if(!_wcsicmp(kind,L"EDIT"))SendMessageW(h,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(9,9));}
     if(!_wcsicmp(kind,WC_LISTVIEWW)){ListView_SetBkColor(h,nativePalette.panel);ListView_SetTextBkColor(h,nativePalette.panel);ListView_SetTextColor(h,nativePalette.text);auto header=ListView_GetHeader(h);if(header)SetWindowSubclass(header,nativeHeaderProc,0x56414d48,0);}
     auto font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);if(!font||font==GetStockObject(DEFAULT_GUI_FONT))SendMessageW(h,WM_SETFONT,(WPARAM)nativeFont(),FALSE);
 }
 inline void styleNativePanel(HWND h){
-    if(!h)return;SetWindowSubclass(h,nativePanelProc,0x56414d50,0);BOOL dark=TRUE;DwmSetWindowAttribute(h,20,&dark,sizeof dark);DwmSetWindowAttribute(h,35,&nativePalette.panel,sizeof(COLORREF));DwmSetWindowAttribute(h,36,&nativePalette.text,sizeof(COLORREF));
+    if(!h)return;SetWindowSubclass(h,nativePanelProc,0x56414d50,0);BOOL dark=buttonLuminance(nativePalette.panel)<.35;DwmSetWindowAttribute(h,20,&dark,sizeof dark);DwmSetWindowAttribute(h,35,&nativePalette.panel,sizeof(COLORREF));DwmSetWindowAttribute(h,36,&nativePalette.text,sizeof(COLORREF));
     EnumChildWindows(h,[](HWND child,LPARAM)->BOOL{styleNativeControl(child);return TRUE;},0);RedrawWindow(h,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 }

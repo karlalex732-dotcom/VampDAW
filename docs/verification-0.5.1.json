@@ -1,0 +1,85 @@
+{
+  "product": "VampDAW",
+  "version": "0.5.1-alpha",
+  "passed": true,
+  "application_sha256": "e3910d40a32bb2f39e4253021c66bda0e6ef565cc1de2bff0efb5b640d787df9",
+  "project_schema": 10,
+  "empty_automation_baseline_visible": true,
+  "empty_automation_is_view_only": true,
+  "existing_curves_preserved": true,
+  "tests": {
+    "ui": {
+      "audio_device_opened": false,
+      "background_warp_cache": true,
+      "current_case": {
+        "compact": true,
+        "language": 1,
+        "mode": 9,
+        "width": 2560
+      },
+      "dynamic_rack_slots": 24,
+      "empty_automation_baseline_visible": true,
+      "empty_automation_is_view_only": true,
+      "frames": 72,
+      "group_delete_one_undo": true,
+      "inline_automation_and_quantize": true,
+      "paint_ms_per_frame": {
+        "allocate_every_frame": 26.911629166666668,
+        "reuse_buffer": 26.549454166666667
+      },
+      "passed": true,
+      "range_both_edges_move_toggle": true,
+      "stereo_meters": true,
+      "tempo_ramp": true,
+      "undo_steps_tested": 256
+    },
+    "export_and_storage": {
+      "asio_driver_count": 2,
+      "binary_directory": "E:\\VampDAW",
+      "data_directory": "E:\\VampDAW\\work\\self-check-051",
+      "encoder_path": "E:\\VampDAW\\tools/ffmpeg/bin/ffmpeg.exe",
+      "exports": [
+        {
+          "bytes": 288044,
+          "format": "WAV"
+        },
+        {
+          "bytes": 25389,
+          "format": "MP3"
+        },
+        {
+          "bytes": 37005,
+          "format": "FLAC"
+        },
+        {
+          "bytes": 8992,
+          "format": "OGG Vorbis"
+        },
+        {
+          "bytes": 12598,
+          "format": "AAC / M4A"
+        },
+        {
+          "bytes": 31537,
+          "format": "Opus"
+        },
+        {
+          "bytes": 288054,
+          "format": "AIFF"
+        }
+      ],
+      "installed": false,
+      "passed": true,
+      "project_round_trip": true,
+      "settings_directory": "E:\\VampDAW\\work\\self-check-051\\Settings",
+      "settings_writable": true,
+      "standard_vst3_directory": "C:\\Program Files\\Common Files\\VST3",
+      "version": "0.5.1-alpha"
+    }
+  },
+  "unchanged_source_files_compared_to_050": 162,
+  "base_release_verification": "verification-0.5.0.json",
+  "limits": [
+    "The patch changes automation presentation and pointer geometry; engine, driver and plugin compatibility limits from 0.5.0 still apply."
+  ]
+}

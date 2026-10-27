@@ -27,7 +27,7 @@ if(argc>2&&std::wstring(argv[1])==L"--playlist-waveform-check"){
             for(int xx=x;xx<std::min(1440,x+28);xx++)for(int yy=(int)app->arrangement.y+4;yy<(int)(app->arrangement.y+row-3);yy++){
                 Color pixel;bitmap.GetPixel(xx,yy,&pixel);if(pixel.GetR()>100&&pixel.GetR()>pixel.GetG()*1.5&&pixel.GetR()>pixel.GetB()*1.4){top=std::min(top,yy);bottom=std::max(bottom,yy);}
             }
-            require(bottom-top>=row-13,"Waveform uses the current row height at this zoom");coverage.push_back({{"height",row},{"visible_bars",app->visibleBars},{"waveform_pixels",bottom-top}});
+            require(bottom-top>=row-13,"Waveform uses the current row height at this zoom");coverage.push_back({{"origin_y",app->arrangement.y},{"height",row},{"visible_bars",app->visibleBars},{"waveform_pixels",bottom-top}});
             UINT n=0,size=0;GetImageEncodersSize(&n,&size);std::vector<BYTE>data(size);auto codecs=(ImageCodecInfo*)data.data();GetImageEncoders(n,size,codecs);auto file=path.parent_path()/L"waveform-previews"/(name+L".png");fs::create_directories(file.parent_path());
             for(UINT i=0;i<n;i++)if(!wcscmp(codecs[i].MimeType,L"image/png"))require(bitmap.Save(file.c_str(),&codecs[i].Clsid,nullptr)==Ok,"PNG save");
             previews.push_back(utf8(file.wstring()));cases++;

@@ -2,6 +2,7 @@
 #include "model.hpp"
 #include <map>
 #include <cwctype>
+#include <unordered_map>
 
 namespace vamp::ui {
 inline int language=1; // 0 English, 1 Russian. Project data is never changed.
@@ -22,14 +23,23 @@ inline const Translation russian[]={
 #include "locale_ui0417_ru.inc"
 #include "locale_ui0418_ru.inc"
 #include "locale_ui0419_ru.inc"
+#include "locale_ui0421_ru.inc"
+#include "locale_ui050_ru.inc"
+#include "locale_ui056_ru.inc"
 };
 inline bool latin(wchar_t c){return(c>=L'a'&&c<=L'z')||(c>=L'A'&&c<=L'Z');}
 inline std::wstring translate(const std::wstring&value){
+    // Painting reuses the same captions thousands of times. Keep the cache
+    // bounded and local to the calling thread; language is part of its key.
+    struct Cache{int language=-1;std::unordered_map<std::wstring,std::wstring>values;};
+    thread_local Cache cache;if(cache.language!=language){cache.values.clear();cache.language=language;}
+    if(auto found=cache.values.find(value);found!=cache.values.end())return found->second;
     using Index=std::map<wchar_t,std::vector<const Translation*>>;
     static auto index=[](auto&entries){Index result;for(auto&entry:entries)if(*entry.source)result[*entry.source].push_back(&entry);for(auto&[ch,rows]:result)std::stable_sort(rows.begin(),rows.end(),[](auto*a,auto*b){return wcslen(a->source)>wcslen(b->source);});return result;};
     static auto en=index(english),ru=index(russian);
     auto apply=[](const Index&entries,const std::wstring&text){std::wstring result;result.reserve(text.size()+32);for(size_t i=0;i<text.size();){const Translation*found=nullptr;auto candidates=entries.find(text[i]);if(candidates!=entries.end())for(auto*row:candidates->second){size_t n=wcslen(row->source);if(text.compare(i,n,row->source))continue;if(latin(row->source[0])&&i&&latin(text[i-1]))continue;if(latin(row->source[n-1])&&i+n<text.size()&&latin(text[i+n]))continue;found=row;break;}if(found){result+=found->target;i+=wcslen(found->source);}else result+=text[i++];}return result;};
-    auto canonical=apply(en,value);return language?apply(ru,canonical):canonical;
+    auto canonical=apply(en,value);auto result=language?apply(ru,canonical):canonical;
+    if(value.size()<=512){if(cache.values.size()>=4096)cache.values.clear();cache.values.emplace(value,result);}return result;
 }
 inline BOOL appendMenu(HMENU h,UINT flags,UINT_PTR id,LPCWSTR text){if(!text||(flags&MF_BITMAP)||(flags&MF_OWNERDRAW))return ::AppendMenuW(h,flags,id,text);auto value=translate(text);return ::AppendMenuW(h,flags,id,value.c_str());}
 inline int messageBox(HWND h,LPCWSTR text,LPCWSTR title,UINT flags){auto a=translate(text?text:L""),b=translate(title?title:L"");return ::MessageBoxW(h,a.c_str(),b.c_str(),flags);}

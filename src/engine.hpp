@@ -27,13 +27,14 @@ struct RenderTrack {
     float volume=.65f,pan=0,gainL=1,gainR=1;bool audible=true,external=false,autoEnabled=false;int sound=0,midiChannel=1,delay=0;
     std::vector<Point> automation;std::shared_ptr<Sample> sample;bool sampler=false,chromatic=false,oneShot=true;int rootNote=36;std::vector<Slice>slices;std::vector<std::shared_ptr<Plugin>> plugins;
     int autoTarget=0,autoSlot=-1;uint32_t autoParam=0;
-    bool volumeAutomation=false,panAutomation=false;std::vector<Point>volumeEnvelope,panEnvelope;std::array<std::vector<AutomationLane>,PluginSlotCount>pluginEnvelopes;
+    bool volumeAutomation=false,panAutomation=false;std::vector<Point>volumeEnvelope,panEnvelope;std::vector<std::vector<AutomationLane>>pluginEnvelopes;
+    std::shared_ptr<NativeEffect>channelEq;Json channelEqState;bool channelEqEnabled=false,mono=false;
     std::vector<uint64_t>eventSignatures;std::vector<bool>bypass;std::vector<RenderEdge>edges;std::shared_ptr<TrackDSP>dsp;std::shared_ptr<StereoDelay>sourceDelay;
     int inputLatency=0,outputLatency=0,pluginLatency=0,inputPair=0,inputMode=0,asioInputPair=0;bool scheduled=false,monitor=false,audioInput=false,frozen=false,armed=false;std::vector<std::shared_ptr<Sample>>clipSamples;
 };
 struct RenderPlan {TempoMap clock;std::vector<std::vector<int>>levels;bool parallelSafe=true;
     double bpm=112,length=32,maxDuration=0,loopStart=0,loopEnd=32;uint64_t contentSignature=0;bool loop=true;std::vector<RenderTrack>tracks;RenderTrack master;std::vector<int>order;std::vector<Event>events;int latency=0,tapTrack=-1;};
-std::unique_ptr<RenderPlan>compile(const Project&p,const PluginRack&plugins={},const RenderPlan*previous=nullptr);
+std::unique_ptr<RenderPlan>compile(const Project&p,const PluginRack&plugins={},const RenderPlan*previous=nullptr,double rate=48000);
 struct MidiCommand {uint32_t message=0;int track=0;};
 class Renderer {
     DspWorkers dspWorkers;
@@ -51,7 +52,7 @@ public:
     int metronomeSound=0;uint32_t clickNoise=0x762439u;bool clickAccent=false;bool metronome=false;double prerollBeats=0,prerollTotal=0;int clickBeat=-1;double clickAge=1,clickFrequency=1000;
     std::array<float,MaxBlock>clicks{};
     void countIn(double beats){prerollBeats=prerollTotal=std::max(0.,beats);clickBeat=-1;clickAge=1;}
-    std::array<float,TrackCount> peaks{};float masterPeak=0;bool finished=false;
+    std::array<float,TrackCount>peaks{},peaksL{},peaksR{};float masterPeak=0,masterPeakL=0,masterPeakR=0;bool finished=false;
     Renderer();void reset();void configureWorkers(int total){dspWorkers.configure(total);}int workers()const{return dspWorkers.size();}void locate(double frame){position=frame;lastPlan=nullptr;resetVoices=true;chaseRequested=true;finished=false;}void killNotes(){resetVoices=true;}void live(const RenderPlan&p,const MidiCommand&m,int offset=0);
     void render(const RenderPlan&p,float*interleaved,int frames,bool playing,const float*inputL=nullptr,const float*inputR=nullptr,const float*const*extraInputs=nullptr,const float*const*deviceInputs=nullptr,int deviceInputCount=0);
 };
@@ -75,7 +76,7 @@ public:
     std::atomic<int>metronomeSound{0};std::atomic<bool>metronome{false};std::atomic<double>countInRequest{0};std::atomic<double>countInRemaining{0};
     std::atomic<int> state{0};std::atomic<double> beat{0},cpu{0},cpuPeak{0},dspBlockMs{0},rate{48000},deviceRate{48000},latencyMs{0},seek{-1};
     std::atomic<int>actualBuffer{0},callbackFrames{0};std::atomic<uint64_t>processedFrames{0},callbackCount{0};std::atomic<double>dspSeconds{0};std::atomic<bool>wasapiResampling{false},asioConfigurationChanged{false};
-    std::atomic<unsigned> underruns{0};std::array<std::atomic<float>,TrackCount> peaks{};std::atomic<float> masterPeak{0};
+    std::atomic<unsigned> underruns{0};std::array<std::atomic<float>,TrackCount>peaks{},peaksL{},peaksR{};std::atomic<float>masterPeak{0},masterPeakL{0},masterPeakR{0};
     std::atomic<HMIDIOUT> output{nullptr};
     std::atomic<HWND>hostWindow{nullptr};std::atomic<int>requestedBuffer{0},asioInput{0},asioOutput{0},asioInputs{0},asioOutputs{0};std::atomic<double>requestedRate{0},inputLatencyMs{0};std::atomic<bool>requestAsioPanel{false};std::wstring audioError;
     Engine();~Engine();void publish(std::unique_ptr<RenderPlan>p);void start(const std::wstring&id=L"");void stop();void panic();
