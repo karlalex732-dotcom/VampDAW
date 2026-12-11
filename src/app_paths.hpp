@@ -53,3 +53,11 @@ return engineRoot/L"python/python.exe";
 #endif
 }
 }
+
+namespace vamp {inline fs::path workerModelCache(const fs::path&engineRoot,const fs::path&state){
+#ifdef __APPLE__
+return state/"stem-models";
+#else
+return engineRoot/L"models";
+#endif
+}}

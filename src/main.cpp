@@ -512,7 +512,7 @@ struct App{
         MSG message;while(GetMessageW(&message,nullptr,0,0)>0){if(pluginPickerWindow&&IsWindowVisible(pluginPickerWindow)&&(message.hwnd==pluginPickerWindow||IsChild(pluginPickerWindow,message.hwnd))){if(message.message==WM_KEYDOWN&&message.wParam==VK_ESCAPE){SendMessageW(pluginPickerWindow,WM_CLOSE,0,0);continue;}if(message.message==WM_KEYDOWN&&message.wParam==VK_RETURN){pickerLoadPlugin();continue;}if(IsDialogMessageW(pluginPickerWindow,&message))continue;}if(message.message==WM_KEYDOWN&&message.wParam==VK_F12){closeAllPanes();continue;}if(message.message==WM_KEYDOWN&&message.wParam==VK_ESCAPE&&((deviceWindow&&(message.hwnd==deviceWindow||IsChild(deviceWindow,message.hwnd)))||(aggregateWindow&&(message.hwnd==aggregateWindow||IsChild(aggregateWindow,message.hwnd))))){SendMessageW(deviceWindow&&(message.hwnd==deviceWindow||IsChild(deviceWindow,message.hwnd))?deviceWindow:aggregateWindow,WM_CLOSE,0,0);continue;}if(message.message==WM_KEYDOWN&&message.wParam==VK_ESCAPE){HWND extra=nullptr;for(HWND candidate:{stemWindow,poolWindow})if(candidate&&(message.hwnd==candidate||IsChild(candidate,message.hwnd)))extra=candidate;if(extra){SendMessageW(extra,WM_CLOSE,0,0);continue;}}if(themeWindow&&IsWindowVisible(themeWindow)&&(message.hwnd==themeWindow||IsChild(themeWindow,message.hwnd))){if(message.message==WM_KEYDOWN&&message.wParam==VK_ESCAPE){closeThemeEditor(false);continue;}if(IsDialogMessageW(themeWindow,&message))continue;}if(poolWindow&&IsWindowVisible(poolWindow)&&(message.hwnd==poolWindow||IsChild(poolWindow,message.hwnd))){if(poolKey(message))continue;if(IsDialogMessageW(poolWindow,&message))continue;}if(stemWindow&&message.hwnd==stemWindow&&message.message==WM_KEYDOWN){TranslateMessage(&message);DispatchMessageW(&message);continue;}if(stemWindow&&IsWindowVisible(stemWindow)&&(message.hwnd==stemWindow||IsChild(stemWindow,message.hwnd))&&IsDialogMessageW(stemWindow,&message))continue;if(deviceWindow&&IsDialogMessageW(deviceWindow,&message))continue;if(controllerWindow&&IsWindowVisible(controllerWindow)&&(message.hwnd==controllerWindow||IsChild(controllerWindow,message.hwnd))&&IsDialogMessageW(controllerWindow,&message))continue;if(aggregateWindow&&IsDialogMessageW(aggregateWindow,&message))continue;TranslateMessage(&message);DispatchMessageW(&message);}return(int)message.wParam;
     }
 };
-} // namespace
+
 #ifndef __APPLE__
 __attribute__((noinline,optnone)) int workstationUiCheck(HINSTANCE instance,int argc,wchar_t**argv){
 #include "../tests/ui_performance_check.inc"
@@ -521,6 +521,7 @@ __attribute__((noinline,optnone)) int workstationUiCheck(HINSTANCE instance,int 
 #include "../tests/workstation050_ui_check.inc"
     return -1;
 }
+} // namespace
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);int argc=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);
     try{
@@ -570,5 +571,6 @@ if(argc>2&&std::wstring(argv[1])==L"--instrument-smoke"){SetErrorMode(SEM_FAILCR
 }
 
 #else
+} // namespace
 #include "macos/app_main.inc"
 #endif

@@ -31,6 +31,12 @@ jobs:
         run: ctest --test-dir build/macos-arm64 --output-on-failure
       - name: Native executable smoke
         run: build/macos-arm64/Pluto.app/Contents/MacOS/Pluto --platform-smoke
+      - name: Native editor screenshots
+        run: python3 -c 'import subprocess;subprocess.run(["build/macos-arm64/Pluto.app/Contents/MacOS/Pluto","--ui-smoke","build/macos-ui"],check=True,timeout=60)'
+      - name: Audio encoders
+        run: bash packaging/macos/build-codecs.sh > build/macos-codecs.log 2>&1
+      - name: Native worker runtime
+        run: bash packaging/macos/prepare-runtime.sh > build/macos-runtime.log 2>&1
       - name: Package development app
         run: bash packaging/macos/package.sh build/macos-arm64/Pluto.app
       - uses: actions/upload-artifact@v6
@@ -41,5 +47,8 @@ jobs:
           retention-days: 7
           path: |
             build/macos-build.log
+            build/macos-codecs.log
+            build/macos-runtime.log
+            build/macos-ui/
             build/macos-arm64/Testing/Temporary/LastTest.log
             dist/macos-arm64/

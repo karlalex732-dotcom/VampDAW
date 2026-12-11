@@ -16,6 +16,9 @@ if [[ -f "$root/packaging/macos/ffmpeg" ]]; then
   cp "$root/packaging/macos/ffmpeg" "$app/Contents/MacOS/tools/ffmpeg/bin/ffmpeg"
   chmod 755 "$app/Contents/MacOS/tools/ffmpeg/bin/ffmpeg"
 fi
+if [[ -d "$root/packaging/macos/runtime/tools" ]]; then
+  cp -R "$root/packaging/macos/runtime/tools" "$app/Contents/MacOS/"
+fi
 if [[ -n "${VAMP_SIGN_IDENTITY:-}" ]]; then
   codesign --force --deep --options runtime --entitlements "$root/packaging/macos/entitlements.plist" --sign "$VAMP_SIGN_IDENTITY" "$app"
 else
