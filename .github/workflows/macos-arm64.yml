@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cmake --build build/macos-arm64 --parallel 2 2>&1 | tee build/macos-build.log
+          cmake --build build/macos-arm64 --parallel 2 -- -k 2>&1 | tee build/macos-build.log
       - name: Core and multi-output regression
         run: ctest --test-dir build/macos-arm64 --output-on-failure
       - name: Native executable smoke
