@@ -32,7 +32,12 @@ jobs:
       - name: Native executable smoke
         run: build/macos-arm64/Pluto.app/Contents/MacOS/Pluto --platform-smoke
       - name: Native editor screenshots
-        run: python3 -c 'import subprocess;subprocess.run(["build/macos-arm64/Pluto.app/Contents/MacOS/Pluto","--ui-smoke","build/macos-ui"],check=True,timeout=60)'
+        run: |
+          python3 -c 'import subprocess;subprocess.run(["build/macos-arm64/Pluto.app/Contents/MacOS/Pluto","--ui-smoke","build/macos-ui"],check=True,timeout=60)' || {
+            lldb --batch -o run -o "thread backtrace all" -- build/macos-arm64/Pluto.app/Contents/MacOS/Pluto --ui-smoke build/macos-ui > build/macos-ui-crash.log 2>&1
+            cat build/macos-ui-crash.log
+            exit 1
+          }
       - name: Audio encoders
         run: bash packaging/macos/build-codecs.sh > build/macos-codecs.log 2>&1
       - name: Native worker runtime
@@ -49,6 +54,7 @@ jobs:
             build/macos-build.log
             build/macos-codecs.log
             build/macos-runtime.log
+            build/macos-ui-crash.log
             build/macos-ui/
             build/macos-arm64/Testing/Temporary/LastTest.log
             dist/macos-arm64/
