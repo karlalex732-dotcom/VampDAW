@@ -1,5 +1,9 @@
 #pragma once
 #include "windows.h"
+#define TBS_HORZ 0
+#define TBS_NOTICKS 0x10
+#define TBS_TOOLTIPS 0x100
+#define TBM_SETPAGESIZE (WM_USER+21)
 #define TRACKBAR_CLASSW L"msctls_trackbar32"
 #define WC_LISTVIEWW L"SysListView32"
 #define WC_HEADERW L"SysHeader32"

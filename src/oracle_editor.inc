@@ -21,7 +21,13 @@ void drawAssistant(NativeEffect&fx,HDC dc,int w,int h){
     textFx(dc,fx.assistantAnyPlugins?L"Supported parameters are mapped. Review other settings in each user effect.":L"Local analyzer, not a neural network. Verify the result by listening.",{22,h-32,w-22,h-6},mutedInk);
     paintFxHover(fx,dc);SelectObject(dc,oldFont);DeleteObject(title);DeleteObject(font);
 }
-void paintAssistant(NativeEffect&fx){PAINTSTRUCT ps;HDC target=BeginPaint(fx.window,&ps);RECT r;GetClientRect(fx.window,&r);int w=r.right,h=r.bottom;HDC dc=CreateCompatibleDC(target);auto bmp=CreateCompatibleBitmap(target,std::max(1,w),std::max(1,h));auto old=SelectObject(dc,bmp);drawAssistant(fx,dc,w,h);BitBlt(target,0,0,w,h,dc,0,0,SRCCOPY);SelectObject(dc,old);DeleteObject(bmp);DeleteDC(dc);EndPaint(fx.window,&ps);}
+void paintAssistant(NativeEffect&fx){PAINTSTRUCT ps;HDC target=BeginPaint(fx.window,&ps);RECT r;GetClientRect(fx.window,&r);int w=r.right,h=r.bottom;
+#ifdef __APPLE__
+HDC dc=SWELL_CreateMemContext(nullptr,std::max(1,w),std::max(1,h));drawAssistant(fx,dc,w,h);BitBlt(target,0,0,w,h,dc,0,0,SRCCOPY);SWELL_DeleteGfxContext(dc);
+#else
+HDC dc=CreateCompatibleDC(target);auto bmp=CreateCompatibleBitmap(target,std::max(1,w),std::max(1,h));auto old=SelectObject(dc,bmp);drawAssistant(fx,dc,w,h);BitBlt(target,0,0,w,h,dc,0,0,SRCCOPY);SelectObject(dc,old);DeleteObject(bmp);DeleteDC(dc);
+#endif
+EndPaint(fx.window,&ps);}
 
 LRESULT assistantWindowProc(NativeEffect&fx,HWND h,UINT message,WPARAM w,LPARAM l){
     auto refresh=[&]{RECT r;GetClientRect(h,&r);fx.scroll=(int)clamp(fx.scroll,0,std::max(0,(int)fx.assistantPlan.steps.size()*84-((int)r.bottom-423)));SCROLLINFO si{sizeof si,SIF_RANGE|SIF_PAGE|SIF_POS};si.nMax=std::max(0,(int)fx.assistantPlan.steps.size()*84);si.nPage=std::max(1,(int)r.bottom-423);si.nPos=fx.scroll;SetScrollInfo(h,SB_VERT,&si,TRUE);int capture=fx.assistantCapture?fx.assistantCapture->state.load():0;if(fx.assistantSlider)EnableWindow(fx.assistantSlider,capture==0);InvalidateRect(h,nullptr,FALSE);};
