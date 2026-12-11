@@ -1,3 +1,6 @@
+#ifdef __APPLE__
+#import <Cocoa/Cocoa.h>
+#endif
 #include "native_window_style.hpp"
 #include "native_popup.hpp"
 #include "window_lifecycle.hpp"
@@ -67,6 +70,7 @@
 using namespace vamp;
 using namespace Gdiplus;
 namespace {
+using vamp::Point;using vamp::Pattern;using vamp::Marker;
 Color bg(255,14,14,20), panel(255,22,21,29), raised(255,30,27,37), lineColor(255,47,41,54), textColor(255,234,225,235), muted(255,139,131,150), crimson(255,215,67,98);
 Color barGridColor(255,76,46,65);
 Color colors[]={Color(255,215,67,98),Color(255,153,120,215),Color(255,205,151,94),Color(255,95,166,157),Color(255,123,143,206)};

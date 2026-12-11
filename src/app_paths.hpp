@@ -43,3 +43,13 @@ struct AppPaths {
 }
 
 #endif
+
+namespace vamp {
+inline fs::path workerPythonPath(const fs::path&engineRoot){
+#ifdef __APPLE__
+return engineRoot/"python/bin/python3";
+#else
+return engineRoot/L"python/python.exe";
+#endif
+}
+}

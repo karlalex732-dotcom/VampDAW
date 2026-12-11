@@ -110,7 +110,7 @@ using HMODULE=HINSTANCE;using HMONITOR=void*;using HGLOBAL=void*;using HRSRC=voi
 #define RT_RCDATA MAKEINTRESOURCEW(10)
 #define GMEM_MOVEABLE 2
 #define CF_UNICODETEXT 13
-void PlutoSetClipboardData(UINT,HANDLE);
+HANDLE PlutoSetClipboardData(UINT,HANDLE);
 #define SetClipboardData PlutoSetClipboardData
 #define SEM_FAILCRITICALERRORS 0
 #define SEM_NOGPFAULTERRORBOX 0
@@ -222,3 +222,6 @@ int MapWindowPoints(HWND,HWND,POINT*,UINT);BOOL ValidateRect(HWND,const RECT*);i
 inline BOOL PlutoSetWindowPos(HWND h,HWND after,int x,int y,int w,int height,UINT flags){if(!h)return FALSE;::SetWindowPos(h,after,x,y,w,height,flags);return TRUE;}
 #define SetWindowPos PlutoSetWindowPos
 inline void*ShellExecuteW(HWND h,LPCWSTR verb,const char*file,LPCWSTR args,LPCWSTR folder,int show){auto path=vampWide(file?file:"");return ShellExecuteW(h,verb,path.c_str(),args,folder,show);}
+
+inline BOOL PlutoGetClientRect(HWND h,RECT*r){if(!h||!r)return FALSE;::GetClientRect(h,r);return TRUE;}
+#define GetClientRect PlutoGetClientRect

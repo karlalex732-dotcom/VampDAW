@@ -29,8 +29,8 @@
         return true;
     }
     RECT loadingFooterRect(const RECT&client)const{
-        return {std::max(0L,(LONG)std::floor(-canvasScrollX)),
-            std::max(0L,(LONG)std::floor((height-28+26-headerLift())*scale-canvasScrollY-1)),
+        return {std::max<LONG>(0,(LONG)std::floor(-canvasScrollX)),
+            std::max<LONG>(0,(LONG)std::floor((height-28+26-headerLift())*scale-canvasScrollY-1)),
             std::min(client.right,(LONG)std::ceil(width*scale-canvasScrollX)),
             std::min(client.bottom,(LONG)std::ceil((height+26-headerLift())*scale-canvasScrollY))};
     }

@@ -51,3 +51,5 @@ struct NMTTDISPINFOW{NMHDR hdr{};LPWSTR lpszText=nullptr;wchar_t szText[80]{};HI
 #define LVM_GETHEADER (0x1000+31)
 inline void ListView_SetBkColor(HWND,COLORREF){}inline void ListView_SetTextBkColor(HWND,COLORREF){}inline void ListView_SetTextColor(HWND,COLORREF){}
 inline HWND ListView_GetHeader(HWND h){return(HWND)SendMessage(h,LVM_GETHEADER,0,0);}
+
+inline void ListView_SetExtendedListViewStyle(HWND h,int style){ListView_SetExtendedListViewStyleEx(h,~0,style);}
