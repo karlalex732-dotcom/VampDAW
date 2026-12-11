@@ -34,7 +34,7 @@ jobs:
       - name: Native editor screenshots
         run: |
           python3 -c 'import subprocess;subprocess.run(["build/macos-arm64/Pluto.app/Contents/MacOS/Pluto","--ui-smoke","build/macos-ui"],check=True,timeout=60)' || {
-            lldb --batch -o run -o "thread backtrace all" -- build/macos-arm64/Pluto.app/Contents/MacOS/Pluto --ui-smoke build/macos-ui > build/macos-ui-crash.log 2>&1
+            lldb --batch --no-lldbinit -o run -k "thread backtrace all" -- build/macos-arm64/Pluto.app/Contents/MacOS/Pluto --ui-smoke build/macos-ui > build/macos-ui-crash.log 2>&1
             cat build/macos-ui-crash.log
             exit 1
           }

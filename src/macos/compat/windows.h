@@ -170,7 +170,7 @@ inline HINSTANCE GetModuleHandleW(LPCWSTR){return nullptr;}
 inline LONG_PTR GetWindowLongPtrW(HWND h,int n){return GetWindowLong(h,n);}inline LONG_PTR SetWindowLongPtrW(HWND h,int n,LONG_PTR v){return SetWindowLong(h,n,v);}
 inline LONG_PTR GetWindowLongW(HWND h,int n){return GetWindowLong(h,n);}inline LONG_PTR SetWindowLongW(HWND h,int n,LONG_PTR v){return SetWindowLong(h,n,v);}
 inline LRESULT DefWindowProcW(HWND h,UINT m,WPARAM w,LPARAM l){return DefWindowProc(h,m,w,l);}
-inline BOOL SetDlgItemTextW(HWND h,int id,LPCWSTR s){return SetWindowTextW(GetDlgItem(h,id),s);}inline int GetDlgItemTextW(HWND h,int id,LPWSTR s,int n){return GetWindowTextW(GetDlgItem(h,id),s,n);}inline int GetWindowTextLengthW(HWND h){return GetWindowTextLength(h)*4;}
+inline BOOL SetDlgItemTextW(HWND h,int id,LPCWSTR s){return SetWindowTextW(GetDlgItem(h,id),s);}inline int GetDlgItemTextW(HWND h,int id,LPWSTR s,int n){return GetWindowTextW(GetDlgItem(h,id),s,n);}int GetWindowTextLengthW(HWND);
 inline LRESULT SendDlgItemMessageW(HWND h,int id,UINT m,WPARAM w,LPARAM l){return SendMessageW(GetDlgItem(h,id),m,w,l);}
 inline BOOL IsDialogMessageW(HWND,MSG*){return FALSE;}inline BOOL TranslateMessage(const MSG*){return TRUE;}inline LRESULT DispatchMessageW(MSG*m){return SendMessage(m->hwnd,m->message,m->wParam,m->lParam);}
 inline HCURSOR LoadCursorW(HINSTANCE,const char*id){return LoadCursor(nullptr,id);}

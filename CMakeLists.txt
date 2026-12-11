@@ -39,6 +39,10 @@ target_link_libraries(vamp_core PUBLIC vamp_swell "-framework CoreAudio" "-frame
 add_executable(Pluto MACOSX_BUNDLE src/main.cpp)
 set_source_files_properties(src/main.cpp PROPERTIES LANGUAGE OBJCXX)
 set_target_properties(Pluto PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in" MACOSX_BUNDLE_BUNDLE_NAME Pluto MACOSX_BUNDLE_GUI_IDENTIFIER com.karsei.pluto)
+add_custom_command(TARGET Pluto POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_DIR:Pluto>/Contents/Resources"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/assets/pluto-realistic.png" "$<TARGET_BUNDLE_DIR:Pluto>/Contents/Resources/pluto-realistic.png"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/assets/pluto-realistic.icns" "$<TARGET_BUNDLE_DIR:Pluto>/Contents/Resources/pluto-realistic.icns")
 target_link_libraries(Pluto PRIVATE vamp_core)
 target_compile_options(Pluto PRIVATE -O1 -ferror-limit=0 -Wno-deprecated-declarations)
 if(VAMP_BUILD_TESTS)
