@@ -18,7 +18,7 @@ enum{FontStyleRegular=0,FontStyleBold=1,UnitPixel=2,PixelFormat32bppARGB=1,Pixel
 struct Point{int X=0,Y=0;Point()=default;Point(int x,int y):X(x),Y(y){}};
 struct PointF{REAL X=0,Y=0;PointF()=default;PointF(REAL x,REAL y):X(x),Y(y){}PointF(Point p):X(p.X),Y(p.Y){}};
 struct RectF{REAL X=0,Y=0,Width=0,Height=0;RectF()=default;RectF(REAL x,REAL y,REAL w,REAL h):X(x),Y(y),Width(w),Height(h){}REAL GetRight()const{return X+Width;}REAL GetBottom()const{return Y+Height;}CGRect cg()const{return CGRectMake(X,Y,Width,Height);}};
-class Color{ARGB value=0;public:Color()=default;explicit Color(ARGB argb):value(argb){}Color(BYTE a,BYTE r,BYTE g,BYTE b):value((ARGB(a)<<24)|(ARGB(r)<<16)|(ARGB(g)<<8)|b){}BYTE GetA()const{return value>>24;}BYTE GetR()const{return value>>16;}BYTE GetG()const{return value>>8;}BYTE GetB()const{return value;}ARGB GetValue()const{return value;}};
+class Color{ARGB value=0;public:Color()=default;Color(ARGB argb):value(argb){}Color(BYTE a,BYTE r,BYTE g,BYTE b):value((ARGB(a)<<24)|(ARGB(r)<<16)|(ARGB(g)<<8)|b){}BYTE GetA()const{return value>>24;}BYTE GetR()const{return value>>16;}BYTE GetG()const{return value>>8;}BYTE GetB()const{return value;}ARGB GetValue()const{return value;}};
 struct Brush{virtual~Brush()=default;};
 struct SolidBrush:Brush{Color color;explicit SolidBrush(Color c):color(c){}};
 struct LinearGradientBrush:Brush{PointF start,end;Color first,last;LinearGradientBrush(PointF a,PointF b,Color c,Color d):start(a),end(b),first(c),last(d){}};

@@ -43,7 +43,7 @@
     void renameActive(){
         if(mode==0&&editingClip()){renameClip();return;}if(selected==MasterChannel)return;
         auto&t=channel(selected);auto&name=mode==3?t.name:t.activePattern?t.patterns[t.activePattern-1].name:t.patternName;
-        auto value=TextPrompt::show(window,mode==3?L"Название дорожки":L"Название паттерна",wide(name));if(value&&!value->empty()){history();name=utf8(*value);changed();}
+        auto value=TextPrompt::show(window,mode==3?L"Название дорожки":L"Название паттерна",vamp::wide(name));if(value&&!value->empty()){history();name=utf8(*value);changed();}
     }
     void choosePattern(int delta,int absolute=-1){if(selected==MasterChannel)return;finishMidiRecording();auto&t=channel(selected);int next=(int)clamp(absolute>=0?absolute:t.activePattern+delta,0,t.patterns.size());if(next==t.activePattern)return;history();t.activePattern=next;noteSelection.clear();selectedNote=-1;changed();}
     void muteSelection(bool mute){

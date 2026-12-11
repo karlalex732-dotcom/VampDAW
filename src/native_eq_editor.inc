@@ -86,7 +86,7 @@ void eqBandMenu(NativeEffect&fx,HWND window){
     POINT point;GetCursorPos(&point);int command=TrackPopupMenu(menu,TPM_RETURNCMD,point.x,point.y,0,window,nullptr);DestroyMenu(menu);
     if(command>=100&&command<108)fx.set(23+fx.eqSelected,fx.spec().parameters[23+fx.eqSelected].normalized(command-100),true);
     int base=eqBandBase(fx.eqSelected);if(command==203){for(int i=0;i<3;i++){auto&p=fx.spec().parameters[base+i];fx.set(base+i,p.normalized(p.initial),true);}fx.set(23+fx.eqSelected,0,true);}
-    if(command>=200&&command<203){int id=base+command-200;auto&p=fx.spec().parameters[id];auto value=TextPrompt::show(window,ui::translate(wide(p.name))+L" / "+wide(p.unit),numberFx(eqValue(fx,id),4));if(value)try{size_t end=0;double n=std::stod(*value,&end);if(end!=value->size()||!std::isfinite(n))throw std::runtime_error("Invalid number");fx.set(id,p.normalized(n),true);}catch(...){MessageBoxW(window,ui::translate(L"Enter a valid number").c_str(),L"Blood EQ",MB_OK);}}
+    if(command>=200&&command<203){int id=base+command-200;auto&p=fx.spec().parameters[id];auto value=TextPrompt::show(window,ui::translate(vamp::wide(p.name))+L" / "+vamp::wide(p.unit),numberFx(eqValue(fx,id),4));if(value)try{size_t end=0;double n=std::stod(*value,&end);if(end!=value->size()||!std::isfinite(n))throw std::runtime_error("Invalid number");fx.set(id,p.normalized(n),true);}catch(...){MessageBoxW(window,ui::translate(L"Enter a valid number").c_str(),L"Blood EQ",MB_OK);}}
 }
 bool equalizerInput(NativeEffect&fx,HWND window,UINT message,WPARAM w,LPARAM l){
     RECT client;GetClientRect(window,&client);EqLayout z(client.right,client.bottom);int x=GET_X_LPARAM(l),y=GET_Y_LPARAM(l);

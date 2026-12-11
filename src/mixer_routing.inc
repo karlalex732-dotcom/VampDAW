@@ -15,7 +15,7 @@
         if(source<0||source>=(int)project.tracks.size()||slot<0||slot>=(int)project.tracks[source].sends.size())return nullptr;
         auto&send=project.tracks[source].sends[slot];return &send;
     }
-    std::wstring routeName(int index)const{return index==MasterChannel?L"MASTER":number(index+1)+L" / "+wide(channel(index).name);}
+    std::wstring routeName(int index)const{return index==MasterChannel?L"MASTER":number(index+1)+L" / "+vamp::wide(channel(index).name);}
     void addSidechain(){
         if(selected==MasterChannel){notify(L"Select a source track to create a sidechain");return;}
         if(channel(selected).sends.size()>=16){notify(L"Maximum 16 sends per track");return;}

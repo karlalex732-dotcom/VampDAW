@@ -10,7 +10,7 @@
         if(sampleBusy)tasks.push_back({0,L"Processing audio",L"Sample Lab",-1});
         if(stems.running)tasks.push_back({0,L"Blood Stems",stemStatusText(true,stemResult,stems.status()),stems.progress.load()});
         if(exportBusy)tasks.push_back({0,bounceRequest?L"Bounce in place":folderFreezeActive?L"Freezing folder":freezeExportTrack>=0?L"Freezing track":L"Export",folderFreezeActive?folderFreezeName+L" · "+number(folderFreezeCompleted+1)+L" / "+number(folderFreezeTotal):exportPath.filename().wstring(),folderFreezeActive?(folderFreezeCompleted+exportControl.progress.load())/std::max(1,folderFreezeTotal):exportControl.phase==1?-1:exportControl.progress.load()});
-        for(auto&chain:plugins)for(auto&plug:chain){double progress=plug->araProgress();if(progress>=0)tasks.push_back({0,L"ARA analysis",wide(plug->info.name),progress});}
+        for(auto&chain:plugins)for(auto&plug:chain){double progress=plug->araProgress();if(progress>=0)tasks.push_back({0,L"ARA analysis",vamp::wide(plug->info.name),progress});}
         return tasks;
     }
     bool paintLoadingFooter(Painter&p,Rect area){

@@ -21,7 +21,7 @@
         ClipSelection result;int first=(int)std::floor(std::min(top,bottom)),last=(int)std::floor(std::max(top,bottom));
         for(int row=std::max(0,first);row<=last&&row<(int)projectRows.size();row++)if(!projectRows[row].folder){int track=projectRows[row].id;for(int i=0;i<(int)project.tracks[track].clips.size();i++){auto&c=project.tracks[track].clips[i];if(c.beat+c.length>=std::min(a,b)&&c.beat<=std::max(a,b))result.insert({track,i});}}return result;
     }
-    std::wstring projectFolderPath(int id){std::wstring result;for(int n=0;id>=0&&n<32;n++){auto*f=trackFolder(id);if(!f)break;result=wide(f->name)+(result.empty()?L"":L" / "+result);id=f->parent;}return result;}
+    std::wstring projectFolderPath(int id){std::wstring result;for(int n=0;id>=0&&n<32;n++){auto*f=trackFolder(id);if(!f)break;result=vamp::wide(f->name)+(result.empty()?L"":L" / "+result);id=f->parent;}return result;}
     std::set<int>folderTracks(int id){std::set<int>result;for(int i=0;i<(int)project.tracks.size();i++){int parent=project.tracks[i].folder;for(int depth=0;parent>=0&&depth<32;depth++){if(parent==id){result.insert(i);break;}auto*f=trackFolder(parent);if(!f)break;parent=f->parent;}}return result;}
     int chooseProjectFolder(int exclude=-1){
         HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,L"Project root");
@@ -41,7 +41,7 @@
     void projectFolderMenu(int id){
         auto*f=trackFolder(id);if(!f)return;projectTreeFolder=id;HMENU menu=CreatePopupMenu();const wchar_t*names[]={L"New child folder…",L"Rename folder…",L"Move folder into…",L"Dissolve folder, keep tracks",L"Select all tracks in folder",L"Freeze folder and subfolders",L"Unfreeze folder and subfolders"};
         for(int i=0;i<7;i++)AppendMenuW(menu,MF_STRING,i+1,names[i]);POINT pt;GetCursorPos(&pt);int command=TrackPopupMenu(menu,TPM_RETURNCMD,pt.x,pt.y,0,window,nullptr);DestroyMenu(menu);
-        try{if(command==6||command==7){freezeFolder(id,command==7);return;}if(command==1){newProjectFolder(id,false);return;}if(command==2){auto name=TextPrompt::show(window,L"Folder name",wide(f->name));if(name&&!name->empty()){history();f->name=utf8(*name);changed();}}
+        try{if(command==6||command==7){freezeFolder(id,command==7);return;}if(command==1){newProjectFolder(id,false);return;}if(command==2){auto name=TextPrompt::show(window,L"Folder name",vamp::wide(f->name));if(name&&!name->empty()){history();f->name=utf8(*name);changed();}}
             if(command==3){int parent=chooseProjectFolder(id);if(parent>=-1){auto candidate=project;moveTrackFolder(candidate,id,parent);history();project=std::move(candidate);changed();}}
             if(command==4){auto candidate=project;dissolveTrackFolder(candidate,id);history();project=std::move(candidate);projectTreeFolder=-1;changed();}
             if(command==5){auto group=folderTracks(id);if(!group.empty()){select(*group.begin());mixerSelection=std::move(group);}}
@@ -54,8 +54,8 @@
         float bottom=height-112;int visible=std::max(1,(int)((bottom-y)/29));projectTreeScroll=(int)clamp(projectTreeScroll,0,std::max(0,(int)projectRows.size()-visible));projectTreeList={21,y,panelWidth-44,std::max(20.f,bottom-y)};
         for(int row=0;row<visible;row++){int pos=projectTreeScroll+row;if(pos>=(int)projectRows.size())break;auto&e=projectRows[pos];Rect r{21,y+row*29,panelWidth-46,27};float indent=std::min(72.f,e.depth*12.f);
             bool active=e.folder?projectTreeFolder==e.id:mixerSelection.count(e.id);if(active)p.fill(r,alpha(crimson,35),4);
-            if(e.folder){auto*f=trackFolder(e.id);p.text(f->collapsed?L"▸":L"▾",{r.x+3+indent,r.y,20,r.h},12,crimson,true,1);p.text(wide(f->name),{r.x+26+indent,r.y,r.w-29-indent,r.h},10,textColor,true);addHit(ProjectFolderToggle,r,e.id);}
-            else{p.fill({r.x+8+indent,r.y+9,3,10},trackColor(e.id),1);p.text(number(e.id+1)+L" / "+wide(channel(e.id).name),{r.x+20+indent,r.y,r.w-23-indent,r.h},10,active?textColor:muted);addHit(ProjectTreeTrack,r,e.id);}
+            if(e.folder){auto*f=trackFolder(e.id);p.text(f->collapsed?L"▸":L"▾",{r.x+3+indent,r.y,20,r.h},12,crimson,true,1);p.text(vamp::wide(f->name),{r.x+26+indent,r.y,r.w-29-indent,r.h},10,textColor,true);addHit(ProjectFolderToggle,r,e.id);}
+            else{p.fill({r.x+8+indent,r.y+9,3,10},trackColor(e.id),1);p.text(number(e.id+1)+L" / "+vamp::wide(channel(e.id).name),{r.x+20+indent,r.y,r.w-23-indent,r.h},10,active?textColor:muted);addHit(ProjectTreeTrack,r,e.id);}
         }
         navBar(p,{panelWidth-23,y,12,std::max(20.f,bottom-y)},12,projectTreeScroll,std::max(visible,(int)projectRows.size()),visible,true);
         button(p,L"+ Track",{23,height-101,panelWidth-91,26},AddTrack);button(p,L"N…",{panelWidth-60,height-101,48,26},AddTrackCount);

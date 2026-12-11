@@ -10,12 +10,12 @@
         int index=inputTrack();const Track*t=index>=0?&project.tracks[index]:nullptr;if(!usingAsio())for(int i=0;i<(int)project.tracks.size();i++){auto&track=project.tracks[i];if(track.audioInput&&track.inputPair==0&&(track.armed||track.monitor||i==recallTrack)){t=&track;break;}}
         if(usingAsio()){if(t&&engine.asioInput<0)engine.asioInput=t->asioInputPair;engine.capture.startExternal(engine.rate.load());return;}
         if(t&&t->inputPair>0&&(!engine.aggregateEnabled||engine.aggregateInputIds[t->inputPair-1].empty()))throw std::runtime_error("Configure the selected aggregate input first");
-        auto device=t&&!t->inputDevice.empty()?wide(t->inputDevice):desiredCapture;
+        auto device=t&&!t->inputDevice.empty()?vamp::wide(t->inputDevice):desiredCapture;
         if(!device.empty()){auto ports=audioPorts(true);if(std::none_of(ports.begin(),ports.end(),[&](auto&p){return p.id==device;}))throw std::runtime_error("The track input device is disconnected. Choose Audio Input again.");}
         engine.capture.start(device,engine.rate.load());
         if(engine.aggregateEnabled)for(int i=0;i<3;i++)if(!engine.aggregateInputIds[i].empty())engine.extraCapture[i].start(engine.aggregateInputIds[i],engine.rate.load());
     }
-    void restartInput(){if(audioRecording||!engine.hostWindow)return;bool playing=engine.playing;engine.stop();stopCaptures();try{mapActiveCaptureDevices();if(inputTrack()>=0)startCapture();}catch(const std::exception&e){notify(wide(e.what()));}engine.start(desiredAudio);engine.playing=playing;}
+    void restartInput(){if(audioRecording||!engine.hostWindow)return;bool playing=engine.playing;engine.stop();stopCaptures();try{mapActiveCaptureDevices();if(inputTrack()>=0)startCapture();}catch(const std::exception&e){notify(vamp::wide(e.what()));}engine.start(desiredAudio);engine.playing=playing;}
     void trackInputMenu(int index){if(index!=MasterChannel&&channel(index).frozen){notify(L"Unfreeze the track before recording or monitoring");return;}
         if(index==MasterChannel)return;if(audioRecording){notify(L"Заверши дубль перед сменой входа");return;}
         struct Choice{int pair,mode,asio;std::string device;};std::vector<Choice>choices;HMENU menu=CreatePopupMenu();auto&t=channel(index);

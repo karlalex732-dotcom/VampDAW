@@ -8,5 +8,5 @@ int main(int argc,char**argv){@autoreleasepool{
         if(argc>1&&!strcmp(argv[1],"--platform-smoke")){auto project=demoProject();auto plan=compile(project);auto renderer=std::make_unique<Renderer>();std::array<float,512>buffer{};renderer->render(*plan,buffer.data(),256,true);std::cout<<Json{{"passed",true},{"architecture","arm64"},{"audio_backend","Core Audio"},{"midi_backend","CoreMIDI"},{"dsp_processors",availableDspProcessors()}}.dump()<<std::endl;return 0;}
         vamp::mac::initializeApplication();
         fs::path initial;if(argc>1&&argv[1][0]!='-')initial=fs::absolute(fs::u8path(argv[1]));auto app=std::make_unique<App>();return app->run(nullptr,initial);
-    }catch(const std::exception&e){MessageBoxW(nullptr,wide(e.what()).c_str(),L"Pluto",MB_OK|MB_ICONERROR);return 1;}
+    }catch(const std::exception&e){MessageBoxW(nullptr,vamp::wide(e.what()).c_str(),L"Pluto",MB_OK|MB_ICONERROR);return 1;}
 }}

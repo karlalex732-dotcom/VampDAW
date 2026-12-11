@@ -12,6 +12,8 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 struct SIZE{LONG cx=0,cy=0;};
+using HDWP=void*;
+HDWP BeginDeferWindowPos(int);HDWP DeferWindowPos(HDWP,HWND,HWND,int,int,int,int,UINT);BOOL EndDeferWindowPos(HDWP);
 using HMODULE=HINSTANCE;using HMONITOR=void*;using HGLOBAL=void*;using HRSRC=void*;using LPWSTR=wchar_t*;using LPCWSTR=const wchar_t*;using LPCSTR=const char*;using WORD=uint16_t;using ATOM=uint16_t;using HRESULT=int32_t;using UINT_PTR=uintptr_t;using LONG64=int64_t;
 #ifndef WINAPI
 #define WINAPI
@@ -70,6 +72,11 @@ using HMODULE=HINSTANCE;using HMONITOR=void*;using HGLOBAL=void*;using HRSRC=voi
 #define TME_LEAVE 2
 #define TME_HOVER 1
 #define HOVER_DEFAULT 400
+#define WAIT_ABANDONED 0x80
+#define CB_SETITEMHEIGHT 0x0153
+#define CB_SETDROPPEDWIDTH 0x0160
+#define BM_GETSTATE 0x00F2
+#define BST_PUSHED 4
 #define ERROR_ALREADY_EXISTS 183
 #define ERROR_SUCCESS 0
 #define ERROR_NO_MORE_ITEMS 259

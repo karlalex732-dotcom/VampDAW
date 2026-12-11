@@ -78,7 +78,7 @@ BOOL GetOpenFileNameW(OPENFILENAMEW*f){return filePanel(f,false);}BOOL GetSaveFi
 BOOL ChooseColorW(CHOOSECOLORW*f){auto alert=[[NSAlert alloc]init];alert.messageText=@"Pluto / Color";auto well=[[NSColorWell alloc]initWithFrame:NSMakeRect(0,0,260,50)];well.color=[NSColor colorWithRed:GetRValue(f->rgbResult)/255. green:GetGValue(f->rgbResult)/255. blue:GetBValue(f->rgbResult)/255. alpha:1];alert.accessoryView=well;[alert addButtonWithTitle:@"Apply"];[alert addButtonWithTitle:@"Cancel"];auto result=[alert runModal];if(result==NSAlertFirstButtonReturn){auto c=[well.color colorUsingColorSpace:[NSColorSpace deviceRGBColorSpace]];f->rgbResult=RGB(int(c.redComponent*255),int(c.greenComponent*255),int(c.blueComponent*255));}[well release];[alert release];return result==NSAlertFirstButtonReturn;}
 int GetMessageW(MSG*out,HWND,UINT,UINT){@autoreleasepool{if(shouldQuit)return 0;SWELL_MessageQueue_Flush();NSEvent*event=[NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:.015] inMode:NSDefaultRunLoopMode dequeue:YES];if(event)[NSApp sendEvent:event];[NSApp updateWindows];SWELL_MessageQueue_Flush();*out={};return shouldQuit?0:1;}}
 BOOL PeekMessageW(MSG*,HWND,UINT,UINT,UINT){return FALSE;}void PostQuitMessage(int){shouldQuit=true;}
-BOOL TrackMouseEvent(TRACKMOUSEEVENT*){return TRUE;}int GetDpiForWindow(HWND){return 96;}HWND GetForegroundWindow(){return(HWND)[NSApp keyWindow];}DWORD GetWindowThreadProcessId(HWND,DWORD*out){if(out)*out=getpid();return 1;}
+BOOL TrackMouseEvent(TRACKMOUSEEVENT*){return TRUE;}int GetDpiForWindow(HWND){return 96;}DWORD GetWindowThreadProcessId(HWND,DWORD*out){if(out)*out=getpid();return 1;}
 HMONITOR MonitorFromWindow(HWND h,DWORD){id o=(id)h;NSWindow*w=[o isKindOfClass:[NSWindow class]]?o:[o isKindOfClass:[NSView class]]?[o window]:nil;return(HMONITOR)(w.screen?:[NSScreen mainScreen]);}
 BOOL GetMonitorInfoW(HMONITOR monitor,MONITORINFO*out){NSScreen*s=(NSScreen*)monitor;auto r=s.frame,v=s.visibleFrame;out->rcMonitor={int(r.origin.x),int(r.origin.y),int(NSMaxX(r)),int(NSMaxY(r))};out->rcWork={int(v.origin.x),int(v.origin.y),int(NSMaxX(v)),int(NSMaxY(v))};return TRUE;}
 BOOL DrawTextW(HDC dc,LPCWSTR s,int n,RECT*r,UINT flags){auto t=vampUtf8(std::wstring(s,n<0?wcslen(s):n));return DrawText(dc,t.c_str(),t.size(),r,flags);}
@@ -90,6 +90,13 @@ void*ShellExecuteW(HWND,LPCWSTR,LPCWSTR file,LPCWSTR,LPCWSTR,int){auto text=ns(f
 UINT DragQueryFileW(HDROP drop,UINT index,LPWSTR out,UINT size){if(index==UINT(-1))return DragQueryFile(drop,index,nullptr,0);std::vector<char>text(32768);auto n=DragQueryFile(drop,index,text.data(),text.size());if(!n)return 0;auto value=vampWide(text.data());if(out&&size){int count=std::min(size-1,UINT(value.size()));std::copy_n(value.data(),count,out);out[count]=0;}return value.size();}
 
 #include "scroll_mac.inc"
+namespace {
+struct DeferredWindowMove{HWND window,after;int x,y,width,height;UINT flags;};
+using DeferredWindowMoves=std::vector<DeferredWindowMove>;
+}
+HDWP BeginDeferWindowPos(int count){auto moves=new DeferredWindowMoves;moves->reserve(std::max(0,count));return moves;}
+HDWP DeferWindowPos(HDWP batch,HWND h,HWND after,int x,int y,int width,int height,UINT flags){if(!batch)return nullptr;static_cast<DeferredWindowMoves*>(batch)->push_back({h,after,x,y,width,height,flags});return batch;}
+BOOL EndDeferWindowPos(HDWP batch){std::unique_ptr<DeferredWindowMoves>moves(static_cast<DeferredWindowMoves*>(batch));if(!moves)return FALSE;for(auto&m:*moves)SetWindowPos(m.window,m.after,m.x,m.y,m.width,m.height,m.flags);return TRUE;}
 BOOL IsIconic(HWND h){id object=(id)h;NSWindow*window=[object isKindOfClass:[NSWindow class]]?object:[object isKindOfClass:[NSView class]]?[object window]:nil;return window.miniaturized;}
 HWND GetAncestor(HWND h,UINT kind){id object=(id)h;NSWindow*window=[object isKindOfClass:[NSWindow class]]?object:[object isKindOfClass:[NSView class]]?[object window]:nil;if(kind==GA_ROOTOWNER)while(window.parentWindow)window=window.parentWindow;return window?(HWND)window:h;}
 BOOL EnumThreadWindows(DWORD,BOOL(*proc)(HWND,LPARAM),LPARAM data){return EnumWindows(proc,data);}

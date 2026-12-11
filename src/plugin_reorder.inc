@@ -33,5 +33,5 @@
             p.line(h.rect.x,h.rect.y,h.rect.x+h.rect.w,h.rect.y,crimson,2);p.line(h.rect.x,h.rect.y+h.rect.h,h.rect.x+h.rect.w,h.rect.y+h.rect.h,crimson,2);
         }
         auto&chain=plugins[pluginDragSource.index];if(pluginDragSource.extra>=(int)chain.size())return;
-        Rect tip{std::min(gestureX+12,width-245),std::min(gestureY+15,height-62),230,28};p.fill(tip,raised,5);p.text(L"↕ "+wide(chain[pluginDragSource.extra]->info.name),{tip.x+8,tip.y,tip.w-16,tip.h},11,textColor,true);
+        Rect tip{std::min(gestureX+12,width-245),std::min(gestureY+15,height-62),230,28};p.fill(tip,raised,5);p.text(L"↕ "+vamp::wide(chain[pluginDragSource.extra]->info.name),{tip.x+8,tip.y,tip.w-16,tip.h},11,textColor,true);
     }
