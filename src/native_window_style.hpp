@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __APPLE__
+#include "macos/native_style_mac.hpp"
+#else
 #include "window_paint.hpp"
 #include "hover_motion.hpp"
 #include "button_style.hpp"
@@ -122,3 +125,4 @@ inline void styleNativePanel(HWND h){
     EnumChildWindows(h,[](HWND child,LPARAM)->BOOL{styleNativeControl(child);return TRUE;},0);RedrawWindow(h,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 }
+#endif

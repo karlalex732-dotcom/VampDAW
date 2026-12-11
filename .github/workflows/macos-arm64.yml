@@ -1,0 +1,45 @@
+name: Pluto Apple Silicon development build
+on:
+  push:
+    branches: [codex/pluto-macos-overbridge]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pluto-macos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-arm64:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check native architecture
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+      - name: Configure
+        run: cmake -S . -B build/macos-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DVAMP_BUILD_TESTS=ON
+      - name: Compile
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build/macos-arm64 --parallel 2 2>&1 | tee build/macos-build.log
+      - name: Core and multi-output regression
+        run: ctest --test-dir build/macos-arm64 --output-on-failure
+      - name: Native executable smoke
+        run: build/macos-arm64/Pluto.app/Contents/MacOS/Pluto --platform-smoke
+      - name: Package development app
+        run: bash packaging/macos/package.sh build/macos-arm64/Pluto.app
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Pluto-Apple-Silicon-development
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            build/macos-build.log
+            build/macos-arm64/Testing/Temporary/LastTest.log
+            dist/macos-arm64/

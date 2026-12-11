@@ -45,6 +45,7 @@ class PluginAudioBuses {
         return channels == 64 ? ~Steinberg::uint64(0) : (Steinberg::uint64(1) << channels) - 1;
     }
 public:
+    bool multitrack=false;
     std::vector<Steinberg::Vst::AudioBusBuffers> inputs, outputs;
     int mainInput = -1, sideInput = -1, mainOutput = -1;
 
@@ -100,7 +101,7 @@ public:
         for (int b = 0; b < (int)inputs.size(); ++b)
             component.activateBus(V::kAudio, V::kInput, b, b == mainInput || b == sideInput);
         for (int b = 0; b < (int)outputs.size(); ++b)
-            component.activateBus(V::kAudio, V::kOutput, b, b == mainOutput);
+            component.activateBus(V::kAudio, V::kOutput, b, b == mainOutput || (multitrack && audible(outputInfo[b])));
     }
     void beginBlock(float* left, float* right, int frames, const float* sideLeft, const float* sideRight) {
         for (int b = 0; b < (int)inputs.size(); ++b) {
@@ -123,9 +124,9 @@ public:
             }
         }
         for (int b = 0; b < (int)outputs.size(); ++b) {
-            outputs[b].silenceFlags = b == mainOutput ? 0 : silenceMask(outputs[b].numChannels);
+            outputs[b].silenceFlags = b == mainOutput || multitrack ? 0 : silenceMask(outputs[b].numChannels);
             // Inactive outputs retain valid distinct buffers, but cost no per-block clearing.
-            if (b == mainOutput) for (auto* channel : outputPointers[b]) std::fill_n(channel, frames, 0.f);
+            if (b == mainOutput || multitrack) for (auto* channel : outputPointers[b]) std::fill_n(channel, frames, 0.f);
         }
     }
     void copyOutput(float* left, float* right, int frames) const {
@@ -133,11 +134,20 @@ public:
         std::memcpy(left, bus.channelBuffers32[0], frames * sizeof(float));
         std::memcpy(right, bus.channelBuffers32[bus.numChannels == 1 ? 0 : 1], frames * sizeof(float));
     }
+    bool copyOutputBus(int index,float*left,float*right,int frames,int channel=0)const{
+        if(index<0||index>=int(outputs.size())||frames<0||frames>MaxBlock||channel<0||(!multitrack&&index!=mainOutput))return false;
+        const auto&bus=outputs[index];if(channel>=bus.numChannels)return false;
+        int rightChannel=std::min(channel+1,bus.numChannels-1);
+        for(int i=0;i<frames;i++){left[i]=(bus.silenceFlags&(Steinberg::uint64(1)<<channel))?0:bus.channelBuffers32[channel][i];right[i]=(bus.silenceFlags&(Steinberg::uint64(1)<<rightChannel))?0:bus.channelBuffers32[rightChannel][i];}return true;
+    }
     Json description() const {
         Json result = {{"inputs", Json::array()}, {"outputs", Json::array()},
                        {"main_input", mainInput}, {"sidechain_input", sideInput}, {"main_output", mainOutput}};
         for (auto& bus : inputInfo) result["inputs"].push_back(bus.channelCount);
         for (auto& bus : outputInfo) result["outputs"].push_back(bus.channelCount);
+        result["output_names"]=Json::array();
+        for(auto&bus:outputInfo){std::u16string name;for(int i=0;i<128&&bus.name[i];i++)name.push_back(char16_t(bus.name[i]));std::wstring text;for(char16_t c:name)text.push_back(wchar_t(c));result["output_names"].push_back(utf8(text));}
+        result["multitrack"]=multitrack;
         return result;
     }
 };

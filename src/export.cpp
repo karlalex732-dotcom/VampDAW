@@ -1,6 +1,10 @@
 #include "engine.hpp"
 #include "native_fx.hpp"
+#ifdef _WIN32
 #include <wincrypt.h>
+#else
+#include "macos/child_process.hpp"
+#endif
 #include "encoder_digest.hpp"
 #include "app_paths.hpp"
 #include <mutex>
@@ -13,6 +17,10 @@ void renderWav(const RenderPlan&p,const fs::path&path,const ExportOptions&o,Expo
         for(uint64_t offset=0;offset<frames;){cancelled();int count=(int)std::min<uint64_t>(MaxBlock,frames-offset);input.read((char*)buffer.data(),count*2*sizeof(float));if(!input)throw std::runtime_error("Incomplete render temporary file");std::array<char,MaxBlock*8>encoded{};int at=0;for(int i=0;i<count;i++)for(int c=0;c<o.channels;c++){double sample=(o.channels==1?(buffer[i*2]+buffer[i*2+1])*.5:buffer[i*2+c])*gain;if(o.bits==32){float value=(float)sample;memcpy(encoded.data()+at,&value,4);at+=4;}else{double maximum=o.bits==16?32767.:8388607.;if(o.dither)sample+=(noise()-noise())/maximum;int32_t value=(int32_t)std::llround(clamp(sample,-1,1)*maximum);memcpy(encoded.data()+at,&value,o.bits/8);at+=o.bits/8;}}output.write(encoded.data(),at);if(!output)throw std::runtime_error("Disk full while encoding");offset+=count;if(control)control->progress=control->renderWeight*(.8+.2*offset/double(frames));}output.flush();if(!output)throw std::runtime_error("Cannot finish WAV output");output.close();input.close();cancelled();if(!MoveFileExW(temp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Cannot replace WAV output");std::error_code ec;fs::remove(raw,ec);if(control)control->progress=control->renderWeight;
     }catch(...){stage.close();std::error_code ec;fs::remove(raw,ec);fs::remove(temp,ec);throw;}
 }
+#ifdef _WIN32
 #include "encode.inc"
+#else
+#include "macos/encode_mac.inc"
+#endif
 void exportWav(const RenderPlan&p,const fs::path&path,int sampleRate){ExportOptions options;options.rate=sampleRate;renderWav(p,path,options);}
 }

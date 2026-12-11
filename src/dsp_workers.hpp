@@ -1,4 +1,7 @@
 #pragma once
+#ifndef _WIN32
+#include "macos/dsp_workers_mac.hpp"
+#else
 #include <windows.h>
 #include <avrt.h>
 #include <objbase.h>
@@ -34,3 +37,4 @@ public:
     }
 };
 }
+#endif

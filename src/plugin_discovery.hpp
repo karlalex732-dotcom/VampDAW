@@ -18,11 +18,20 @@ inline std::vector<DiscoveredPluginFolder>discoverPluginFolders(const fs::path&r
     auto config=[&](const fs::path&path,const std::wstring&source){for(auto&value:pluginPathsFromConfig(readPluginConfig(path)))add(value,source);};
     config(roaming/L"REAPER/reaper.ini",L"Host settings");
     for(auto base:{roaming/L"Ableton",roaming/L"Steinberg",roaming/L"PreSonus",roaming/L"Bitwig Studio",local/L"Bitwig Studio",documents/L"Bitwig Studio"}){std::error_code ec;if(!fs::is_directory(base,ec))continue;size_t visited=0;for(fs::recursive_directory_iterator i(base,fs::directory_options::skip_permission_denied,ec),end;i!=end&&visited++<4096;i.increment(ec)){if(ec){ec.clear();continue;}if(i.depth()>3){i.disable_recursion_pending();continue;}if(i->is_directory(ec))continue;auto name=pluginPathKey(i->path().filename());if(name==L"preferences.cfg"||name==L"vstplugins.settings"||name==L"plugins.settings"||name==L"vstplugins.xml"||name.find(L"vst2xplugin searchpaths")==0||name==L"plugin-locations")config(i->path(),L"Host settings");}}
+
+#ifdef _WIN32
     if(registry){auto values=[&](HKEY root,const std::wstring&path,bool all){HKEY key=nullptr;if(RegOpenKeyExW(root,path.c_str(),0,KEY_READ|KEY_WOW64_64KEY,&key)!=ERROR_SUCCESS)return;for(DWORD i=0;i<256;i++){wchar_t name[512]{},data[32768]{};DWORD chars=512,bytes=sizeof(data)-2,type=0;LONG result=RegEnumValueW(key,i,name,&chars,nullptr,&type,(BYTE*)data,&bytes);if(result==ERROR_NO_MORE_ITEMS)break;if(result!=ERROR_SUCCESS||(type!=REG_SZ&&type!=REG_EXPAND_SZ))continue;data[std::min<size_t>(bytes/2,32767)]=0;auto lowered=pluginPathKey(name);if(all||lowered.find(L"vst")!=lowered.npos||lowered==L"path")add(data,L"Host settings");}RegCloseKey(key);};
         values(HKEY_LOCAL_MACHINE,L"SOFTWARE\\VST",true);values(HKEY_CURRENT_USER,L"SOFTWARE\\VST",true);
         // This is a preferences interoperability reader, not a dependency on a host.
         std::wstring list=L"Software\\Image-Line\\Shared\\Plugin search paths\\List";HKEY key=nullptr;if(RegOpenKeyExW(HKEY_CURRENT_USER,list.c_str(),0,KEY_READ,&key)==ERROR_SUCCESS){for(DWORD i=0;i<512;i++){wchar_t child[256]{};DWORD chars=256;if(RegEnumKeyExW(key,i,child,&chars,nullptr,nullptr,nullptr,nullptr)!=ERROR_SUCCESS)break;HKEY entry=nullptr;if(RegOpenKeyExW(key,child,0,KEY_READ,&entry)!=ERROR_SUCCESS)continue;DWORD selected=1,kind=0,bytes=4;RegQueryValueExW(entry,L"selected",nullptr,nullptr,(BYTE*)&selected,&bytes);bytes=4;RegQueryValueExW(entry,L"plugclass",nullptr,nullptr,(BYTE*)&kind,&bytes);wchar_t path[32768]{};bytes=sizeof(path)-2;DWORD type=0;if(selected&&kind!=2&&kind!=3&&RegQueryValueExW(entry,L"path",nullptr,&type,(BYTE*)path,&bytes)==ERROR_SUCCESS&&(type==REG_SZ||type==REG_EXPAND_SZ)){path[std::min<size_t>(bytes/2,32767)]=0;add(path,L"Host settings");}RegCloseKey(entry);}RegCloseKey(key);}}
+#endif
     return out;
 }
-inline std::vector<DiscoveredPluginFolder>discoverPluginFolders(){try{return discoverPluginFolders(knownDirectory(FOLDERID_RoamingAppData),knownDirectory(FOLDERID_LocalAppData),knownDirectory(FOLDERID_Documents));}catch(...){return{};}}
+inline std::vector<DiscoveredPluginFolder>discoverPluginFolders(){try{
+#ifdef __APPLE__
+ return discoverPluginFolders(macHome()/"Library/Preferences",macHome()/"Library/Application Support",knownDirectory(FOLDERID_Documents),false);
+#else
+ return discoverPluginFolders(knownDirectory(FOLDERID_RoamingAppData),knownDirectory(FOLDERID_LocalAppData),knownDirectory(FOLDERID_Documents));
+#endif
+ }catch(...){return{};}}
 }

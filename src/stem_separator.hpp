@@ -4,6 +4,9 @@
 #include "stem_state.hpp"
 #include <mutex>
 #include <thread>
+#ifdef __APPLE__
+#include "macos/child_process.hpp"
+#endif
 
 namespace vamp {
 inline void writeStemInput(const fs::path&path,const Sample&sample,size_t first,size_t last,const std::atomic<bool>&cancel){
@@ -12,6 +15,9 @@ inline void writeStemInput(const fs::path&path,const Sample&sample,size_t first,
     std::array<float,MaxBlock*2>block{};for(size_t at=first;at<last;at+=MaxBlock){if(cancel)throw std::runtime_error("Cancelled");size_t n=std::min<size_t>(MaxBlock,last-at);for(size_t i=0;i<n;i++){block[i*2]=sample.left[at+i];block[i*2+1]=sample.right[at+i];}file.write((char*)block.data(),n*8);if(!file)throw std::runtime_error("Cannot write stem input");}file.flush();if(!file)throw std::runtime_error("Cannot finish stem input");
 }
 inline std::wstring processArgument(const std::wstring&value){std::wstring out=L"\"";size_t slashes=0;for(wchar_t c:value){if(c==L'\\'){slashes++;continue;}if(c==L'\"')out.append(slashes*2+1,L'\\');else out.append(slashes,L'\\');slashes=0;out+=c;}out.append(slashes*2,L'\\');out+=L'\"';return out;}
+#ifdef __APPLE__
+#include "macos/stem_separator_mac.inc"
+#else
 class StemSeparator {
     std::thread worker;std::mutex mutex;std::wstring stage;Json result=Json::object();
     void update(float value,const std::wstring&text){progress=value;std::lock_guard<std::mutex>lock(mutex);stage=text;}
@@ -55,4 +61,5 @@ public:
         });}catch(...){running=false;done=false;throw;}
     }
 };
+#endif
 }

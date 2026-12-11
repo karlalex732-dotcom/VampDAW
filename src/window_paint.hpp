@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __APPLE__
+#include "macos/window_paint_mac.hpp"
+#else
 #include <windows.h>
 #include <algorithm>
 
@@ -35,3 +38,4 @@ public:
     WindowPaintRegion&operator=(const WindowPaintRegion&)=delete;
 };
 }
+#endif

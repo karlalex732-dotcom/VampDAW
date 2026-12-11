@@ -67,7 +67,12 @@ void fxHoverInput(NativeEffect&fx,UINT message,LPARAM l){
 #include "oracle_editor.inc"
 void NativeEffect::paint(){
     if(kind==46){paintAssistant(*this);return;}
-    PAINTSTRUCT ps;HDC target=BeginPaint(window,&ps);LayoutFx layout(window,zoom,kind);HDC dc=CreateCompatibleDC(target);auto bitmap=createPaintBitmap(target,layout.w,layout.h);auto oldBitmap=SelectObject(dc,bitmap);
+    PAINTSTRUCT ps;HDC target=BeginPaint(window,&ps);LayoutFx layout(window,zoom,kind);
+#ifdef __APPLE__
+    HDC dc=SWELL_CreateMemContext(target,layout.w,layout.h);
+#else
+    HDC dc=CreateCompatibleDC(target);auto bitmap=createPaintBitmap(target,layout.w,layout.h);auto oldBitmap=SelectObject(dc,bitmap);
+#endif
     fillFx(dc,{0,0,layout.w,layout.h},background);fillFx(dc,{0,0,layout.w,4},accent);
     auto font=CreateFontW((int)(16*zoom),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto titleFont=CreateFontW((int)(27*zoom),0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto oldFont=SelectObject(dc,titleFont);
     textFx(dc,wide(spec().name),{22,14,layout.w-255,56});SelectObject(dc,font);
@@ -84,7 +89,13 @@ void NativeEffect::paint(){
     RestoreDC(dc,saved);fillFx(dc,{0,layout.h-33,layout.w,layout.h},background);
     textFx(dc,kind==0?L"Drag: frequency / gain · Wheel: Q · Right-click: filter / exact · Ctrl: fine":L"Drag / wheel · Ctrl: fine · Right-click: exact · Double-click: reset",{20,layout.h-31,layout.w-160,layout.h-3},mutedInk);
     if(kind>=11&&kind<=14)textFx(dc,L"Quality: "+std::to_wstring(1<<quality.load())+L"x ▾",{layout.w-152,layout.h-31,layout.w-12,layout.h-3},accent,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
-    paintFxHover(*this,dc);BitBlt(target,0,0,layout.w,layout.h,dc,0,0,SRCCOPY);SelectObject(dc,oldFont);DeleteObject(font);DeleteObject(titleFont);SelectObject(dc,oldBitmap);DeleteObject(bitmap);DeleteDC(dc);EndPaint(window,&ps);
+    paintFxHover(*this,dc);BitBlt(target,0,0,layout.w,layout.h,dc,0,0,SRCCOPY);SelectObject(dc,oldFont);DeleteObject(font);DeleteObject(titleFont);
+#ifdef __APPLE__
+    SWELL_DeleteGfxContext(dc);
+#else
+    SelectObject(dc,oldBitmap);DeleteObject(bitmap);DeleteDC(dc);
+#endif
+    EndPaint(window,&ps);
 }
 LRESULT CALLBACK NativeEffect::windowProc(HWND h,UINT message,WPARAM w,LPARAM l){
     auto*self=(NativeEffect*)GetWindowLongPtrW(h,GWLP_USERDATA);if(message==WM_NCCREATE){self=(NativeEffect*)((CREATESTRUCTW*)l)->lpCreateParams;self->window=h;SetWindowLongPtrW(h,GWLP_USERDATA,(LONG_PTR)self);}if(!self)return DefWindowProcW(h,message,w,l);

@@ -1,9 +1,15 @@
 #include "plugin_brand.hpp"
+#include "overbridge.hpp"
+#ifdef __APPLE__
+#include "macos/plugin_module.hpp"
+#endif
 #include "window_lifecycle.hpp"
 #include "engine.hpp"
 #include "vst2_host.hpp"
 #include "vst2_candidate.hpp"
 #include <cwctype>
+#include <codecvt>
+#include <locale>
 #include "plugin_state.hpp"
 #define INIT_CLASS_IID
 #include "pluginterfaces/base/ipluginbase.h"
@@ -32,8 +38,14 @@
 
 namespace vamp {
 namespace SB=Steinberg; namespace V=Steinberg::Vst;
+#ifdef __APPLE__
+static const char*const PluginEditorPlatform=SB::kPlatformTypeNSView;
+#else
+static const char*const PluginEditorPlatform=SB::kPlatformTypeHWND;
+#endif
 // Opt-in, flushed load diagnostics also survive a fault inside a vendor module.
 static void pluginTrace(const std::string&stage){wchar_t file[32768]{};DWORD n=GetEnvironmentVariableW(L"VAMP_VST_TRACE",file,32768);if(n&&n<32768)std::ofstream(fs::path(file),std::ios::app)<<stage<<std::endl;}
+inline std::string vstStringUtf8(const Steinberg::Vst::TChar*text){std::u16string value;for(int i=0;i<128&&text[i];i++)value.push_back(char16_t(text[i]));return std::wstring_convert<std::codecvt_utf8_utf16<char16_t>,char16_t>{}.to_bytes(value);}
 inline bool equalId(const SB::TUID a,const SB::TUID b){return !memcmp(a,b,16);}
 #define STATIC_INTERFACE(IFACE,IID) SB::tresult PLUGIN_API queryInterface(const SB::TUID id,void**obj)override{if(equalId(id,IID)||equalId(id,SB::FUnknown_iid)){*obj=static_cast<IFACE*>(this);addRef();return SB::kResultOk;}*obj=nullptr;return SB::kNoInterface;} SB::uint32 PLUGIN_API addRef()override{return 1;} SB::uint32 PLUGIN_API release()override{return 1;}
 #define HEAP_INTERFACE(IFACE,IID) std::atomic<SB::uint32> refs{1}; SB::tresult PLUGIN_API queryInterface(const SB::TUID id,void**obj)override{if(equalId(id,IID)||equalId(id,SB::FUnknown_iid)){*obj=static_cast<IFACE*>(this);addRef();return SB::kResultOk;}*obj=nullptr;return SB::kNoInterface;} SB::uint32 PLUGIN_API addRef()override{return ++refs;} SB::uint32 PLUGIN_API release()override{auto n=--refs;if(!n)delete this;return n;}
@@ -93,6 +105,9 @@ public:
 struct ParamEdit{V::ParamID id;double value;};
 struct Plugin::Impl:public V::IHostApplication,public V::IComponentHandler,public SB::IPlugFrame{
     std::unique_ptr<AraHost>ara;
+    #ifdef __APPLE__
+    std::unique_ptr<mac::PluginModule>macModule;
+    #endif
     HMODULE module=nullptr,sharedCore=nullptr;bool moduleInitialized=false;SB::IPluginFactory*factory=nullptr;V::IComponent*component=nullptr;V::IAudioProcessor*processor=nullptr;V::IEditController*controller=nullptr;
     V::IConnectionPoint*componentPoint=nullptr,*controllerPoint=nullptr;SB::IPlugView*view=nullptr;HWND window=nullptr;
     bool componentInitialized=false,controllerInitialized=false,active=false,isInstrument=false,noteInput=false;
@@ -102,6 +117,11 @@ struct Plugin::Impl:public V::IHostApplication,public V::IComponentHandler,publi
     std::array<std::array<V::ParamID,130>,16>midiMap{};std::array<uint32_t,1024>midi{};int midiCount=0;std::atomic<uint32_t>lastTouchedId{0};std::atomic<uint64_t>lastTouchedTime{0};
     void refreshMidiMap(){for(auto&channel:midiMap)channel.fill(V::kNoParamId);if(!controller)return;V::IMidiMapping*mapping=nullptr;if(controller->queryInterface(V::IMidiMapping_iid,(void**)&mapping)!=0)return;for(int channel=0;channel<16;channel++)for(int cc=0;cc<130;cc++){V::ParamID id=V::kNoParamId;if(mapping->getMidiControllerAssignment(0,channel,(V::CtrlNumber)cc,id)==0)midiMap[channel][cc]=id;}mapping->release();}
     void openModule(const fs::path&source){
+#ifdef __APPLE__
+        macModule=std::make_unique<mac::PluginModule>(source);
+        auto getFactory=reinterpret_cast<SB::IPluginFactory*(*)()>(macModule->symbol("GetPluginFactory"));
+        if(!getFactory||!(factory=getFactory()))throw std::runtime_error("VST3 factory missing");
+#else
         fs::path binary=fs::absolute(source);if(fs::is_directory(binary))for(auto&e:fs::directory_iterator(binary/L"Contents/x86_64-win"))if(e.path().extension()==L".vst3"){binary=e.path();break;}
         // RX's small VST3 hook aborts in GetPluginFactory if its shared audio
         // engine cannot be loaded. Resolve it first and keep it alive until
@@ -116,6 +136,7 @@ struct Plugin::Impl:public V::IHostApplication,public V::IComponentHandler,publi
         if(!module)throw std::runtime_error("Cannot load 64-bit VST3 module (Windows error "+std::to_string(GetLastError())+")");
         pluginTrace("InitDll");auto init=(bool(PLUGIN_API*)())GetProcAddress(module,"InitDll");if(init&&!init())throw std::runtime_error("VST3 InitDll failed");moduleInitialized=true;
         pluginTrace("GetPluginFactory");auto getFactory=(SB::IPluginFactory*(PLUGIN_API*)())GetProcAddress(module,"GetPluginFactory");if(!getFactory||!(factory=getFactory()))throw std::runtime_error("VST3 factory missing");
+#endif
     }
     SB::tresult PLUGIN_API queryInterface(const SB::TUID id,void**obj)override{
         if(equalId(id,V::IHostApplication_iid)||equalId(id,SB::FUnknown_iid))*obj=static_cast<V::IHostApplication*>(this);
@@ -136,12 +157,20 @@ struct Plugin::Impl:public V::IHostApplication,public V::IComponentHandler,publi
         if(componentPoint)componentPoint->release();if(controllerPoint)controllerPoint->release();
         if(controller){controller->setComponentHandler(nullptr);if(controllerInitialized)controller->terminate();controller->release();}
         if(processor)processor->release();if(component){if(componentInitialized)component->terminate();component->release();}ara.reset();if(factory)factory->release();
-        if(module){auto exit=(bool(PLUGIN_API*)())GetProcAddress(module,"ExitDll");if(moduleInitialized&&exit)exit();FreeLibrary(module);}if(sharedCore)FreeLibrary(sharedCore);}
+        
+#ifndef __APPLE__
+        if(module){auto exit=(bool(PLUGIN_API*)())GetProcAddress(module,"ExitDll");if(moduleInitialized&&exit)exit();FreeLibrary(module);}if(sharedCore)FreeLibrary(sharedCore);
+#endif
+    }
 };
 Plugin::Plugin()=default;Plugin::~Plugin()=default;
 bool Plugin::load(const fs::path&source,double rate,std::string&error,const AraTrackContext*araContext){
     if(araContext&&!AraEnabled){error="ARA is not enabled in this build";return false;}
-    native.reset();impl.reset();vst2.reset();error.clear();auto extension=source.extension().wstring();std::transform(extension.begin(),extension.end(),extension.begin(),::towlower);if(extension==L".dll"){vst2=std::make_unique<Vst2Host>();path=source;if(!vst2->load(source,rate,error)){vst2.reset();return false;}info=vst2->info;return true;}int nativeIndex=nativeEffectIndex(source);if(nativeIndex>=0){native=std::make_unique<NativeEffect>(nativeIndex,rate);auto&s=native->spec();info={s.name,"Karsei",s.category,false};path=source;return true;}
+    native.reset();impl.reset();vst2.reset();error.clear();auto extension=source.extension().wstring();std::transform(extension.begin(),extension.end(),extension.begin(),::towlower);if(extension==L".dll"
+#ifdef __APPLE__
+    ||extension==L".vst"
+#endif
+    ){vst2=std::make_unique<Vst2Host>();path=source;if(!vst2->load(source,rate,error)){vst2.reset();return false;}info=vst2->info;return true;}int nativeIndex=nativeEffectIndex(source);if(nativeIndex>=0){native=std::make_unique<NativeEffect>(nativeIndex,rate);auto&s=native->spec();info={s.name,"Karsei",s.category,false};path=source;return true;}
     try{impl=std::make_unique<Impl>();auto&h=*impl;h.rate=rate;path=source;h.openModule(source);
         SB::IPluginFactory3*f3=nullptr;if(h.factory->queryInterface(SB::IPluginFactory3_iid,(void**)&f3)==0){f3->setHostContext(static_cast<V::IHostApplication*>(&h));f3->release();}
         pluginTrace("createComponent");SB::PFactoryInfo fi{};h.factory->getFactoryInfo(&fi);info.vendor=fi.vendor;bool found=false;
@@ -188,11 +217,17 @@ void Plugin::process(float*l,float*r,int frames,const PluginNote*notes,int count
 }
 void Plugin::hideEditor(){if(vst2)vst2->hideEditor();if(native&&native->window)ShowWindow(native->window,SW_HIDE);if(impl&&impl->window)ShowWindow(impl->window,SW_HIDE);}
 void Plugin::editor(HWND parent){if(vst2){vst2->editor(parent);return;}if(native){native->editor(parent);return;}if(!impl||!impl->controller)return;auto&h=*impl;if(h.window){ShowWindow(h.window,SW_SHOW);SetForegroundWindow(h.window);return;}
-    if(h.view){h.view->release();h.view=nullptr;}h.view=h.controller->createView(V::ViewType::kEditor);if(!h.view||h.view->isPlatformTypeSupported(SB::kPlatformTypeHWND)!=0){MessageBoxW(parent,L"This plugin has no native Windows editor.",L"VampDAW / VST3",MB_OK);return;}
+    if(h.view){h.view->release();h.view=nullptr;}h.view=h.controller->createView(V::ViewType::kEditor);if(!h.view||h.view->isPlatformTypeSupported(PluginEditorPlatform)!=0){MessageBoxW(parent,L"This plugin has no compatible native editor.",L"VampDAW / VST3",MB_OK);return;}
     static bool registered=false;if(!registered){WNDCLASSW c{};c.lpfnWndProc=Impl::windowProc;c.hInstance=pluginUiModule();c.lpszClassName=hostedVst3Class;c.hCursor=LoadCursorW(nullptr,IDC_ARROW);RegisterClassW(&c);registered=true;}
     SB::ViewRect size{};h.view->getSize(&size);RECT rect{0,0,std::max(300,size.right-size.left),std::max(200,size.bottom-size.top)};AdjustWindowRect(&rect,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU,FALSE);
     h.window=CreateWindowExW(0,hostedVst3Class,wide(info.name+" / VampDAW").c_str(),WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,parent,nullptr,pluginUiModule(),&h);
-    h.view->setFrame(&h);if(h.view->attached(h.window,SB::kPlatformTypeHWND)!=0){DestroyWindow(h.window);h.window=nullptr;return;}EnumChildWindows(h.window,[](HWND child,LPARAM owner)->BOOL{SetWindowSubclass(child,Impl::editorChildProc,0x56414d50,(DWORD_PTR)owner);return TRUE;},(LPARAM)&h);ShowWindow(h.window,SW_SHOW);}
+    h.view->setFrame(&h);if(h.view->attached(
+#ifdef __APPLE__
+        mac::pluginEditorParent(h.window),
+#else
+        h.window,
+#endif
+        PluginEditorPlatform)!=0){DestroyWindow(h.window);h.window=nullptr;return;}EnumChildWindows(h.window,[](HWND child,LPARAM owner)->BOOL{SetWindowSubclass(child,Impl::editorChildProc,0x56414d50,(DWORD_PTR)owner);return TRUE;},(LPARAM)&h);ShowWindow(h.window,SW_SHOW);}
 Json Plugin::state(){if(vst2)return vst2->state();if(native)return native->state();if(!impl)return {};auto&h=*impl;MemoryStream component,controller;Json j;if(h.component->getState(&component)==0)j["component"]=encodePluginStateBytes(component.bytes);if(h.controller&&h.controller->getState(&controller)==0)j["controller"]=encodePluginStateBytes(controller.bytes);if(h.ara)j["ara"]=h.ara->state();return j;}
 void Plugin::restore(const Json&j){if(vst2){vst2->restore(j);return;}if(native){native->restore(j);return;}if(!impl||!j.is_object())return;auto&h=*impl;if(j.contains("ara")&&!h.ara)throw std::runtime_error("ARA edits require an ARA-bound audio track; they were not applied");if(h.active){h.processor->setProcessing(false);h.component->setActive(false);}h.active=false;
     if(j.contains("component")){MemoryStream s;s.bytes=decodePluginStateBytes(j["component"]);h.component->setState(&s);if(h.controller){s.position=0;h.controller->setComponentState(&s);}}
@@ -206,12 +241,12 @@ Json Plugin::audioBusLayout()const{if(vst2)return vst2->buses();if(native)return
 bool Plugin::takeChanges(){if(vst2)return vst2->takeChanges();if(native)return native->edited.exchange(false);return impl&&impl->edited.exchange(false);}
 PluginTouch Plugin::lastTouch()const{if(vst2)return vst2->lastTouch();if(native){auto time=native->lastTouchedTime.load(std::memory_order_acquire);return{native->lastTouchedId.load(),time};}if(impl){auto time=impl->lastTouchedTime.load(std::memory_order_acquire);return{impl->lastTouchedId.load(),time};}return{};}
 std::vector<PluginParameter>Plugin::parameters(){if(vst2)return vst2->parameters();std::vector<PluginParameter>result;if(native){for(size_t i=0;i<native->spec().parameters.size();i++)result.push_back({(uint32_t)i,native->spec().parameters[i].name,native->spec().parameters[i].unit});return result;}if(!impl||!impl->controller)return result;auto*c=impl->controller;
-    for(int i=0;i<c->getParameterCount();i++){V::ParameterInfo p{};if(c->getParameterInfo(i,p)==0&&(p.flags&V::ParameterInfo::kCanAutomate)&&!(p.flags&V::ParameterInfo::kIsReadOnly))result.push_back({p.id,utf8(std::wstring((const wchar_t*)p.title)),utf8(std::wstring((const wchar_t*)p.units))});}return result;}
+    for(int i=0;i<c->getParameterCount();i++){V::ParameterInfo p{};if(c->getParameterInfo(i,p)==0&&(p.flags&V::ParameterInfo::kCanAutomate)&&!(p.flags&V::ParameterInfo::kIsReadOnly))result.push_back({p.id,vstStringUtf8(p.title),vstStringUtf8(p.units)});}return result;}
 void Plugin::displayParameter(uint32_t id,double value){if(vst2)return;if(native){native->set(id,value);return;}if(impl&&impl->controller)impl->controller->setParamNormalized(id,value);}
 bool Plugin::setParameter(uint32_t id,double value){if(vst2)return vst2->setParameter(id,value);if(!std::isfinite(value))return false;value=clamp(value,0,1);if(native){if(id>=native->spec().parameters.size())return false;native->set(id,value,true);return true;}if(!impl||!impl->controller||!impl->edits.push({id,value}))return false;impl->controller->setParamNormalized(id,value);impl->lastTouchedId=id;impl->lastTouchedTime.store(GetTickCount64(),std::memory_order_release);impl->edited=true;return true;}
 double Plugin::parameterValue(uint32_t id)const{if(vst2)return vst2->parameterValue(id);if(native)return id<native->spec().parameters.size()?native->values[id].load():0;return impl&&impl->controller?impl->controller->getParamNormalized(id):0;}
-bool Plugin::setParameterText(uint32_t id,const std::string&text){if(vst2)return false;if(native){if(id>=native->spec().parameters.size())return false;try{size_t end=0;double real=std::stod(text,&end);if(end!=text.size()||!std::isfinite(real))return false;return setParameter(id,native->spec().parameters[id].normalized(real));}catch(...){return false;}}if(!impl||!impl->controller)return false;auto value=wide(text);if(value.size()>127)return false;V::String128 input{};memcpy(input,value.data(),value.size()*2);double normalized=0;if(impl->controller->getParamValueByString(id,input,normalized)!=0||!std::isfinite(normalized)||normalized<0||normalized>1)return false;return setParameter(id,normalized);}
-std::string Plugin::parameterDisplay(uint32_t id,double normalized){if(vst2)return vst2->parameterDisplay(id,normalized);if(native){if(id>=native->spec().parameters.size())return{};return std::to_string(native->spec().parameters[id].value(normalized));}if(!impl||!impl->controller)return{};V::String128 text{};if(impl->controller->getParamStringByValue(id,normalized,text)!=0)return{};return utf8(std::wstring((wchar_t*)text));}
+bool Plugin::setParameterText(uint32_t id,const std::string&text){if(vst2)return false;if(native){if(id>=native->spec().parameters.size())return false;try{size_t end=0;double real=std::stod(text,&end);if(end!=text.size()||!std::isfinite(real))return false;return setParameter(id,native->spec().parameters[id].normalized(real));}catch(...){return false;}}if(!impl||!impl->controller)return false;auto value=std::wstring_convert<std::codecvt_utf8_utf16<char16_t>,char16_t>{}.from_bytes(text);if(value.size()>127)return false;V::String128 input{};memcpy(input,value.data(),value.size()*2);double normalized=0;if(impl->controller->getParamValueByString(id,input,normalized)!=0||!std::isfinite(normalized)||normalized<0||normalized>1)return false;return setParameter(id,normalized);}
+std::string Plugin::parameterDisplay(uint32_t id,double normalized){if(vst2)return vst2->parameterDisplay(id,normalized);if(native){if(id>=native->spec().parameters.size())return{};return std::to_string(native->spec().parameters[id].value(normalized));}if(!impl||!impl->controller)return{};V::String128 text{};if(impl->controller->getParamStringByValue(id,normalized,text)!=0)return{};return vstStringUtf8(text);}
 bool Plugin::setParameterPhysical(uint32_t id,double value,const std::string&unit){
     if(!std::isfinite(value))return false;auto all=parameters();auto p=std::find_if(all.begin(),all.end(),[&](auto&p){return p.id==id;});if(p==all.end())return false;auto actual=physicalUnit(p->unit),expected=physicalUnit(unit);if(actual.empty()){auto text=parameterDisplay(id,.5);size_t at=text.find_first_of("-+.0123456789");if(at!=std::string::npos){char*end=nullptr;std::strtod(text.c_str()+at,&end);if(end&&end!=text.c_str()+at)actual=physicalUnit(end);}}
     if(expected.empty()&&!actual.empty()&&actual!="1"&&actual!="ratio"&&actual!="q")return false;
@@ -225,8 +260,10 @@ bool Plugin::setParameterPhysical(uint32_t id,double value,const std::string&uni
 }
 void Plugin::midiMessage(uint32_t message){if(vst2){vst2->midiMessage(message);return;}if(impl&&impl->midiCount<(int)impl->midi.size())impl->midi[impl->midiCount++]=message;}
 bool Plugin::needsRestart(){if(vst2)return vst2->needsRestart();return impl&&(impl->restartFlags.exchange(0)&(V::kReloadComponent|V::kIoChanged|V::kLatencyChanged|V::kMidiCCAssignmentChanged));}
+bool Plugin::enableAudioOutputs(bool enabled){if(!impl)return false;impl->buses.multitrack=enabled;return prepare(impl->rate);}
+bool Plugin::copyAudioOutput(int bus,float*l,float*r,int frames,int channel)const{return impl&&impl->active&&impl->buses.copyOutputBus(bus,l,r,frames,channel);}
 bool Plugin::prepare(double rate){if(vst2)return vst2->prepare(rate);if(native)return native->prepare(rate);if(!impl)return true;auto&h=*impl;h.refreshMidiMap();if(h.active){h.processor->setProcessing(false);h.component->setActive(false);}h.active=false;
-    try{h.buses.configure(*h.component,*h.processor);}catch(const std::exception&){return false;}
+    try{if(isElektronOverbridge(info.vendor,info.name))h.buses.multitrack=true;h.buses.configure(*h.component,*h.processor);}catch(const std::exception&){return false;}
     V::ProcessSetup setup{V::kRealtime,V::kSample32,MaxBlock,rate};if(h.processor->setupProcessing(setup)!=0)return false;h.latency=h.processor->getLatencySamples();if(h.latency>131071)return false;
     h.buses.activate(*h.component);if(h.noteInput)h.component->activateBus(V::kEvent,V::kInput,0,true);if(h.component->getBusCount(V::kEvent,V::kOutput)>0)h.component->activateBus(V::kEvent,V::kOutput,0,true);
     h.rate=rate;if(h.component->setActive(true)!=0)return false;h.active=true;if(!processingNotificationAccepted(h.processor->setProcessing(true))){h.component->setActive(false);h.active=false;return false;}return true;}
@@ -236,7 +273,19 @@ void Plugin::syncAra(const AraTrackContext&context){if(!araNeedsUpdate(context))
 AraTransportRequest Plugin::pollAra(){if(!araActive())return{};impl->ara->poll();if(impl->ara->takeChanges())impl->edited=true;return impl->ara->takeTransport();}
 double Plugin::araProgress()const{return araActive()?impl->ara->progress():-1;}
 void Plugin::selectAraClip(const std::string&id){if(araActive())impl->ara->select(id);}
-Json describePlugin(const fs::path&source){auto extension=source.extension().wstring();std::transform(extension.begin(),extension.end(),extension.begin(),::towlower);if(extension==L".dll"){Plugin p;std::string error;if(!p.load(source,48000,error))throw std::runtime_error(error);return Json{{"path",utf8(source.wstring())},{"name",p.info.name},{"vendor",p.info.vendor},{"category",p.info.instrument?"Instrument":"Fx"},{"format","VST2"},{"instrument",p.instrument()},{"ok",true}};}int index=nativeEffectIndex(source);if(index>=0)return nativePluginCatalog()[index];Plugin owner;owner.impl=std::make_unique<Plugin::Impl>();auto&h=*owner.impl;h.openModule(source);SB::PFactoryInfo vendor{};h.factory->getFactoryInfo(&vendor);for(int i=0;i<h.factory->countClasses();i++){SB::PClassInfo ci{};if(h.factory->getClassInfo(i,&ci)!=0||strcmp(ci.category,kVstAudioEffectClass))continue;SB::IPluginFactory2*f2=nullptr;std::string categories;if(h.factory->queryInterface(SB::IPluginFactory2_iid,(void**)&f2)==0){SB::PClassInfo2 c2{};if(f2->getClassInfo2(i,&c2)==0)categories=c2.subCategories;f2->release();}bool ara=false;for(int n=0;n<h.factory->countClasses();n++){SB::PClassInfo a{};if(h.factory->getClassInfo(n,&a)==0&&!strcmp(a.category,kARAMainFactoryClass)&&!strcmp(a.name,ci.name))ara=true;}return Json{{"ara",ara},{"path",utf8(source.wstring())},{"name",ci.name},{"vendor",vendor.vendor},{"category",categories},{"instrument",categories.find("Instrument")!=std::string::npos},{"ok",true}};}throw std::runtime_error("No audio class");}
+Json describePlugin(const fs::path&source){auto extension=source.extension().wstring();std::transform(extension.begin(),extension.end(),extension.begin(),::towlower);if(extension==L".dll"
+#ifdef __APPLE__
+    ||extension==L".vst"
+#endif
+    ){Plugin p;std::string error;if(!p.load(source,48000,error))throw std::runtime_error(error);return Json{{"path",utf8(source.wstring())},{"name",p.info.name},{"vendor",p.info.vendor},{"category",p.info.instrument?"Instrument":"Fx"},{"format","VST2"},{"instrument",p.instrument()},{"ok",true}};}int index=nativeEffectIndex(source);if(index>=0)return nativePluginCatalog()[index];Plugin owner;owner.impl=std::make_unique<Plugin::Impl>();auto&h=*owner.impl;h.openModule(source);SB::PFactoryInfo vendor{};h.factory->getFactoryInfo(&vendor);for(int i=0;i<h.factory->countClasses();i++){SB::PClassInfo ci{};if(h.factory->getClassInfo(i,&ci)!=0||strcmp(ci.category,kVstAudioEffectClass))continue;SB::IPluginFactory2*f2=nullptr;std::string categories;if(h.factory->queryInterface(SB::IPluginFactory2_iid,(void**)&f2)==0){SB::PClassInfo2 c2{};if(f2->getClassInfo2(i,&c2)==0)categories=c2.subCategories;f2->release();}bool ara=false;for(int n=0;n<h.factory->countClasses();n++){SB::PClassInfo a{};if(h.factory->getClassInfo(n,&a)==0&&!strcmp(a.category,kARAMainFactoryClass)&&!strcmp(a.name,ci.name))ara=true;}return Json{{"ara",ara},{"path",utf8(source.wstring())},{"name",ci.name},{"vendor",vendor.vendor},{"category",categories},{"instrument",categories.find("Instrument")!=std::string::npos},{"ok",true}};}throw std::runtime_error("No audio class");}
 std::vector<fs::path>findPlugins(const std::vector<fs::path>&roots){std::vector<fs::path>result;std::set<std::wstring>seen;auto key=[](const fs::path&p){auto k=p.lexically_normal().wstring();std::transform(k.begin(),k.end(),k.begin(),::towlower);return k;};for(auto&root:roots){std::error_code ec;if(!fs::is_directory(root,ec))continue;
-    for(fs::recursive_directory_iterator i(root,fs::directory_options::skip_permission_denied,ec),end;i!=end;i.increment(ec)){if(ec){ec.clear();continue;}auto extension=i->path().extension().wstring();std::transform(extension.begin(),extension.end(),extension.begin(),::towlower);if(extension==L".vst3"||extension==L".dll"){if(extension==L".vst3"||(!i->is_directory(ec)&&vst2Candidate(i->path()))){auto canonical=fs::weakly_canonical(i->path(),ec);if(ec){ec.clear();canonical=i->path();}if(seen.insert(key(canonical)).second)result.push_back(i->path());}if(i->is_directory(ec))i.disable_recursion_pending();}}}std::sort(result.begin(),result.end());return result;}
+    for(fs::recursive_directory_iterator i(root,fs::directory_options::skip_permission_denied,ec),end;i!=end;i.increment(ec)){if(ec){ec.clear();continue;}auto extension=i->path().extension().wstring();std::transform(extension.begin(),extension.end(),extension.begin(),::towlower);if(extension==L".vst3"||extension==L".dll"
+#ifdef __APPLE__
+    ||extension==L".vst"
+#endif
+    ){if(extension==L".vst3"
+#ifdef __APPLE__
+    ||extension==L".vst"
+#endif
+    ||(!i->is_directory(ec)&&vst2Candidate(i->path()))){auto canonical=fs::weakly_canonical(i->path(),ec);if(ec){ec.clear();canonical=i->path();}if(seen.insert(key(canonical)).second)result.push_back(i->path());}if(i->is_directory(ec))i.disable_recursion_pending();}}}std::sort(result.begin(),result.end());return result;}
 }

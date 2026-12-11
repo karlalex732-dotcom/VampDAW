@@ -2,9 +2,13 @@
 #include <complex>
 #include <numeric>
 #include <stdexcept>
+#ifdef _WIN32
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
+#else
+#include "macos/audio_file.hpp"
+#endif
 namespace vamp {
 namespace {
 void checkSize(size_t frames){if(frames>64*1024*1024)throw std::runtime_error("Processed sample exceeds 512 MB stereo float limit");}
@@ -34,5 +38,9 @@ SampleAnalysis analyzeSample(const Sample&s){SampleAnalysis result;if(s.left.siz
     constexpr int N=4096;std::vector<std::complex<double>>spectrum(N);std::array<double,12>chroma{};size_t frames=std::min<size_t>(60,std::max<size_t>(1,end/N));for(size_t f=0;f<frames;f++){size_t offset=frames>1?(end-N)*f/(frames-1):0;for(int i=0;i<N;i++)spectrum[i]=offset+i<s.left.size()?std::complex<double>((s.left[offset+i]+s.right[offset+i])*.5*(.5-.5*std::cos(6.283185307179586*i/(N-1))),0):0;fft(spectrum);for(int bin=2;bin<N/2;bin++){double hz=bin*double(s.rate)/N;if(hz<55||hz>5000)continue;double midi=69+12*std::log2(hz/440.);int pitch=(int)std::round(midi);if(std::abs(midi-pitch)<.35)chroma[(pitch%12+12)%12]+=std::abs(spectrum[bin]);}}
     static const double profiles[2][12]={{6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88},{6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17}};const char*names[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};double mean=std::accumulate(chroma.begin(),chroma.end(),0.)/12,bestKey=-2;for(int mode=0;mode<2;mode++){double profileMean=std::accumulate(profiles[mode],profiles[mode]+12,0.)/12;for(int root=0;root<12;root++){double cross=0,a=0,b=0;for(int i=0;i<12;i++){double x=chroma[(i+root)%12]-mean,y=profiles[mode][i]-profileMean;cross+=x*y;a+=x*x;b+=y*y;}double score=cross/std::sqrt(std::max(1e-20,a*b));if(score>bestKey){bestKey=score;result.key=std::string(names[root])+(mode?" minor":" major");result.keyConfidence=clamp(score,0,1);}}}if(mean<1e-7)result.key.clear();return result;
 }
+#ifdef _WIN32
 std::shared_ptr<Sample>readAudio(const fs::path&path){if(path.extension()==L".wav"||path.extension()==L".WAV")return readWav(path);IMFSourceReader*reader=nullptr;IMFMediaType*desired=nullptr,*actual=nullptr;HRESULT hr=MFStartup(MF_VERSION);if(FAILED(hr))throw std::runtime_error("Windows audio decoder unavailable");auto cleanup=[&]{if(actual)actual->Release();if(desired)desired->Release();if(reader)reader->Release();MFShutdown();};try{hr=MFCreateSourceReaderFromURL(path.c_str(),nullptr,&reader);if(SUCCEEDED(hr))hr=MFCreateMediaType(&desired);if(SUCCEEDED(hr))hr=desired->SetGUID(MF_MT_MAJOR_TYPE,MFMediaType_Audio);if(SUCCEEDED(hr))hr=desired->SetGUID(MF_MT_SUBTYPE,MFAudioFormat_Float);if(SUCCEEDED(hr))hr=desired->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS,2);if(SUCCEEDED(hr))hr=reader->SetCurrentMediaType(MF_SOURCE_READER_FIRST_AUDIO_STREAM,nullptr,desired);if(SUCCEEDED(hr))hr=reader->GetCurrentMediaType(MF_SOURCE_READER_FIRST_AUDIO_STREAM,&actual);UINT32 rate=0,channels=0;if(SUCCEEDED(hr))hr=actual->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND,&rate);if(SUCCEEDED(hr))hr=actual->GetUINT32(MF_MT_AUDIO_NUM_CHANNELS,&channels);if(FAILED(hr)||channels!=2||rate<8000||rate>384000)throw std::runtime_error("Unsupported audio codec or sample format");auto out=blank(rate,0);out->path=path;for(;;){DWORD flags=0;IMFSample*sample=nullptr;hr=reader->ReadSample(MF_SOURCE_READER_FIRST_AUDIO_STREAM,0,nullptr,&flags,nullptr,&sample);if(FAILED(hr))throw std::runtime_error("Audio decode failed");if(sample){IMFMediaBuffer*buffer=nullptr;hr=sample->ConvertToContiguousBuffer(&buffer);if(SUCCEEDED(hr)){BYTE*bytes=nullptr;DWORD length=0;hr=buffer->Lock(&bytes,nullptr,&length);if(SUCCEEDED(hr)){size_t n=length/8;try{checkSize(out->left.size()+n);if(out->left.size()+n>out->left.capacity()){auto capacity=std::max(out->left.size()+n,out->left.capacity()*2);out->left.reserve(capacity);out->right.reserve(capacity);}}catch(...){buffer->Unlock();buffer->Release();sample->Release();throw;}for(size_t i=0;i<n;i++){float l,r;memcpy(&l,bytes+i*8,4);memcpy(&r,bytes+i*8+4,4);out->left.push_back(std::isfinite(l)?l:0);out->right.push_back(std::isfinite(r)?r:0);}buffer->Unlock();}buffer->Release();}sample->Release();if(FAILED(hr))throw std::runtime_error("Audio buffer decode failed");}if(flags&MF_SOURCE_READERF_ENDOFSTREAM)break;}cleanup();return out;}catch(...){cleanup();throw;}}
+#else
+std::shared_ptr<Sample>readAudio(const fs::path&path){if(path.extension()==L".wav"||path.extension()==L".WAV")return readWav(path);return readMacAudio(path);}
+#endif
 }

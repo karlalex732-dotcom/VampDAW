@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __APPLE__
+#include "macos/frame_pacer_mac.hpp"
+#else
 #include <windows.h>
 #include <atomic>
 #include <thread>
@@ -38,3 +41,4 @@ public:
     }
 };
 }
+#endif

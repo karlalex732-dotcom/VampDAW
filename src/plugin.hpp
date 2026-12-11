@@ -22,6 +22,8 @@ public:
     Json state();void restore(const Json&state);
     int latency()const; bool instrument()const;bool acceptsNotes()const;
     Json audioBusLayout()const;
+    bool enableAudioOutputs(bool enabled);
+    bool copyAudioOutput(int bus,float*left,float*right,int frames,int channel=0)const;
     bool takeChanges();std::vector<PluginParameter> parameters();void displayParameter(uint32_t id,double value);
     PluginTouch lastTouch()const;
     bool setParameter(uint32_t id,double value);double parameterValue(uint32_t id)const;

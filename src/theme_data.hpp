@@ -5,9 +5,9 @@
 
 namespace vamp {
 struct ThemeData {
-    std::string name="My Night";
+    std::string name="My Universe";
     // Background, panel, raised surface, accent, secondary, text, muted text, grid, bar grid.
-    std::array<uint32_t,9> colors={0x0e0e14,0x16151d,0x251e29,0xd74362,0x9978d7,0xeee7f1,0x938599,0x302932,0x4c2e41};
+    std::array<uint32_t,9> colors={0x070a16,0x0e1427,0x18223d,0x67cef4,0x9d81f7,0xeaf0ff,0x919fbf,0x243450,0x364970};
 };
 inline std::string themeHex(uint32_t color){char value[8];std::snprintf(value,sizeof value,"#%06X",color&0xffffff);return value;}
 inline uint32_t themeColor(const std::string&value){

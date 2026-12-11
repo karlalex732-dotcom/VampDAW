@@ -2,7 +2,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <windows.h>
+#include "platform.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -25,13 +25,21 @@ inline double clamp(double x, double lo, double hi) { return std::max(lo, std::m
 inline int barsForEnd(double beat){return (int)clamp(std::ceil(beat/4-1e-5),1,4096);}
 inline std::wstring wide(const std::string& s) {
     if (s.empty()) return {};
+#ifndef _WIN32
+    return vampWide(s);
+#else
     int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
     std::wstring out(n, 0); MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &out[0], n); return out;
+#endif
 }
 inline std::string utf8(const std::wstring& s) {
     if (s.empty()) return {};
+#ifndef _WIN32
+    return vampUtf8(s);
+#else
     int n = WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0, nullptr, nullptr);
     std::string out(n, 0); WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), &out[0], n, nullptr, nullptr); return out;
+#endif
 }
 struct Note { double beat=0, length=.5; int pitch=60; float velocity=.75f;float pan=0,fine=0;int channel=0;bool muted=false; };
 struct Sample;
@@ -45,6 +53,8 @@ struct Send{int target=MasterChannel;float gain=.25f;bool sidechain=false,preFad
 struct Slice{double start=0,end=0;float semitones=0,gain=1;bool reverse=false;};
 struct Marker{double beat=0;std::string name="Section";int color=0;};
 struct Track {
+    // A return reads one declared output of a plugin on another track.
+    int pluginSourceTrack=-1,pluginSourceSlot=0,pluginSourceBus=0,pluginSourceChannel=0;
     bool bus=false,fxCollapsed=false,channelEqEnabled=false,automationRead=true;int channelMode=0;Json channelEqState=Json::object();
     int folder=-1;float playlistHeight=0; // 0 follows the workspace; otherwise logical pixels.
     bool frozen=false;double freezeBpm=0;std::shared_ptr<Sample>freezeAudio;
@@ -88,7 +98,7 @@ inline const std::vector<Note>&patternNotes(const Track&t,int id){return id>0&&i
 inline std::vector<Note>&patternNotes(Track&t,int id){return id>0&&id<=(int)t.patterns.size()?t.patterns[id-1].notes:t.notes;}
 inline double patternLength(const Track&t,int id){return id>0&&id<=(int)t.patterns.size()?t.patterns[id-1].length:t.patternLength;}
 inline void appendTrack(Project&p){if(p.tracks.size()>=TrackCount)return;Track t;t.name="Track "+std::to_string(p.tracks.size()+1);t.color=(int)p.tracks.size()%5;t.midiChannel=(int)p.tracks.size()%16+1;p.tracks.push_back(std::move(t));}
-inline void removeTrack(Project&p,int index){if(index<0||index>=(int)p.tracks.size())return;p.tracks.erase(p.tracks.begin()+index);auto fix=[&](Track&t){if(t.output==index)t.output=MasterChannel;else if(t.output!=MasterChannel&&t.output>index)t.output--;t.sends.erase(std::remove_if(t.sends.begin(),t.sends.end(),[&](auto&s){return s.target==index;}),t.sends.end());for(auto&s:t.sends)if(s.target!=MasterChannel&&s.target>index)s.target--;};for(auto&t:p.tracks)fix(t);fix(p.master);if(p.tracks.empty())appendTrack(p);}
+inline void removeTrack(Project&p,int index){if(index<0||index>=(int)p.tracks.size())return;p.tracks.erase(p.tracks.begin()+index);auto fix=[&](Track&t){if(t.pluginSourceTrack==index)t.pluginSourceTrack=-1;else if(t.pluginSourceTrack>index)t.pluginSourceTrack--;if(t.output==index)t.output=MasterChannel;else if(t.output!=MasterChannel&&t.output>index)t.output--;t.sends.erase(std::remove_if(t.sends.begin(),t.sends.end(),[&](auto&s){return s.target==index;}),t.sends.end());for(auto&s:t.sends)if(s.target!=MasterChannel&&s.target>index)s.target--;};for(auto&t:p.tracks)fix(t);fix(p.master);if(p.tracks.empty())appendTrack(p);}
 inline float automationAt(const std::vector<Point>& points, double beat) {
     if (points.empty()) return 1;
     if (beat <= points.front().beat) return points.front().value;

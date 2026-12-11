@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+app="${1:-$root/build/macos-arm64/Pluto.app}"
+[[ -f "$app/Contents/MacOS/Pluto" ]] || { echo 'Native app was not built.' >&2; exit 1; }
+[[ "$(lipo -archs "$app/Contents/MacOS/Pluto")" == arm64 ]] || { echo 'Expected a native arm64 executable.' >&2; exit 1; }
+resources="$app/Contents/Resources"
+mkdir -p "$resources/licenses" "$root/dist/macos-arm64"
+cp "$root/assets/pluto-realistic.icns" "$resources/pluto-realistic.icns"
+cp "$root/assets/pluto-realistic.png" "$resources/pluto-realistic.png"
+cp "$root/LICENSE.txt" "$resources/licenses/VampDAW-GPLv3.txt"
+cp "$root/THIRD_PARTY_NOTICES.txt" "$resources/licenses/THIRD_PARTY_NOTICES.txt"
+if [[ -f "$root/packaging/macos/ffmpeg" ]]; then
+  [[ "$(lipo -archs "$root/packaging/macos/ffmpeg")" == arm64 ]] || { echo 'Encoder must be native arm64.' >&2; exit 1; }
+  mkdir -p "$app/Contents/MacOS/tools/ffmpeg/bin"
+  cp "$root/packaging/macos/ffmpeg" "$app/Contents/MacOS/tools/ffmpeg/bin/ffmpeg"
+  chmod 755 "$app/Contents/MacOS/tools/ffmpeg/bin/ffmpeg"
+fi
+if [[ -n "${VAMP_SIGN_IDENTITY:-}" ]]; then
+  codesign --force --deep --options runtime --entitlements "$root/packaging/macos/entitlements.plist" --sign "$VAMP_SIGN_IDENTITY" "$app"
+else
+  codesign --force --deep --sign - "$app"
+fi
+codesign --verify --deep --strict "$app"
+ditto -c -k --sequesterRsrc --keepParent "$app" "$root/dist/macos-arm64/Pluto-0.6.0-alpha-macos-arm64.zip"
+shasum -a 256 "$root/dist/macos-arm64/Pluto-0.6.0-alpha-macos-arm64.zip" > "$root/dist/macos-arm64/SHA256SUMS.txt"
+echo "$root/dist/macos-arm64/Pluto-0.6.0-alpha-macos-arm64.zip"

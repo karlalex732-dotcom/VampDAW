@@ -1,7 +1,9 @@
 #include "capture.hpp"
+#ifdef _WIN32
 #include <audioclient.h>
 #include <mmdeviceapi.h>
 #include <avrt.h>
+#endif
 #include <cstring>
 #include <stdexcept>
 namespace vamp {
@@ -18,6 +20,7 @@ void AudioCapture::startExternal(double rate,const fs::path&recordPath,int chann
 void AudioCapture::ingest(const float*left,const float*right,int frames){if(state!=1)return;Packet packet;packet.frames=std::min(frames,MaxBlock);packet.startFrame=capturedFrames;float blockPeak=0;for(int i=0;i<packet.frames;i++){packet.left[i]=left?left[i]:0;packet.right[i]=right?right[i]:packet.left[i];blockPeak=std::max(blockPeak,std::max(std::abs(packet.left[i]),std::abs(packet.right[i])));}capturedFrames+=packet.frames;peak=blockPeak;auto history=peakHistoryCount.load(std::memory_order_relaxed);peakHistory[history%peakHistory.size()].store(blockPeak,std::memory_order_relaxed);peakHistoryFrame[history%peakHistory.size()].store(capturedFrames.load(),std::memory_order_relaxed);peakHistoryCount.store(history+1,std::memory_order_release);if(writer&&!diskQueue.push(packet))droppedPackets++;}
 void AudioCapture::diskRun(){Packet packet;std::array<float,MaxBlock>silence{};bool failed=false;auto pad=[&](uint64_t target){while(writer->frames()<target){int n=(int)std::min<uint64_t>(MaxBlock,target-writer->frames());writer->write(silence.data(),silence.data(),n);}};while(true){if(diskQueue.pop(packet)){if(!failed)try{pad(packet.startFrame);writer->write(packet.left.data(),packet.right.data(),packet.frames);recordedFrames=writer->frames();}catch(...){failed=true;state=-5;}continue;}if(diskStop.load())break;Sleep(2);}if(!failed)try{pad(capturedFrames);recordedFrames=writer->frames();writer->finish();}catch(...){state=-5;}}
 void AudioCapture::read(float*left,float*right,int frames){frames=std::min(frames,MaxBlock);monitor.read(monitorBuffer.data(),frames);for(int i=0;i<frames;i++){left[i]=monitorBuffer[i*2];right[i]=monitorBuffer[i*2+1];}}
+#ifdef _WIN32
 void AudioCapture::run(){CoInitializeEx(nullptr,COINIT_MULTITHREADED);DWORD index=0;HANDLE task=AvSetMmThreadCharacteristicsW(L"Pro Audio",&index);IMMDeviceEnumerator*enumerator=nullptr;IMMDevice*endpoint=nullptr;IAudioClient*client=nullptr;IAudioCaptureClient*capture=nullptr;HANDLE ready=CreateEventW(nullptr,FALSE,FALSE,nullptr);
     auto cleanup=[&]{if(client)client->Stop();if(capture)capture->Release();if(client)client->Release();if(endpoint)endpoint->Release();if(enumerator)enumerator->Release();CloseHandle(ready);if(task)AvRevertMmThreadCharacteristics(task);CoUninitialize();};
     HRESULT hr=CoCreateInstance(__uuidof(MMDeviceEnumerator),nullptr,CLSCTX_ALL,__uuidof(IMMDeviceEnumerator),(void**)&enumerator);if(SUCCEEDED(hr))hr=device.empty()?enumerator->GetDefaultAudioEndpoint(eCapture,eConsole,&endpoint):enumerator->GetDevice(device.c_str(),&endpoint);if(SUCCEEDED(hr))hr=endpoint->Activate(__uuidof(IAudioClient),CLSCTX_ALL,nullptr,(void**)&client);
@@ -28,4 +31,5 @@ void AudioCapture::run(){CoInitializeEx(nullptr,COINIT_MULTITHREADED);DWORD inde
             for(UINT32 offset=0;offset<frames;){packet.frames=(int)std::min<UINT32>(MaxBlock,frames-offset);packet.startFrame=capturedFrames;for(int i=0;i<packet.frames;i++){Stereo sample;if(!(flags&AUDCLNT_BUFFERFLAGS_SILENT)){memcpy(&sample.left,buffer+(offset+i)*8,4);memcpy(&sample.right,buffer+(offset+i)*8+4,4);if(!std::isfinite(sample.left))sample.left=0;if(!std::isfinite(sample.right))sample.right=0;}packet.left[i]=sample.left;packet.right[i]=sample.right;blockPeak=std::max(blockPeak,std::max(std::abs(sample.left),std::abs(sample.right)));}monitor.push(packet.left.data(),packet.right.data(),packet.frames);capturedFrames+=packet.frames;if(writer&&!diskQueue.push(packet))droppedPackets++;offset+=packet.frames;}peak=blockPeak;hr=capture->ReleaseBuffer(frames);if(FAILED(hr))break;hr=capture->GetNextPacketSize(&available);if(FAILED(hr))break;}if(FAILED(hr))break;}
     if(state!=-5)state=FAILED(hr)||waitResult==WAIT_TIMEOUT||waitResult==WAIT_FAILED?-4:0;cleanup();
 }
+#endif
 }

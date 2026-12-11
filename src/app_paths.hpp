@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __APPLE__
+#include "macos/app_paths_mac.hpp"
+#else
 #include "model.hpp"
 #include <shlobj.h>
 #include <stdexcept>
@@ -38,3 +41,5 @@ struct AppPaths {
     }
 };
 }
+
+#endif

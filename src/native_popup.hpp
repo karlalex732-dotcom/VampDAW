@@ -1,4 +1,8 @@
 #pragma once
+#ifdef __APPLE__
+#include "macos/native_style_mac.hpp"
+namespace vamp::ui {inline BOOL trackPopupMenu(HMENU h,UINT flags,int x,int y,int reserved,HWND owner,const RECT*exclude){return ::TrackPopupMenu(h,flags,x,y,reserved,owner,exclude);}}
+#else
 #include "native_window_style.hpp"
 #include <memory>
 #include <set>
@@ -20,3 +24,4 @@ inline BOOL trackPopupMenu(HMENU menu,UINT flags,int x,int y,int reserved,HWND o
     PopupSession session;session.scale=GetDpiForWindow(owner)/96.f;session.prepare(menu);UINT_PTR id=(UINT_PTR)&session;SetWindowSubclass(owner,PopupSession::proc,id,(DWORD_PTR)&session);BOOL result=::TrackPopupMenu(menu,flags,x,y,reserved,owner,exclude);RemoveWindowSubclass(owner,PopupSession::proc,id);return result;
 }
 }
+#endif

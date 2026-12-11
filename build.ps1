@@ -1,8 +1,8 @@
 param([switch]$Tests,[switch]$DspBenchmark,[switch]$NoCopy,[string]$OutputName='VampDAW.exe')
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
-$env:ZIG_GLOBAL_CACHE_DIR = Join-Path $PSScriptRoot 'work\zig-global-057'
-$env:ZIG_LOCAL_CACHE_DIR = Join-Path $PSScriptRoot 'work\zig-local-057'
+$env:ZIG_GLOBAL_CACHE_DIR = Join-Path $PSScriptRoot 'work\zig-global-058'
+$env:ZIG_LOCAL_CACHE_DIR = Join-Path $PSScriptRoot 'work\zig-local-058'
 $vampBuildTemp = Join-Path $PSScriptRoot 'work\build-050-temp'
 New-Item -ItemType Directory -Force -Path $vampBuildTemp | Out-Null
 $env:TEMP = $vampBuildTemp
@@ -56,7 +56,7 @@ elseif ($Tests) {
     Build-VampTarget 'tests/core_tests.cpp' 'build/VampDAW-tests.exe' @('build/windows-manifest.o')
 }
 else {
-    & $compiler rc /fo 'build/vamp-resource.o' /:output-format coff /I 'assets' 'assets/vamp.rc'
+    & $compiler rc /fo 'build/vamp-resource.o' /:output-format coff /I 'assets' 'assets/pluto.rc'
     if ($LASTEXITCODE -ne 0) { throw 'Resource compilation failed' }
     Build-VampTarget 'src/main.cpp' $binary @('build/vamp-resource.o','build/windows-manifest.o','-municode','-Wl,--subsystem,windows')
 }

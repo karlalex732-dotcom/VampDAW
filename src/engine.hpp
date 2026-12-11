@@ -24,6 +24,7 @@ struct TrackDSP{
 };
 struct RenderEdge{int target=MasterChannel;float gain=1;bool sidechain=false,preFader=false;std::shared_ptr<StereoDelay>delay;};
 struct RenderTrack {
+    int pluginSourceTrack=-1,pluginSourceSlot=0,pluginSourceBus=0,pluginSourceChannel=0;
     float volume=.65f,pan=0,gainL=1,gainR=1;bool audible=true,external=false,autoEnabled=false;int sound=0,midiChannel=1,delay=0;
     std::vector<Point> automation;std::shared_ptr<Sample> sample;bool sampler=false,chromatic=false,oneShot=true;int rootNote=36;std::vector<Slice>slices;std::vector<std::shared_ptr<Plugin>> plugins;
     int autoTarget=0,autoSlot=-1;uint32_t autoParam=0;
@@ -32,7 +33,7 @@ struct RenderTrack {
     std::vector<uint64_t>eventSignatures;std::vector<bool>bypass;std::vector<RenderEdge>edges;std::shared_ptr<TrackDSP>dsp;std::shared_ptr<StereoDelay>sourceDelay;
     int inputLatency=0,outputLatency=0,pluginLatency=0,inputPair=0,inputMode=0,asioInputPair=0;bool scheduled=false,monitor=false,audioInput=false,frozen=false,armed=false;std::vector<std::shared_ptr<Sample>>clipSamples;
 };
-struct RenderPlan {TempoMap clock;std::vector<std::vector<int>>levels;bool parallelSafe=true;
+struct RenderPlan {TempoMap clock;std::vector<std::vector<int>>levels;std::vector<std::vector<int>>pluginReturns;bool parallelSafe=true;
     double bpm=112,length=32,maxDuration=0,loopStart=0,loopEnd=32;uint64_t contentSignature=0;bool loop=true;std::vector<RenderTrack>tracks;RenderTrack master;std::vector<int>order;std::vector<Event>events;int latency=0,tapTrack=-1;};
 std::unique_ptr<RenderPlan>compile(const Project&p,const PluginRack&plugins={},const RenderPlan*previous=nullptr,double rate=48000);
 struct MidiCommand {uint32_t message=0;int track=0;};

@@ -1,12 +1,12 @@
     struct Palette{const wchar_t*name;Color background,panel,accent,secondary;};
     Palette palette(int index)const{switch(index){
-        case 1:return{L"Amethyst Crypt",Color(255,16,13,25),Color(255,28,22,41),Color(255,177,118,239),Color(255,221,134,182)};
-        case 2:return{L"Obsidian",Color(255,9,11,14),Color(255,19,23,28),Color(255,184,193,211),Color(255,159,65,92)};
-        case 3:return{L"Emerald Coven",Color(255,9,18,17),Color(255,18,31,29),Color(255,82,191,157),Color(255,157,119,210)};
-        case 4:return{L"Antique Gold",Color(255,19,16,12),Color(255,33,27,22),Color(255,218,170,93),Color(255,164,77,104)};
-        case 5:return{L"Frozen Castle",Color(255,11,17,25),Color(255,21,29,41),Color(255,118,180,224),Color(255,178,133,211)};
-        case 6:return{L"Crimson Velvet",Color(255,24,9,17),Color(255,41,18,30),Color(255,239,99,139),Color(255,199,149,102)};
-        default:return{L"Blood Moon",Color(255,14,14,20),Color(255,22,21,29),Color(255,215,67,98),Color(255,153,120,215)};
+        case 1:return{L"Nebula",Color(255,16,13,25),Color(255,28,22,41),Color(255,177,118,239),Color(255,221,134,182)};
+        case 2:return{L"Deep Space",Color(255,9,11,14),Color(255,19,23,28),Color(255,184,193,211),Color(255,159,65,92)};
+        case 3:return{L"Aurora",Color(255,9,18,17),Color(255,18,31,29),Color(255,82,191,157),Color(255,157,119,210)};
+        case 4:return{L"Solar Flare",Color(255,19,16,12),Color(255,33,27,22),Color(255,218,170,93),Color(255,164,77,104)};
+        case 5:return{L"Europa",Color(255,11,17,25),Color(255,21,29,41),Color(255,118,180,224),Color(255,178,133,211)};
+        case 6:return{L"Supernova",Color(255,24,9,17),Color(255,41,18,30),Color(255,239,99,139),Color(255,199,149,102)};
+        default:return{L"Pluto",Color(255,7,10,22),Color(255,14,20,39),Color(255,103,206,244),Color(255,157,129,247)};
     }}
     static Color blend(Color a,Color b,float amount){return Color(255,(BYTE)(a.GetR()+(b.GetR()-a.GetR())*amount),(BYTE)(a.GetG()+(b.GetG()-a.GetG())*amount),(BYTE)(a.GetB()+(b.GetB()-a.GetB())*amount));}
     ThemeData customTheme,themeDraft,themeBefore;int themeBeforeIndex=0;HWND themeWindow=nullptr;HFONT themeFont=nullptr;HBRUSH themeBrush=nullptr;

@@ -1,5 +1,6 @@
 #pragma once
 #include "model.hpp"
+#include "branding.hpp"
 #include <map>
 #include <cwctype>
 #include <unordered_map>
@@ -38,7 +39,7 @@ inline std::wstring translate(const std::wstring&value){
     static auto index=[](auto&entries){Index result;for(auto&entry:entries)if(*entry.source)result[*entry.source].push_back(&entry);for(auto&[ch,rows]:result)std::stable_sort(rows.begin(),rows.end(),[](auto*a,auto*b){return wcslen(a->source)>wcslen(b->source);});return result;};
     static auto en=index(english),ru=index(russian);
     auto apply=[](const Index&entries,const std::wstring&text){std::wstring result;result.reserve(text.size()+32);for(size_t i=0;i<text.size();){const Translation*found=nullptr;auto candidates=entries.find(text[i]);if(candidates!=entries.end())for(auto*row:candidates->second){size_t n=wcslen(row->source);if(text.compare(i,n,row->source))continue;if(latin(row->source[0])&&i&&latin(text[i-1]))continue;if(latin(row->source[n-1])&&i+n<text.size()&&latin(text[i+n]))continue;found=row;break;}if(found){result+=found->target;i+=wcslen(found->source);}else result+=text[i++];}return result;};
-    auto canonical=apply(en,value);auto result=language?apply(ru,canonical):canonical;
+    auto canonical=apply(en,value);auto result=plutoDisplayText(language?apply(ru,canonical):canonical);
     if(value.size()<=512){if(cache.values.size()>=4096)cache.values.clear();cache.values.emplace(value,result);}return result;
 }
 inline BOOL appendMenu(HMENU h,UINT flags,UINT_PTR id,LPCWSTR text){if(!text||(flags&MF_BITMAP)||(flags&MF_OWNERDRAW))return ::AppendMenuW(h,flags,id,text);auto value=translate(text);return ::AppendMenuW(h,flags,id,value.c_str());}

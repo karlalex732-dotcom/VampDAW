@@ -1,6 +1,9 @@
 #pragma once
 #include "stem_separator.hpp"
 namespace vamp {
+#ifdef __APPLE__
+#include "macos/project_import_mac.inc"
+#else
 class ProjectImporter{
     std::thread worker;std::mutex mutex;std::wstring detail;Json response;
 public:
@@ -13,4 +16,5 @@ public:
                 DWORD code=1;if(wait!=WAIT_OBJECT_0||!GetExitCodeProcess(process,&code))throw std::runtime_error("Cannot read importer exit status");auto report=output/L"report.json";if(!fs::is_regular_file(report)||fs::file_size(report)>8*1024*1024)throw std::runtime_error("Project importer returned no valid report");std::ifstream f(report);f>>response;if(code||!response.is_object()||!response.value("passed",false))throw std::runtime_error(response.is_object()?response.value("error","Project import failed"):"Project import failed");progress=1;
             }catch(const std::exception&e){response={{"passed",false},{"cancelled",cancel.load()},{"error",e.what()}};}catch(...){response={{"passed",false},{"error","Unexpected project import error"}};}if(job)CloseHandle(job);if(process)CloseHandle(process);busy=false;done=true;PostMessageW(host,WM_APP+34,0,0);});}catch(...){busy=false;throw;}}
 };
+#endif
 }
