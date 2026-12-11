@@ -9,3 +9,5 @@
 unsigned midiInOpen(HMIDIIN*,UINT,DWORD_PTR,DWORD_PTR,DWORD);
 unsigned midiInStart(HMIDIIN);unsigned midiInStop(HMIDIIN);unsigned midiInReset(HMIDIIN);unsigned midiInClose(HMIDIIN);
 unsigned midiOutOpen(HMIDIOUT*,UINT,DWORD_PTR,DWORD_PTR,DWORD);unsigned midiOutReset(HMIDIOUT);unsigned midiOutClose(HMIDIOUT);
+
+#define MIM_MOREDATA 0x3CC

@@ -1,5 +1,7 @@
 #pragma once
 #include "model.hpp"
+#include <codecvt>
+#include <locale>
 #include "pluginterfaces/vst/ivstcomponent.h"
 #include "pluginterfaces/vst/ivstaudioprocessor.h"
 #include <cstring>
@@ -146,7 +148,7 @@ public:
         for (auto& bus : inputInfo) result["inputs"].push_back(bus.channelCount);
         for (auto& bus : outputInfo) result["outputs"].push_back(bus.channelCount);
         result["output_names"]=Json::array();
-        for(auto&bus:outputInfo){std::u16string name;for(int i=0;i<128&&bus.name[i];i++)name.push_back(char16_t(bus.name[i]));std::wstring text;for(char16_t c:name)text.push_back(wchar_t(c));result["output_names"].push_back(utf8(text));}
+        for(auto&bus:outputInfo){std::u16string name;for(int i=0;i<128&&bus.name[i];i++)name.push_back(char16_t(bus.name[i]));result["output_names"].push_back(std::wstring_convert<std::codecvt_utf8_utf16<char16_t>,char16_t>{}.to_bytes(name));}
         result["multitrack"]=multitrack;
         return result;
     }

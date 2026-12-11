@@ -29,6 +29,24 @@ inline BOOL Header_GetItem(HWND h,int n,HDITEMW*p){HDITEM a{};a.mask=p->mask;cha
 #define LVS_EX_DOUBLEBUFFER 0
 #endif
 #define LVS_EX_FULLROWSELECT 0x20
+#define LVS_SHOWSELALWAYS 8
+#define ICC_PROGRESS_CLASS 0x20
+#define PROGRESS_CLASSW L"msctls_progress32"
+#define PBM_SETRANGE32 (WM_USER+6)
+#define TOOLTIPS_CLASSW L"tooltips_class32"
+#define TTS_ALWAYSTIP 1
+#define TTS_NOPREFIX 2
+#define TTM_SETMAXTIPWIDTH (WM_USER+24)
+#define TTM_ACTIVATE (WM_USER+1)
+#define TTM_SETTIPBKCOLOR (WM_USER+19)
+#define TTM_SETTIPTEXTCOLOR (WM_USER+20)
+#define TTM_ADDTOOLW (WM_USER+50)
+#define TTF_IDISHWND 1
+#define TTF_SUBCLASS 0x10
+#define TTN_GETDISPINFOW (UINT(-530))
+#define LPSTR_TEXTCALLBACKW ((LPWSTR)-1)
+struct TOOLINFOW{UINT cbSize=sizeof(TOOLINFOW),uFlags=0;HWND hwnd=nullptr;UINT_PTR uId=0;RECT rect{};HINSTANCE hinst=nullptr;LPWSTR lpszText=nullptr;LPARAM lParam=0;void*lpReserved=nullptr;};
+struct NMTTDISPINFOW{NMHDR hdr{};LPWSTR lpszText=nullptr;wchar_t szText[80]{};HINSTANCE hinst=nullptr;UINT uFlags=0;LPARAM lParam=0;};
 #define LVS_EX_LABELTIP 0x4000
 #define LVM_GETHEADER (0x1000+31)
 inline void ListView_SetBkColor(HWND,COLORREF){}inline void ListView_SetTextBkColor(HWND,COLORREF){}inline void ListView_SetTextColor(HWND,COLORREF){}

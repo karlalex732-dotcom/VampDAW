@@ -17,6 +17,7 @@
 namespace {
 NSString*ns(const wchar_t*t){auto s=vampUtf8(t?t:L"");return[NSString stringWithUTF8String:s.c_str()];}
 std::map<std::wstring,WNDPROC>classes;
+struct NativeTip{HWND target;std::wstring text;};std::map<HWND,std::vector<NativeTip>>nativeTips;
 struct WindowRecord{WNDPROC proc=nullptr;std::wstring cls;};std::map<HWND,WindowRecord>records;
 struct CreateSpec{WNDPROC proc;std::wstring cls;CREATESTRUCTW create;};
 bool shouldQuit=false;HWND mainWindow=nullptr;
@@ -53,6 +54,8 @@ HWND CreateWindowExW(DWORD ex,LPCWSTR cls,LPCWSTR title,DWORD style,int x,int y,
         else if(name==L"STATIC"||name==L"Static")h=SWELL_MakeLabel(-1,label.c_str(),id,x,y,width,height,style);
         else if(name==L"COMBOBOX"||name==L"ComboBox")h=SWELL_MakeCombo(id,x,y,width,height,style);
         else if(name==L"LISTBOX"||name==L"ListBox")h=SWELL_MakeListBox(id,x,y,width,height,style);
+        else if(name==TOOLTIPS_CLASSW)h=SWELL_MakeLabel(-1,"",id,0,0,0,0,0);
+        else if(name==PROGRESS_CLASSW)h=SWELL_MakeLabel(-1,"",id,x,y,width,height,style);
         else h=SWELL_MakeControl(label.c_str(),id,c.c_str(),style,x,y,width,height,ex);if(h&&title)SetWindowTextW(h,title);return h;
     }
     CreateSpec spec{found->second,name,{}};spec.create.lpCreateParams=data;spec.create.hwndParent=parent;spec.create.cx=width;spec.create.cy=height;spec.create.style=style;spec.create.lpszName=title;spec.create.lpszClass=cls;
@@ -62,7 +65,7 @@ HWND CreateWindowExW(DWORD ex,LPCWSTR cls,LPCWSTR title,DWORD style,int x,int y,
 BOOL SetWindowTextW(HWND h,LPCWSTR s){auto text=vampUtf8(s?s:L"");SetWindowText(h,text.c_str());return TRUE;}
 int GetWindowTextW(HWND h,LPWSTR out,int size){if(!out||size<=0)return 0;std::vector<char>text(std::max(16,GetWindowTextLength(h)*4+4));GetWindowText(h,text.data(),text.size());auto value=vampWide(text.data());int n=std::min(size-1,int(value.size()));std::copy_n(value.data(),n,out);out[n]=0;return n;}
 int GetClassNameW(HWND h,LPWSTR out,int size){auto found=records.find(h);std::wstring value;if(found!=records.end())value=found->second.cls;else{char text[256]{};GetClassName(h,text,256);value=vampWide(text);}int n=std::max(0,std::min(size-1,int(value.size())));if(size>0){std::copy_n(value.data(),n,out);out[n]=0;}return n;}
-LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case CB_ADDSTRING:case CB_INSERTSTRING:case CB_FINDSTRING:case CB_FINDSTRINGEXACT:case LB_ADDSTRING:case LB_INSERTSTRING:{auto s=vampUtf8(l?reinterpret_cast<LPCWSTR>(l):L"");return SendMessage(h,m,w,reinterpret_cast<LPARAM>(s.c_str()));}case WM_SETTEXT:return SetWindowTextW(h,reinterpret_cast<LPCWSTR>(l));case WM_GETTEXT:return GetWindowTextW(h,reinterpret_cast<LPWSTR>(l),w);default:return SendMessage(h,m,w,l);}}
+LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case TTM_ADDTOOLW:{auto*tool=reinterpret_cast<TOOLINFOW*>(l);if(!tool)return FALSE;std::wstring value;if(tool->lpszText==LPSTR_TEXTCALLBACKW){NMTTDISPINFOW tip{};tip.hdr.hwndFrom=h;tip.hdr.idFrom=tool->uId;tip.hdr.code=TTN_GETDISPINFOW;SendMessage(tool->hwnd,WM_NOTIFY,0,reinterpret_cast<LPARAM>(&tip));if(tip.lpszText)value=tip.lpszText;}else if(tool->lpszText)value=tool->lpszText;HWND target=(HWND)tool->uId;nativeTips[h].push_back({target,value});vamp::mac::setControlTooltip(target,value,true);return TRUE;}case TTM_ACTIVATE:for(auto&tip:nativeTips[h])vamp::mac::setControlTooltip(tip.target,tip.text,w!=0);return TRUE;case CB_ADDSTRING:case CB_INSERTSTRING:case CB_FINDSTRING:case CB_FINDSTRINGEXACT:case LB_ADDSTRING:case LB_INSERTSTRING:{auto s=vampUtf8(l?reinterpret_cast<LPCWSTR>(l):L"");return SendMessage(h,m,w,reinterpret_cast<LPARAM>(s.c_str()));}case WM_SETTEXT:return SetWindowTextW(h,reinterpret_cast<LPCWSTR>(l));case WM_GETTEXT:return GetWindowTextW(h,reinterpret_cast<LPWSTR>(l),w);default:return SendMessage(h,m,w,l);}}
 BOOL PostMessageW(HWND h,UINT m,WPARAM w,LPARAM l){return PostMessage(h,m,w,l);}
 BOOL AppendMenuW(HMENU h,UINT flags,UINT_PTR id,LPCWSTR text){auto value=vampUtf8(text?text:L"");InsertMenu(h,-1,flags|MF_BYPOSITION,id,value.c_str());return TRUE;}
 int MessageBoxW(HWND h,LPCWSTR text,LPCWSTR title,UINT flags){auto t=vampUtf8(text?text:L""),n=vampUtf8(title?title:L"");return MessageBox(h,t.c_str(),n.c_str(),flags);}
@@ -100,6 +103,10 @@ BOOL EndDeferWindowPos(HDWP batch){std::unique_ptr<DeferredWindowMoves>moves(sta
 BOOL IsIconic(HWND h){id object=(id)h;NSWindow*window=[object isKindOfClass:[NSWindow class]]?object:[object isKindOfClass:[NSView class]]?[object window]:nil;return window.miniaturized;}
 HWND GetAncestor(HWND h,UINT kind){id object=(id)h;NSWindow*window=[object isKindOfClass:[NSWindow class]]?object:[object isKindOfClass:[NSView class]]?[object window]:nil;if(kind==GA_ROOTOWNER)while(window.parentWindow)window=window.parentWindow;return window?(HWND)window:h;}
 BOOL EnumThreadWindows(DWORD,BOOL(*proc)(HWND,LPARAM),LPARAM data){return EnumWindows(proc,data);}
+int MapWindowPoints(HWND from,HWND to,POINT*points,UINT count){if(!points||!count)return 0;POINT first=points[0];for(UINT i=0;i<count;i++){if(from)ClientToScreen(from,&points[i]);if(to)ScreenToClient(to,&points[i]);}return MAKELONG(points[0].x-first.x,points[0].y-first.y);}
+BOOL ValidateRect(HWND h,const RECT*){id object=(id)h;NSView*view=[object isKindOfClass:[NSWindow class]]?[object contentView]:[object isKindOfClass:[NSView class]]?object:nil;if(!view)return FALSE;view.needsDisplay=NO;return TRUE;}
+int GetDlgCtrlID(HWND h){id object=(id)h;return [object respondsToSelector:@selector(tag)]?int([object tag]):0;}
+BOOL DrawFocusRect(HDC dc,const RECT*r){if(!dc||!r)return FALSE;auto context=static_cast<CGContextRef>(SWELL_GetCtxGC(dc));CGContextSaveGState(context);CGContextSetRGBStrokeColor(context,.6,.8,1,.8);CGContextSetLineWidth(context,1);CGFloat dash[]={2,2};CGContextSetLineDash(context,0,dash,2);CGContextStrokeRect(context,CGRectMake(r->left+.5,r->top+.5,std::max(0,r->right-r->left-1),std::max(0,r->bottom-r->top-1)));CGContextRestoreGState(context);return TRUE;}
 #undef CloseHandle
 #undef WaitForSingleObject
 namespace {struct FileMutex{int fd=-1;bool locked=false;};std::mutex handleMutex;std::set<FileMutex*>fileMutexes;thread_local DWORD lastMacError=0;}

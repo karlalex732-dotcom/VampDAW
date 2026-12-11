@@ -196,3 +196,29 @@ inline int IntersectClipRect(HDC h,int l,int t,int r,int b){CGContextClipToRect(
 #define CC_FULLOPEN 2
 #define _wcsicmp wcscasecmp
 #define _wcsnicmp wcsncasecmp
+#undef RGB
+#define RGB(r,g,b) (COLORREF(((BYTE)(b)<<16)|((BYTE)(g)<<8)|BYTE(r)))
+#define WM_ENABLE 0x000A
+#define BM_SETSTATE 0x00F3
+#define WM_MEASUREITEM 0x002C
+#define WM_DEVICECHANGE 0x0219
+#define WS_EX_TOPMOST 8
+#define CBS_OWNERDRAWFIXED 0x0010
+#define CBS_HASSTRINGS 0x0200
+#define LBS_NOTIFY 1
+#define LBS_NOINTEGRALHEIGHT 0x0100
+#define LBS_HASSTRINGS 0x0040
+#define ODS_DISABLED 4
+#define ODS_FOCUS 0x0010
+#define EM_SETCUEBANNER 0x1501
+#define EM_SETLIMITTEXT 0x00C5
+#define LB_ITEMFROMPOINT 0x01A9
+#define WHEEL_DELTA 120
+#define IDC_CROSS "cross"
+#define THREAD_MODE_BACKGROUND_BEGIN 0x10000
+#define THREAD_MODE_BACKGROUND_END 0x20000
+struct MEASUREITEMSTRUCT{UINT CtlType,CtlID,itemID,itemWidth,itemHeight;ULONG_PTR itemData;};
+int MapWindowPoints(HWND,HWND,POINT*,UINT);BOOL ValidateRect(HWND,const RECT*);int GetDlgCtrlID(HWND);BOOL DrawFocusRect(HDC,const RECT*);
+inline BOOL PlutoSetWindowPos(HWND h,HWND after,int x,int y,int w,int height,UINT flags){if(!h)return FALSE;::SetWindowPos(h,after,x,y,w,height,flags);return TRUE;}
+#define SetWindowPos PlutoSetWindowPos
+inline void*ShellExecuteW(HWND h,LPCWSTR verb,const char*file,LPCWSTR args,LPCWSTR folder,int show){auto path=vampWide(file?file:"");return ShellExecuteW(h,verb,path.c_str(),args,folder,show);}

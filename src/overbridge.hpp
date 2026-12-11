@@ -11,7 +11,7 @@ inline std::vector<PluginOutputRoute>pluginOutputRoutes(const Json&layout){std::
 inline std::vector<int>addPluginOutputReturns(Project&p,int source,int slot,const Json&layout,bool includeMain=false){
     if(source<0||source>=int(p.tracks.size())||slot<0||slot>=int(p.tracks[source].pluginPaths.size()))throw std::runtime_error("Select a loaded source plugin");
     auto routes=pluginOutputRoutes(layout);int main=layout.value("main_output",0);std::vector<PluginOutputRoute>pending;
-    for(auto&r:routes){if(!includeMain&&r.bus==main)continue;bool found=false;for(auto&t:p.tracks)found|=t.pluginSourceTrack==source&&t.pluginSourceSlot==slot&&t.pluginSourceBus==r.bus&&t.pluginSourceChannel==r.channel;if(!found)pending.push_back(r);}
+    for(auto&r:routes){if(!includeMain&&r.bus==main&&r.channel==0)continue;bool found=false;for(auto&t:p.tracks)found|=t.pluginSourceTrack==source&&t.pluginSourceSlot==slot&&t.pluginSourceBus==r.bus&&t.pluginSourceChannel==r.channel;if(!found)pending.push_back(r);}
     if(p.tracks.size()+pending.size()>TrackCount)throw std::runtime_error("Not enough free tracks for the plugin outputs");
     auto next=p;std::vector<int>created;std::string prefix=next.tracks[source].name;int folder=next.tracks[source].folder;
     for(auto&r:pending){Track t;t.name=prefix+" / "+r.name;t.bus=true;t.volume=1;t.sound=-1;t.folder=folder;t.pluginSourceTrack=source;t.pluginSourceSlot=slot;t.pluginSourceBus=r.bus;t.pluginSourceChannel=r.channel;t.color=int(next.tracks.size())%5;created.push_back(int(next.tracks.size()));next.tracks.push_back(std::move(t));}p=std::move(next);return created;
