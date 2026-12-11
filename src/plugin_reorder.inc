@@ -5,7 +5,7 @@
         if(chain[from]->araActive()||chain[to]->araActive()){notify(L"ARA stays first on the audio track");return;}
         if(chain[from]->instrument()||chain[to]->instrument()){notify(L"VST-инструмент остаётся первым в цепи");return;}
         finishMidiRecording();finishAudioRecording();bool wasPlaying=engine.playing;engine.stop();
-        try{capturePluginStates();history();swapPluginSlots(channel(track),from,to);std::swap(chain[from],chain[to]);automationPoint=-1;slotOffset=to/4*4;publish();engine.start(desiredAudio);engine.playing=wasPlaying;changed();}
+        try{capturePluginStates();history();swapPluginSlots(channel(track),from,to);for(auto&output:project.tracks)if(output.pluginSourceTrack==track){if(output.pluginSourceSlot==from)output.pluginSourceSlot=to;else if(output.pluginSourceSlot==to)output.pluginSourceSlot=from;}std::swap(chain[from],chain[to]);automationPoint=-1;slotOffset=to/4*4;publish();engine.start(desiredAudio);engine.playing=wasPlaying;changed();}
         catch(const std::exception&e){engine.start(desiredAudio);engine.playing=wasPlaying;error(e.what());}
     }
     void beginPluginDrag(Hit source,float x,float y){

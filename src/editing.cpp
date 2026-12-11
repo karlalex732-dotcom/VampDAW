@@ -54,7 +54,7 @@ void reorderTrack(Project&p,int from,int to){
     int count=(int)p.tracks.size();if(from<0||to<0||from>=count||to>=count)throw std::runtime_error("Track position outside project");if(from==to)return;
     auto remap=[&](int target){if(target==MasterChannel)return target;if(target==from)return to;if(from<to&&target>from&&target<=to)return target-1;if(from>to&&target>=to&&target<from)return target+1;return target;};
     Track moved=std::move(p.tracks[from]);p.tracks.erase(p.tracks.begin()+from);p.tracks.insert(p.tracks.begin()+to,std::move(moved));
-    auto fix=[&](Track&t){t.output=remap(t.output);for(auto&s:t.sends)s.target=remap(s.target);};for(auto&t:p.tracks)fix(t);fix(p.master);
+    auto fix=[&](Track&t){t.output=remap(t.output);if(t.pluginSourceTrack>=0)t.pluginSourceTrack=remap(t.pluginSourceTrack);for(auto&s:t.sends)s.target=remap(s.target);};for(auto&t:p.tracks)fix(t);fix(p.master);
 }
 void extendPattern(Project&p,int track,int pattern,double end){
     auto&t=p.tracks.at(track);double&length=pattern?t.patterns.at(pattern-1).length:t.patternLength;double before=length;

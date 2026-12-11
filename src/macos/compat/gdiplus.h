@@ -15,7 +15,8 @@ namespace Gdiplus {
 using REAL=float;using ARGB=uint32_t;using GraphicsState=unsigned;
 enum Status{Ok=0,GenericError=1};
 enum{FontStyleRegular=0,FontStyleBold=1,UnitPixel=2,PixelFormat32bppARGB=1,PixelFormat32bppPARGB=2,SmoothingModeAntiAlias=1,TextRenderingHintClearTypeGridFit=1,StringAlignmentNear=0,StringAlignmentCenter=1,StringAlignmentFar=2,StringFormatFlagsNoWrap=1,StringTrimmingEllipsisCharacter=1,CombineModeIntersect=1,CombineModeReplace=0,InterpolationModeHighQualityBicubic=1,LineCapRound=1,LineCapFlat=0,LineJoinRound=1,DashStyleDash=1,DashStyleDot=2,MatrixOrderPrepend=0,MatrixOrderAppend=1};
-struct PointF{REAL X=0,Y=0;PointF()=default;PointF(REAL x,REAL y):X(x),Y(y){}};
+struct Point{int X=0,Y=0;Point()=default;Point(int x,int y):X(x),Y(y){}};
+struct PointF{REAL X=0,Y=0;PointF()=default;PointF(REAL x,REAL y):X(x),Y(y){}PointF(Point p):X(p.X),Y(p.Y){}};
 struct RectF{REAL X=0,Y=0,Width=0,Height=0;RectF()=default;RectF(REAL x,REAL y,REAL w,REAL h):X(x),Y(y),Width(w),Height(h){}REAL GetRight()const{return X+Width;}REAL GetBottom()const{return Y+Height;}CGRect cg()const{return CGRectMake(X,Y,Width,Height);}};
 class Color{ARGB value=0;public:Color()=default;explicit Color(ARGB argb):value(argb){}Color(BYTE a,BYTE r,BYTE g,BYTE b):value((ARGB(a)<<24)|(ARGB(r)<<16)|(ARGB(g)<<8)|b){}BYTE GetA()const{return value>>24;}BYTE GetR()const{return value>>16;}BYTE GetG()const{return value>>8;}BYTE GetB()const{return value;}ARGB GetValue()const{return value;}};
 struct Brush{virtual~Brush()=default;};

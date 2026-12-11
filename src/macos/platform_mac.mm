@@ -20,11 +20,12 @@ std::map<std::wstring,WNDPROC>classes;
 struct WindowRecord{WNDPROC proc=nullptr;std::wstring cls;};std::map<HWND,WindowRecord>records;
 struct CreateSpec{WNDPROC proc;std::wstring cls;CREATESTRUCTW create;};
 bool shouldQuit=false;HWND mainWindow=nullptr;
+void releaseScrollers(HWND);
 struct Subclass{SUBCLASSPROC proc;UINT_PTR id;DWORD_PTR data;};std::map<HWND,std::vector<Subclass>>subclasses;
 thread_local int subclassIndex=-1;thread_local HWND subclassWindow=nullptr;
 LRESULT callBase(HWND h,UINT m,WPARAM w,LPARAM l){auto i=records.find(h);return i==records.end()?DefWindowProc(h,m,w,l):i->second.proc(h,m,w,l);}
 LRESULT CALLBACK windowBridge(HWND h,UINT m,WPARAM w,LPARAM l){if(m==WM_NOTIFY&&l&&reinterpret_cast<NMHDR*>(l)->code==LVN_GETDISPINFO){auto*input=reinterpret_cast<NMLVDISPINFO*>(l);NMLVDISPINFOW wide{};memcpy(&wide,input,sizeof *input);wide.hdr.code=LVN_GETDISPINFOW;wchar_t buffer[4096]{};wide.item.pszText=buffer;wide.item.cchTextMax=4095;auto result=windowBridge(h,m,w,reinterpret_cast<LPARAM>(&wide));static thread_local std::string text;text=vampUtf8(wide.item.pszText?wide.item.pszText:L"");input->item.pszText=text.data();return result;}if(m==WM_INITDIALOG){auto*s=reinterpret_cast<CreateSpec*>(l);records[h]={s->proc,s->cls};s->create.lpCreateParams=s->create.lpCreateParams;s->proc(h,WM_NCCREATE,0,reinterpret_cast<LPARAM>(&s->create));s->proc(h,WM_CREATE,0,reinterpret_cast<LPARAM>(&s->create));return 1;}
-    auto i=subclasses.find(h);if(i!=subclasses.end()&&!i->second.empty()){auto oldWindow=subclassWindow;int oldIndex=subclassIndex;subclassWindow=h;subclassIndex=int(i->second.size())-1;auto c=i->second.back();auto result=c.proc(h,m,w,l,c.id,c.data);subclassWindow=oldWindow;subclassIndex=oldIndex;return result;}auto result=callBase(h,m,w,l);if(m==WM_DESTROY){records.erase(h);subclasses.erase(h);}return result;}
+    auto i=subclasses.find(h);if(i!=subclasses.end()&&!i->second.empty()){auto oldWindow=subclassWindow;int oldIndex=subclassIndex;subclassWindow=h;subclassIndex=int(i->second.size())-1;auto c=i->second.back();auto result=c.proc(h,m,w,l,c.id,c.data);subclassWindow=oldWindow;subclassIndex=oldIndex;return result;}auto result=callBase(h,m,w,l);if(m==WM_DESTROY){releaseScrollers(h);records.erase(h);subclasses.erase(h);}return result;}
 }
 
 @interface PlutoApplicationDelegate:NSObject<NSApplicationDelegate>
@@ -63,7 +64,7 @@ int GetWindowTextW(HWND h,LPWSTR out,int size){if(!out||size<=0)return 0;std::ve
 int GetClassNameW(HWND h,LPWSTR out,int size){auto found=records.find(h);std::wstring value;if(found!=records.end())value=found->second.cls;else{char text[256]{};GetClassName(h,text,256);value=vampWide(text);}int n=std::max(0,std::min(size-1,int(value.size())));if(size>0){std::copy_n(value.data(),n,out);out[n]=0;}return n;}
 LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case CB_ADDSTRING:case CB_INSERTSTRING:case CB_FINDSTRING:case CB_FINDSTRINGEXACT:case LB_ADDSTRING:case LB_INSERTSTRING:{auto s=vampUtf8(l?reinterpret_cast<LPCWSTR>(l):L"");return SendMessage(h,m,w,reinterpret_cast<LPARAM>(s.c_str()));}case WM_SETTEXT:return SetWindowTextW(h,reinterpret_cast<LPCWSTR>(l));case WM_GETTEXT:return GetWindowTextW(h,reinterpret_cast<LPWSTR>(l),w);default:return SendMessage(h,m,w,l);}}
 BOOL PostMessageW(HWND h,UINT m,WPARAM w,LPARAM l){return PostMessage(h,m,w,l);}
-BOOL AppendMenuW(HMENU h,UINT flags,UINT_PTR id,LPCWSTR text){auto value=vampUtf8(text?text:L"");AppendMenu(h,flags,id,value.c_str());return TRUE;}
+BOOL AppendMenuW(HMENU h,UINT flags,UINT_PTR id,LPCWSTR text){auto value=vampUtf8(text?text:L"");InsertMenu(h,-1,flags|MF_BYPOSITION,id,value.c_str());return TRUE;}
 int MessageBoxW(HWND h,LPCWSTR text,LPCWSTR title,UINT flags){auto t=vampUtf8(text?text:L""),n=vampUtf8(title?title:L"");return MessageBox(h,t.c_str(),n.c_str(),flags);}
 BOOL SetWindowSubclass(HWND h,SUBCLASSPROC proc,UINT_PTR id,DWORD_PTR data){auto&list=subclasses[h];for(auto&s:list)if(s.proc==proc&&s.id==id){s.data=data;return TRUE;}list.push_back({proc,id,data});return TRUE;}
 BOOL GetWindowSubclass(HWND h,SUBCLASSPROC proc,UINT_PTR id,DWORD_PTR*out){for(auto&s:subclasses[h])if(s.proc==proc&&s.id==id){if(out)*out=s.data;return TRUE;}return FALSE;}
@@ -88,6 +89,10 @@ void PlutoSetClipboardData(UINT format,HANDLE memory){if(format==CF_UNICODETEXT)
 void*ShellExecuteW(HWND,LPCWSTR,LPCWSTR file,LPCWSTR,LPCWSTR,int){auto text=ns(file);NSURL*url=[text hasPrefix:@"https:"]||[text hasPrefix:@"http:"]?[NSURL URLWithString:text]:[NSURL fileURLWithPath:text];return reinterpret_cast<void*>([[NSWorkspace sharedWorkspace]openURL:url]?33:0);}
 UINT DragQueryFileW(HDROP drop,UINT index,LPWSTR out,UINT size){if(index==UINT(-1))return DragQueryFile(drop,index,nullptr,0);std::vector<char>text(32768);auto n=DragQueryFile(drop,index,text.data(),text.size());if(!n)return 0;auto value=vampWide(text.data());if(out&&size){int count=std::min(size-1,UINT(value.size()));std::copy_n(value.data(),count,out);out[count]=0;}return value.size();}
 
+#include "scroll_mac.inc"
+BOOL IsIconic(HWND h){id object=(id)h;NSWindow*window=[object isKindOfClass:[NSWindow class]]?object:[object isKindOfClass:[NSView class]]?[object window]:nil;return window.miniaturized;}
+HWND GetAncestor(HWND h,UINT kind){id object=(id)h;NSWindow*window=[object isKindOfClass:[NSWindow class]]?object:[object isKindOfClass:[NSView class]]?[object window]:nil;if(kind==GA_ROOTOWNER)while(window.parentWindow)window=window.parentWindow;return window?(HWND)window:h;}
+BOOL EnumThreadWindows(DWORD,BOOL(*proc)(HWND,LPARAM),LPARAM data){return EnumWindows(proc,data);}
 #undef CloseHandle
 #undef WaitForSingleObject
 namespace {struct FileMutex{int fd=-1;bool locked=false;};std::mutex handleMutex;std::set<FileMutex*>fileMutexes;thread_local DWORD lastMacError=0;}

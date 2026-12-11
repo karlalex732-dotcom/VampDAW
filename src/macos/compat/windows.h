@@ -11,6 +11,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+struct SIZE{LONG cx=0,cy=0;};
 using HMODULE=HINSTANCE;using HMONITOR=void*;using HGLOBAL=void*;using HRSRC=void*;using LPWSTR=wchar_t*;using LPCWSTR=const wchar_t*;using LPCSTR=const char*;using WORD=uint16_t;using ATOM=uint16_t;using HRESULT=int32_t;using UINT_PTR=uintptr_t;using LONG64=int64_t;
 #ifndef WINAPI
 #define WINAPI
@@ -27,6 +28,13 @@ using HMODULE=HINSTANCE;using HMONITOR=void*;using HGLOBAL=void*;using HRSRC=voi
 #define WM_NCDESTROY 0x0082
 #define WS_OVERLAPPEDWINDOW (WS_CAPTION|WS_SYSMENU|WS_THICKFRAME)
 #define WS_OVERLAPPED 0
+#define WS_POPUP 0x80000000u
+#define MK_CONTROL 8
+#define MK_SHIFT 4
+#define MF_OWNERDRAW 0x100
+#define CB_GETDROPPEDSTATE 0x0157
+#define WM_GETTEXT 0x000D
+#define WM_GETTEXTLENGTH 0x000E
 #define WS_CLIPCHILDREN 0
 #define WS_CLIPSIBLINGS 0
 #define WS_BORDER 0
@@ -121,9 +129,7 @@ inline HANDLE CreateMutexW(void*,BOOL,const wchar_t*name){return PlutoCreateMute
 struct WNDCLASSW{UINT style=0;WNDPROC lpfnWndProc=nullptr;int cbClsExtra=0,cbWndExtra=0;HINSTANCE hInstance=nullptr;HICON hIcon=nullptr;HCURSOR hCursor=nullptr;HBRUSH hbrBackground=nullptr;LPCWSTR lpszMenuName=nullptr,lpszClassName=nullptr;};
 struct WNDCLASSEXW{UINT cbSize=sizeof(WNDCLASSEXW);UINT style=0;WNDPROC lpfnWndProc=nullptr;int cbClsExtra=0,cbWndExtra=0;HINSTANCE hInstance=nullptr;HICON hIcon=nullptr;HCURSOR hCursor=nullptr;HBRUSH hbrBackground=nullptr;LPCWSTR lpszMenuName=nullptr,lpszClassName=nullptr;HICON hIconSm=nullptr;};
 struct CREATESTRUCTW{void*lpCreateParams=nullptr;HINSTANCE hInstance=nullptr;HMENU hMenu=nullptr;HWND hwndParent=nullptr;int cy=0,cx=0,y=0,x=0;LONG style=0;LPCWSTR lpszName=nullptr,lpszClass=nullptr;DWORD dwExStyle=0;};
-struct MINMAXINFO{POINT ptReserved{},ptMaxSize{},ptMaxPosition{},ptMinTrackSize{},ptMaxTrackSize{};};
 struct TRACKMOUSEEVENT{DWORD cbSize=sizeof(TRACKMOUSEEVENT),dwFlags=0;HWND hwndTrack=nullptr;DWORD dwHoverTime=0;};
-struct MONITORINFO{DWORD cbSize=sizeof(MONITORINFO);RECT rcMonitor{},rcWork{};DWORD dwFlags=0;};
 struct SYSTEMTIME{WORD wYear=0,wMonth=0,wDayOfWeek=0,wDay=0,wHour=0,wMinute=0,wSecond=0,wMilliseconds=0;};
 struct OPENFILENAMEW{DWORD lStructSize=sizeof(OPENFILENAMEW);HWND hwndOwner=nullptr;HINSTANCE hInstance=nullptr;LPCWSTR lpstrFilter=nullptr;LPWSTR lpstrCustomFilter=nullptr;DWORD nMaxCustFilter=0,nFilterIndex=0;LPWSTR lpstrFile=nullptr;DWORD nMaxFile=0;LPWSTR lpstrFileTitle=nullptr;DWORD nMaxFileTitle=0;LPCWSTR lpstrInitialDir=nullptr,lpstrTitle=nullptr;DWORD Flags=0;WORD nFileOffset=0,nFileExtension=0;LPCWSTR lpstrDefExt=nullptr;LPARAM lCustData=0;void*lpfnHook=nullptr;LPCWSTR lpTemplateName=nullptr;void*pvReserved=nullptr;DWORD dwReserved=0,FlagsEx=0;};
 struct CHOOSECOLORW{DWORD lStructSize=sizeof(CHOOSECOLORW);HWND hwndOwner=nullptr;HWND hInstance=nullptr;COLORREF rgbResult=0;COLORREF*lpCustColors=nullptr;DWORD Flags=0;LPARAM lCustData=0;void*lpfnHook=nullptr;LPCWSTR lpTemplateName=nullptr;};
@@ -136,6 +142,8 @@ BOOL PostMessageW(HWND,UINT,WPARAM,LPARAM);
 DWORD GetEnvironmentVariableW(LPCWSTR,LPWSTR,DWORD);DWORD GetModuleFileNameW(HINSTANCE,LPWSTR,DWORD);DWORD ExpandEnvironmentStringsW(LPCWSTR,LPWSTR,DWORD);
 BOOL GetOpenFileNameW(OPENFILENAMEW*);BOOL GetSaveFileNameW(OPENFILENAMEW*);BOOL ChooseColorW(CHOOSECOLORW*);
 BOOL SetWindowSubclass(HWND,SUBCLASSPROC,UINT_PTR,DWORD_PTR);BOOL GetWindowSubclass(HWND,SUBCLASSPROC,UINT_PTR,DWORD_PTR*);BOOL RemoveWindowSubclass(HWND,SUBCLASSPROC,UINT_PTR);LRESULT DefSubclassProc(HWND,UINT,WPARAM,LPARAM);
+BOOL IsIconic(HWND);inline WORD GetKeyState(int key){return GetAsyncKeyState(key);}
+inline BOOL MoveWindow(HWND h,int x,int y,int w,int height,BOOL repaint){SetWindowPos(h,nullptr,x,y,w,height,SWP_NOZORDER|SWP_NOACTIVATE);if(repaint)InvalidateRect(h,nullptr,FALSE);return TRUE;}
 BOOL TrackMouseEvent(TRACKMOUSEEVENT*);void GetSystemTime(SYSTEMTIME*);void PostQuitMessage(int);int GetMessageW(MSG*,HWND,UINT,UINT);BOOL PeekMessageW(MSG*,HWND,UINT,UINT,UINT);
 
 void*ShellExecuteW(HWND,LPCWSTR,LPCWSTR,LPCWSTR,LPCWSTR,int);
@@ -158,6 +166,7 @@ inline LRESULT DefWindowProcW(HWND h,UINT m,WPARAM w,LPARAM l){return DefWindowP
 inline BOOL SetDlgItemTextW(HWND h,int id,LPCWSTR s){return SetWindowTextW(GetDlgItem(h,id),s);}inline int GetDlgItemTextW(HWND h,int id,LPWSTR s,int n){return GetWindowTextW(GetDlgItem(h,id),s,n);}inline int GetWindowTextLengthW(HWND h){return GetWindowTextLength(h)*4;}
 inline LRESULT SendDlgItemMessageW(HWND h,int id,UINT m,WPARAM w,LPARAM l){return SendMessageW(GetDlgItem(h,id),m,w,l);}
 inline BOOL IsDialogMessageW(HWND,MSG*){return FALSE;}inline BOOL TranslateMessage(const MSG*){return TRUE;}inline LRESULT DispatchMessageW(MSG*m){return SendMessage(m->hwnd,m->message,m->wParam,m->lParam);}
+inline HCURSOR LoadCursorW(HINSTANCE,const char*id){return LoadCursor(nullptr,id);}
 inline HCURSOR LoadCursorW(HINSTANCE,LPCWSTR id){return LoadCursor(nullptr,(const char*)id);}inline HICON LoadIconW(HINSTANCE,LPCWSTR){return nullptr;}
 inline BOOL AdjustWindowRect(RECT*,DWORD,BOOL){return TRUE;}inline BOOL DwmSetWindowAttribute(HWND,DWORD,const void*,DWORD){return TRUE;}
 inline HRESULT CoInitializeEx(void*,DWORD){return S_OK;}inline void CoUninitialize(){}inline void CoTaskMemFree(void*p){free(p);}inline void*LocalFree(void*p){free(p);return nullptr;}

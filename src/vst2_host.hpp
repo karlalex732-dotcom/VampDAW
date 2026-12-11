@@ -6,7 +6,7 @@ class Vst2Host{
 public:
     PluginInfo info;
     Vst2Host();~Vst2Host();bool load(const fs::path&,double,std::string&);bool prepare(double);
-    void process(float*,float*,int,const PluginNote*,int,double,double,bool,const std::vector<Point>*,uint32_t,const float*,const float*,const std::vector<AutomationLane>*,double,double);
+    void process(float*,float*,int,const PluginNote*,int,double,double,bool,const std::vector<Point>*,uint32_t,const float*,const float*,const std::vector<AutomationLane>*,double,double,double);
     void midiMessage(uint32_t);bool setParameter(uint32_t,double);double parameterValue(uint32_t)const;
     PluginTouch lastTouch()const;
     std::string parameterDisplay(uint32_t,double);

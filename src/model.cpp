@@ -1,4 +1,7 @@
 #include "editing.hpp"
+#ifdef __APPLE__
+#include "macos/compat/windows.h"
+#endif
 #include "project_reader.hpp"
 #include "project_media.hpp"
 #include "sample_edit.hpp"

@@ -17,7 +17,7 @@ public:
     Plugin();~Plugin();Plugin(const Plugin&)=delete;Plugin&operator=(const Plugin&)=delete;
     bool load(const fs::path&path,double rate,std::string&error,const AraTrackContext*ara=nullptr);
     bool araActive()const;bool araNeedsUpdate(const AraTrackContext&)const;void syncAra(const AraTrackContext&);AraTransportRequest pollAra();double araProgress()const;void selectAraClip(const std::string&);
-    void process(float*left,float*right,int frames,const PluginNote*notes,int count,double beat,double tempo,bool playing,const std::vector<Point>*automation=nullptr,uint32_t param=0,const float*sideL=nullptr,const float*sideR=nullptr,const std::vector<AutomationLane>*lanes=nullptr,double loopLength=0,double loopStart=0);
+    void process(float*left,float*right,int frames,const PluginNote*notes,int count,double beat,double tempo,bool playing,const std::vector<Point>*automation=nullptr,uint32_t param=0,const float*sideL=nullptr,const float*sideR=nullptr,const std::vector<AutomationLane>*lanes=nullptr,double loopLength=0,double loopStart=0,double timelineSeconds=-1);
     void editor(HWND parent);void hideEditor();
     Json state();void restore(const Json&state);
     int latency()const; bool instrument()const;bool acceptsNotes()const;

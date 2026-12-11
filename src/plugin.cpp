@@ -111,7 +111,7 @@ struct Plugin::Impl:public V::IHostApplication,public V::IComponentHandler,publi
     HMODULE module=nullptr,sharedCore=nullptr;bool moduleInitialized=false;SB::IPluginFactory*factory=nullptr;V::IComponent*component=nullptr;V::IAudioProcessor*processor=nullptr;V::IEditController*controller=nullptr;
     V::IConnectionPoint*componentPoint=nullptr,*controllerPoint=nullptr;SB::IPlugView*view=nullptr;HWND window=nullptr;
     bool componentInitialized=false,controllerInitialized=false,active=false,isInstrument=false,noteInput=false;
-    int latency=0;double rate=48000;float editorScale=1;
+    int64_t continuousSamples=0;int latency=0;double rate=48000;float editorScale=1;
     PluginAudioBuses buses;
     Events events,outEvents;Parameters params,outParams;Spsc<ParamEdit,1024> edits;std::atomic<int>restartFlags{0};std::atomic<bool>edited{false};
     std::array<std::array<V::ParamID,130>,16>midiMap{};std::array<uint32_t,1024>midi{};int midiCount=0;std::atomic<uint32_t>lastTouchedId{0};std::atomic<uint64_t>lastTouchedTime{0};
@@ -195,8 +195,8 @@ bool Plugin::load(const fs::path&source,double rate,std::string&error,const AraT
         h.latency=h.processor->getLatencySamples();if(h.latency>131071)throw std::runtime_error("Plugin latency exceeds alpha limit (131071 samples)");
         pluginTrace("setActive");if(h.component->setActive(true)!=0)throw std::runtime_error("VST3 activation failed");h.active=true;auto processing=h.processor->setProcessing(true);pluginTrace("setProcessing result: "+std::to_string(processing));if(!processingNotificationAccepted(processing))throw std::runtime_error("VST3 processing activation failed (result "+std::to_string(processing)+")");if(h.ara)info.name+=" [ARA]";pluginTrace("loaded");return true;
     }catch(const std::exception&e){error=e.what();pluginTrace("error: "+error);impl.reset();return false;}}
-void Plugin::process(float*l,float*r,int frames,const PluginNote*notes,int count,double beat,double tempo,bool playing,const std::vector<Point>*automation,uint32_t parameter,const float*sideL,const float*sideR,const std::vector<AutomationLane>*lanes,double loopLength,double loopStart){
-    if(vst2){vst2->process(l,r,frames,notes,count,beat,tempo,playing,automation,parameter,sideL,sideR,lanes,loopLength,loopStart);return;}
+void Plugin::process(float*l,float*r,int frames,const PluginNote*notes,int count,double beat,double tempo,bool playing,const std::vector<Point>*automation,uint32_t parameter,const float*sideL,const float*sideR,const std::vector<AutomationLane>*lanes,double loopLength,double loopStart,double timelineSeconds){
+    if(vst2){vst2->process(l,r,frames,notes,count,beat,tempo,playing,automation,parameter,sideL,sideR,lanes,loopLength,loopStart,timelineSeconds);return;}
     if(native){native->process(l,r,frames,beat,tempo,playing,automation,parameter,sideL,sideR,lanes,loopLength,loopStart);return;}
     if(!impl||!impl->active)return;auto&h=*impl;h.events.count=0;h.outEvents.count=0;h.params.count=h.outParams.count=0;ParamEdit edit;
     while(h.edits.pop(edit)){SB::int32 i=0;auto*q=h.params.addParameterData(edit.id,i);if(q)q->addPoint(0,edit.value,i);}
@@ -210,7 +210,8 @@ void Plugin::process(float*l,float*r,int frames,const PluginNote*notes,int count
     h.buses.beginBlock(l,r,frames,sideL,sideR);
     V::ProcessContext context{};context.state=V::ProcessContext::kTempoValid|V::ProcessContext::kTimeSigValid|V::ProcessContext::kProjectTimeMusicValid|V::ProcessContext::kBarPositionValid|(playing?V::ProcessContext::kPlaying:0);
     if(loopLength>0){context.state|=V::ProcessContext::kCycleActive|V::ProcessContext::kCycleValid;context.cycleStartMusic=loopStart;context.cycleEndMusic=loopLength;}
-    context.sampleRate=h.rate;context.projectTimeSamples=h.ara?(SB::int64)std::llround(h.ara->clock().seconds(beat)*h.rate):(SB::int64)(beat*60./tempo*h.rate);context.projectTimeMusic=beat;context.barPositionMusic=std::floor(beat/4)*4;context.tempo=tempo;context.timeSigNumerator=context.timeSigDenominator=4;if(h.ara){auto meter=h.ara->clock().meterAt(beat);context.timeSigNumerator=meter.numerator;context.timeSigDenominator=meter.denominator;context.barPositionMusic=h.ara->clock().barStart(beat);}
+    context.state|=V::ProcessContext::kSystemTimeValid|V::ProcessContext::kContTimeValid;context.systemTime=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();context.continousTimeSamples=h.continuousSamples;h.continuousSamples+=frames;
+    context.sampleRate=h.rate;context.projectTimeSamples=timelineSeconds>=0?(SB::int64)std::llround(timelineSeconds*h.rate):h.ara?(SB::int64)std::llround(h.ara->clock().seconds(beat)*h.rate):(SB::int64)(beat*60./tempo*h.rate);context.projectTimeMusic=beat;context.barPositionMusic=std::floor(beat/4)*4;context.tempo=tempo;context.timeSigNumerator=context.timeSigDenominator=4;if(h.ara){auto meter=h.ara->clock().meterAt(beat);context.timeSigNumerator=meter.numerator;context.timeSigDenominator=meter.denominator;context.barPositionMusic=h.ara->clock().barStart(beat);}
     V::ProcessData data;data.processMode=V::kRealtime;data.symbolicSampleSize=V::kSample32;data.numSamples=frames;data.numInputs=(int)h.buses.inputs.size();data.numOutputs=(int)h.buses.outputs.size();data.inputs=h.buses.inputs.empty()?nullptr:h.buses.inputs.data();data.outputs=h.buses.outputs.data();
     data.inputEvents=&h.events;data.outputEvents=&h.outEvents;data.inputParameterChanges=&h.params;data.outputParameterChanges=&h.outParams;data.processContext=&context;
     if(h.processor->process(data)==0)h.buses.copyOutput(l,r,frames);
