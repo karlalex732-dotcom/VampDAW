@@ -58,24 +58,24 @@ ATOM RegisterClassW(const WNDCLASSW*c){if(!c||!c->lpszClassName||!c->lpfnWndProc
 ATOM RegisterClassExW(const WNDCLASSEXW*c){WNDCLASSW w{};w.lpfnWndProc=c->lpfnWndProc;w.lpszClassName=c->lpszClassName;return RegisterClassW(&w);}
 HWND CreateWindowExW(DWORD ex,LPCWSTR cls,LPCWSTR title,DWORD style,int x,int y,int width,int height,HWND parent,HMENU menu,HINSTANCE instance,LPVOID data){
     std::wstring name=cls?cls:L"STATIC";auto found=classes.find(name);if(found==classes.end()){
-        int id=int(reinterpret_cast<intptr_t>(menu));SWELL_MakeSetCurParms(1,1,0,0,parent,false,false);auto c=vampUtf8(name),label=vampUtf8(title?title:L"");HWND h=nullptr;
+        int controlId=int(reinterpret_cast<intptr_t>(menu));SWELL_MakeSetCurParms(1,1,0,0,parent,false,false);auto c=vampUtf8(name),label=vampUtf8(title?title:L"");HWND h=nullptr;
         if(name==L"BUTTON"||name==L"Button"){
             if (!(style & 0x0f) && !(style & (BS_PUSHBUTTON|BS_DEFPUSHBUTTON))) style |= BS_PUSHBUTTON;
             DWORD nativeStyle = style;
             if (nativeStyle & BS_DEFPUSHBUTTON) nativeStyle = (nativeStyle & ~BS_DEFPUSHBUTTON) | BS_PUSHBUTTON;
-            h=SWELL_MakeControl(label.c_str(),id,"Button",nativeStyle,x,y,width,height,ex);
+            h=SWELL_MakeControl(label.c_str(),controlId,"Button",nativeStyle,x,y,width,height,ex);
             if(h) applyButtonFace((NSButton*)h,style);
         }
-        else if(name==L"EDIT"||name==L"Edit")h=SWELL_MakeEditField(id,x,y,width,height,style);
-        else if(name==L"STATIC"||name==L"Static")h=SWELL_MakeLabel(-1,label.c_str(),id,x,y,width,height,style);
+        else if(name==L"EDIT"||name==L"Edit")h=SWELL_MakeEditField(controlId,x,y,width,height,style);
+        else if(name==L"STATIC"||name==L"Static")h=SWELL_MakeLabel(-1,label.c_str(),controlId,x,y,width,height,style);
         else if(name==L"COMBOBOX"||name==L"ComboBox"){
-            h=SWELL_MakeCombo(id,x,y,width,height,style);
+            h=SWELL_MakeCombo(controlId,x,y,width,height,style);
             if(h && [(id)h isKindOfClass:[NSPopUpButton class]]) applyPopupFace((NSPopUpButton*)h);
         }
-        else if(name==L"LISTBOX"||name==L"ListBox")h=SWELL_MakeListBox(id,x,y,width,height,style);
-        else if(name==TOOLTIPS_CLASSW)h=SWELL_MakeLabel(-1,"",id,0,0,0,0,0);
-        else if(name==PROGRESS_CLASSW)h=SWELL_MakeLabel(-1,"",id,x,y,width,height,style);
-        else h=SWELL_MakeControl(label.c_str(),id,c.c_str(),style,x,y,width,height,ex);if(h&&title)SetWindowTextW(h,title);return h;
+        else if(name==L"LISTBOX"||name==L"ListBox")h=SWELL_MakeListBox(controlId,x,y,width,height,style);
+        else if(name==TOOLTIPS_CLASSW)h=SWELL_MakeLabel(-1,"",controlId,0,0,0,0,0);
+        else if(name==PROGRESS_CLASSW)h=SWELL_MakeLabel(-1,"",controlId,x,y,width,height,style);
+        else h=SWELL_MakeControl(label.c_str(),controlId,c.c_str(),style,x,y,width,height,ex);if(h&&title)SetWindowTextW(h,title);return h;
     }
     CreateSpec spec{found->second,name,{}};spec.create.lpCreateParams=data;spec.create.hwndParent=parent;spec.create.cx=width;spec.create.cy=height;spec.create.style=style;spec.create.lpszName=title;spec.create.lpszClass=cls;
     auto label=vampUtf8(title?title:L"");SWELL_DialogResourceIndex resource{"pluto.runtime",label.c_str(),2|4|8|16|32,[](HWND,int){},std::max(100,width),std::max(80,height),nullptr};
