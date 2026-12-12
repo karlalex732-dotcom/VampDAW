@@ -10,8 +10,8 @@
         constexpr float zoomGap=9,barWidth=100,toolbarGap=8;
         constexpr float toolWidth=69,addWidth=26,countWidth=31;
         const float barX=editorHeaderRight()-barWidth;
-        const float available=barX-work.x-(toolWidth+addWidth+countWidth+3*toolbarGap);
-        const float zoomWidth=std::min(119.f,(available-3*zoomGap)/3);
+        const float zoomBudget=barX-work.x-(toolWidth+addWidth+countWidth+3*toolbarGap);
+        const float zoomWidth=std::min(119.f,(zoomBudget-3*zoomGap)/3);
         float controlX=work.x;
         scalar(p,{controlX,work.y-3,zoomWidth,30},1,playlistZoomX,L"H Zoom "+number(playlistZoomX*100)+L"%");
         controlX+=zoomWidth+zoomGap;
