@@ -89,12 +89,13 @@ int main(int argc,char**argv){@autoreleasepool{
             [NSApp sendAction:playlist.action to:playlist.target from:playlist];
         }
         view->transportCompact=false;
+        if(!view->auroraLimb)throw std::runtime_error("Aurora artwork is missing");
         if(!view->spaceBackdrop||view->spaceBackdrop->GetHeight()%7!=0)throw std::runtime_error("Milky Way theme atlas is missing");
         auto font=ui::makeInterfaceFont(13);
         auto family=CTFontCopyFamilyName(font->get());
-        bool correctFont=family&&CFEqual(family,CFSTR("Inter"));if(family)CFRelease(family);
-        if(!correctFont)throw std::runtime_error("Embedded Inter font is unavailable");
-        view->uiTheme=0;view->applyTheme();view->project=demoProject();configureMixerSend(view->project,0,1,true);configureMixerSend(view->project,0,2,false);view->publish();for(int mode=0;mode<6;mode++){view->mode=mode;screenshot(view->window,"editor-"+std::to_string(mode));}
+        bool correctFont=family&&CFEqual(family,CFSTR("Manrope"));if(family)CFRelease(family);
+        if(!correctFont)throw std::runtime_error("Embedded Manrope font is unavailable");
+        view->uiTheme=3;view->applyTheme();view->project=demoProject();configureMixerSend(view->project,0,1,true);configureMixerSend(view->project,0,2,false);view->publish();for(int mode=0;mode<6;mode++){view->mode=mode;screenshot(view->window,"editor-"+std::to_string(mode));}
         view->runCommand(108);view->selectTool(4);screenshot(view->window,"production");
         view->selectTool(15);screenshot(view->window,"audio-units");
         for(auto&choice:audioUnits())if(choice.code=="61756678-6c706173-6170706c.plutoau"){
@@ -118,8 +119,8 @@ int main(int argc,char**argv){@autoreleasepool{
         NSButton* refresh=(NSButton*)GetDlgItem(view->deviceWindow,105);
         NSButton* reconnect=(NSButton*)GetDlgItem(view->deviceWindow,107);
         if(!refresh||!reconnect)throw std::runtime_error("Core Audio dialog controls are missing");
-        if(![refresh.font.familyName isEqualToString:@"Inter"]||![reconnect.font.familyName isEqualToString:@"Inter"])
-            throw std::runtime_error("MIDI controls do not use Inter");
+        if(![refresh.font.familyName isEqualToString:@"Manrope"]||![reconnect.font.familyName isEqualToString:@"Manrope"])
+            throw std::runtime_error("MIDI controls do not use Manrope");
         auto before=SendMessageW((HWND)reconnect,BM_GETCHECK,0,0);
         [reconnect performClick:nil];
         if(SendMessageW((HWND)reconnect,BM_GETCHECK,0,0)==before)
@@ -135,16 +136,16 @@ int main(int argc,char**argv){@autoreleasepool{
         view->openThemeEditor();
 
         auto* search=(NSTextField*)GetDlgItem(view->pluginPickerWindow,204);
-        if(![search.font.familyName isEqualToString:@"Inter"])
-            throw std::runtime_error("Plug-in search does not use Inter");
+        if(![search.font.familyName isEqualToString:@"Manrope"])
+            throw std::runtime_error("Plug-in search does not use Manrope");
         NSTableView* pool=(NSTableView*)GetDlgItem(view->poolWindow,803);
         if(![pool isKindOfClass:[NSTableView class]] || pool.tableColumns.count!=4)
             throw std::runtime_error("Missing project table columns");
         for(NSTableColumn* col in pool.tableColumns){
             NSCell* header=col.headerCell;
-            if(![header.font.familyName isEqualToString:@"Inter"] ||
+            if(![header.font.familyName isEqualToString:@"Manrope"] ||
                ![NSStringFromClass([header class]) isEqualToString:@"PlutoTableHeaderCell"])
-                throw std::runtime_error("Project table does not use Inter headers");
+                throw std::runtime_error("Project table does not use Manrope headers");
         }
         screenshot(view->deviceWindow,"audio-midi");
         screenshot(view->controllerWindow,"controllers");

@@ -24,6 +24,7 @@ BEGIN
  END
 END
 220 RCDATA "pluto-realistic.png"
-221 RCDATA "fonts/Inter-Regular.ttf"
-222 RCDATA "fonts/Inter-Bold.ttf"
+221 RCDATA "fonts/Manrope-Regular.ttf"
+222 RCDATA "fonts/Manrope-Bold.ttf"
 223 RCDATA "pluto-milky-way.png"
+224 RCDATA "pluto-horizon.jpg"

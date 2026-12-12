@@ -74,7 +74,10 @@ lines=['#pragma once','#include <windows.h>','#include <gdiplus.h>','#include <a
     'if(icon==ButtonIcon::None||rect.Width<=0||rect.Height<=0)return;',
     'auto saved=g.Save();float size=std::min({requested,rect.Width,rect.Height});g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);',
     'g.TranslateTransform(rect.X+(rect.Width-size)*.5f,rect.Y+(rect.Height-size)*.5f);g.ScaleTransform(size/24,size/24);',
-    'Gdiplus::Pen pen(Gdiplus::Color(255,GetRValue(ink),GetGValue(ink),GetBValue(ink)),1.8f);pen.SetStartCap(Gdiplus::LineCapRound);pen.SetEndCap(Gdiplus::LineCapRound);pen.SetLineJoin(Gdiplus::LineJoinRound);',
+    'const auto color=Gdiplus::Color(255,GetRValue(ink),GetGValue(ink),GetBValue(ink));',
+    'float stroke=size<15?2.12f:1.85f;',
+    'if(icon==ButtonIcon::ListMusic||icon==ButtonIcon::Piano||icon==ButtonIcon::Library)stroke=2.65f;',
+    'Gdiplus::Pen pen(color,stroke);pen.SetStartCap(Gdiplus::LineCapRound);pen.SetEndCap(Gdiplus::LineCapRound);pen.SetLineJoin(Gdiplus::LineJoinRound);',
     'switch(icon){']
 for name,nodes in icons.items():
     lines.append('case ButtonIcon::'+name+':{')
@@ -91,7 +94,14 @@ for name,nodes in icons.items():
                 elif cmd=='L':lines.append('path.AddLine('+pt(current)+','+pt(v)+');');current=v
                 elif cmd=='C':lines.append('path.AddBezier('+pt(current)+','+pt(v)+');');current=v[-2:]
                 elif cmd=='Z':lines.append('path.CloseFigure();');current=origin
-            lines.append('g.DrawPath(&pen,&path);}')
+            if name in ('Play','Pause','Square'):
+                lines.append('Gdiplus::SolidBrush fill(color);g.FillPath(&fill,&path);}')
+            else:
+                if name=='Sparkles':lines.append('Gdiplus::SolidBrush fill(color);g.FillPath(&fill,&path);')
+                lines.append('g.DrawPath(&pen,&path);}')
+            if name in ('Grid3x3','Waypoints'):
+                marks=[(5,5),(19,12),(12,19)] if name=='Grid3x3' else [(4,17),(20,7)]
+                lines.append('{Gdiplus::SolidBrush dot(color);'+''.join('g.FillEllipse(&dot,'+pt((x-1.6,y-1.6,3.2,3.2))+');' for x,y in marks)+'}')
         elif tag=='circle':
             cx,cy,r=map(float,(attrs['cx'],attrs['cy'],attrs['r']));lines.append(f'g.DrawEllipse(&pen,{pt((cx-r,cy-r,r*2,r*2))});')
         elif tag=='ellipse':

@@ -5,21 +5,39 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         app->root=destination.parent_path()/L"pluto-ui-data";app->stateRoot=app->root/L"state";app->paths.data=app->root;app->paths.state=app->stateRoot;app->paths.installed=false;fs::create_directories(app->stateRoot);app->settingsStore.initialize(app->settingsJson());
         GdiplusStartupInput input;require(GdiplusStartup(&app->gdipToken,&input,nullptr)==Ok,"Graphics initialization");app->loadDracula();require(ui::brandArtwork&&ui::brandArtwork==app->draculaPortrait.get(),"All editors share the real Pluto artwork");
         require(app->spaceBackdrop&&app->spaceBackdrop->GetWidth()>0&&app->spaceBackdrop->GetHeight()%7==0,"Milky Way texture is embedded");
-        auto face=ui::makeInterfaceFont(13);FontFamily family;wchar_t fontName[LF_FACESIZE]{};face->GetFamily(&family);family.GetFamilyName(fontName);require(std::wstring(fontName)==ui::InterfaceFont,"The embedded Inter font is available");
+        auto face=ui::makeInterfaceFont(13);FontFamily family;wchar_t fontName[LF_FACESIZE]{};face->GetFamily(&family);family.GetFamilyName(fontName);require(std::wstring(fontName)==ui::InterfaceFont,"The embedded Manrope font is available");
         auto theme=app->themeFromPalette(0);theme.backdrop=utf8((fs::current_path()/L"assets/pluto-realistic.png").wstring());
         app->customTheme=readTheme(themeJson(theme));app->uiTheme=7;app->applyTheme();require(app->customBackdrop!=nullptr,"A saved theme reloads its own image");
         report["font_and_theme_backdrops"]=true;
         app->window=CreateWindowExW(0,L"STATIC",L"Hidden Pluto check",WS_OVERLAPPEDWINDOW,-30000,-30000,1480,900,nullptr,nullptr,instance,nullptr);require(app->window!=nullptr,"Hidden rendering window");
-        app->introDismissed=true;app->animationLevel=0;app->motion=false;app->project=demoProject();app->selected=0;app->mixerSelection={0};app->uiTheme=0;app->applyTheme();
+        app->introDismissed=true;app->animationLevel=0;app->motion=false;app->project=demoProject();app->selected=0;app->mixerSelection={0};app->uiTheme=3;app->applyTheme();
         int sc=configureMixerSend(app->project,0,1,true);configureMixerSend(app->project,0,2,false);app->mode=3;
         auto paint=[&]{HDC dc=GetDC(app->window);app->paint(dc);ReleaseDC(app->window,dc);};
         auto capture=[&](const std::wstring&name){Bitmap image(app->paintBitmap,nullptr);UINT count=0,size=0;GetImageEncodersSize(&count,&size);std::vector<BYTE>data(size);auto encoders=(ImageCodecInfo*)data.data();GetImageEncoders(count,size,encoders);auto file=destination.parent_path()/L"pluto-previews"/(name+L".png");fs::create_directories(file.parent_path());for(UINT n=0;n<count;n++)if(!wcscmp(encoders[n].MimeType,L"image/png"))require(image.Save(file.c_str(),&encoders[n].Clsid,nullptr)==Ok,"Save UI preview");};
+        require(app->auroraLimb!=nullptr,"Pluto horizon is embedded");
+        if(argc>3){
+            auto original=app->project;
+            app->project=loadProject(fs::absolute(argv[3]));app->mode=0;app->publish();
+            for(int lang:{0,1}){
+                ui::language=lang;
+                for(int editor:{0,1,3}){
+                    app->mode=editor;paint();auto area=app->arrangement;
+                    capture(std::wstring(lang?L"ru-":L"en-")+(editor==0?L"orbit":editor==1?L"orbit-piano":L"orbit-mixer"));
+                    if(editor==0){
+                        app->uiTheme=0;app->applyTheme();paint();
+                        require(area.x==app->arrangement.x&&area.y==app->arrangement.y&&area.w==app->arrangement.w&&area.h==app->arrangement.h,"Unchanged playlist bounds");
+                        app->uiTheme=3;app->applyTheme();
+                    }
+                }
+            }
+            app->project=std::move(original);app->mode=3;app->publish();ui::language=0;
+        }
         auto fontDC=GetDC(app->window);
         auto oldFace=SelectObject(fontDC,ui::nativeFont());
         wchar_t actual[LF_FACESIZE]{};
         GetTextFaceW(fontDC,LF_FACESIZE,actual);
         SelectObject(fontDC,oldFace);ReleaseDC(app->window,fontDC);
-        require(std::wstring(actual)==L"Inter","Native controls resolve to Inter");
+        require(std::wstring(actual)==L"Manrope","Native controls resolve to Manrope");
         for(const auto& item:ui::captions){
             require(*item.en&&*item.ru&&ui::exactCaption(item.key)==&item,"Unique UI keys with both languages");
             for(int language:{0,1}){

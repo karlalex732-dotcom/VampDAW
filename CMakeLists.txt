@@ -45,6 +45,7 @@ add_custom_command(TARGET Pluto POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/assets/pluto-realistic.png" "$<TARGET_BUNDLE_DIR:Pluto>/Contents/Resources/pluto-realistic.png"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/assets/pluto-realistic.icns" "$<TARGET_BUNDLE_DIR:Pluto>/Contents/Resources/pluto-realistic.icns"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/assets/pluto-milky-way.png" "$<TARGET_BUNDLE_DIR:Pluto>/Contents/Resources/pluto-milky-way.png"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/assets/pluto-horizon.jpg" "$<TARGET_BUNDLE_DIR:Pluto>/Contents/Resources/pluto-horizon.jpg"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts" "$<TARGET_BUNDLE_DIR:Pluto>/Contents/Resources/fonts")
 target_link_libraries(Pluto PRIVATE vamp_core)
 target_compile_options(Pluto PRIVATE -O1 -ferror-limit=0 -Wno-deprecated-declarations)

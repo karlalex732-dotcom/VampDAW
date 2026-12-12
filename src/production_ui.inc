@@ -159,7 +159,7 @@
         }catch(...){exportBusy=false;restoreAfterExport();throw;}
     }
     std::wstring chordName(const ChordChange&c){
-        static const wchar_t*roots[]={L"C",L"C♯",L"D",L"E♭",L"E",L"F",L"F♯",L"G",L"A♭",L"A",L"B♭",L"B"};
+        static const wchar_t*roots[]={L"C",L"C#",L"D",L"Eb",L"E",L"F",L"F#",L"G",L"Ab",L"A",L"Bb",L"B"};
         static const wchar_t*q[]={L"",L"m",L"7",L"m7",L"sus4"};
         return std::wstring(roots[c.root])+q[c.quality];
     }

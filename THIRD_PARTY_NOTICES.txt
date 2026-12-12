@@ -198,4 +198,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Pluto uses Inter 4.1 (SIL OFL 1.1, assets/fonts/Inter-OFL.txt), Ableton Link (GPL-2.0-or-later) and standalone Asio (Boost Software License 1.0). See third_party/link for copyright, license texts and source revisions.
+Pluto uses Manrope (static instances at 500 and 680, Copyright 2018 The Manrope Project Authors, SIL OFL 1.1, assets/fonts/Manrope-OFL.txt), Ableton Link (GPL-2.0-or-later) and standalone Asio (Boost Software License 1.0). See third_party/link for copyright, license texts and source revisions.
+
+Pluto horizon (assets/pluto-horizon.jpg, PIA20038)
+NASA / Johns Hopkins University Applied Physics Laboratory / Southwest Research Institute
+https://science.nasa.gov/image-detail/amf-pia20038/

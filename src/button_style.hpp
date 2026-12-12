@@ -26,8 +26,8 @@ inline COLORREF buttonMix(COLORREF a,COLORREF b,float t){
         (BYTE)std::lround(GetBValue(a)+(GetBValue(b)-GetBValue(a))*t));
 }
 inline Gdiplus::Color buttonColor(COLORREF c,BYTE opacity=255){return Gdiplus::Color(opacity,GetRValue(c),GetGValue(c),GetBValue(c));}
-struct ButtonMetrics {static constexpr float radius=6,compact=27,normal=33,icon=15,gap=7,padding=12;};
-inline float buttonRadius(const Gdiplus::RectF&r){return std::max(0.f,std::min(r.Height<=22?3.f:ButtonMetrics::radius,(std::min(r.Width,r.Height)-1)*.5f));}
+struct ButtonMetrics {static constexpr float radius=8,compact=27,normal=33,icon=15,gap=7,padding=12;};
+inline float buttonRadius(const Gdiplus::RectF&r){return std::max(0.f,std::min(r.Height<=22?5.f:ButtonMetrics::radius,(std::min(r.Width,r.Height)-1)*.5f));}
 inline void buttonPath(Gdiplus::GraphicsPath&path,Gdiplus::RectF r,float radius){
     if(r.Width<=0||r.Height<=0)return;
     float d=std::max(0.f,std::min(radius*2,std::min(r.Width,r.Height)));
@@ -60,11 +60,11 @@ inline ButtonColours buttonColours(const ButtonPalette&p,ButtonState state={}){
     float hover=state.enabled?std::clamp(state.hover,0.f,1.f):0;
     COLORREF face=p.panel,accent=buttonStateAccent(p,state);
     bool on=state.enabled&&(state.selected||state.primary);
-    if(on)face=buttonMix(p.panel,accent,.09f);
+    if(on)face=buttonMix(p.panel,accent,.145f);
     if(hover>0)face=buttonMix(face,p.text,.065f*hover);
     if(state.enabled&&state.pressed)face=buttonMix(face,accent,.13f);
     if(!state.enabled)face=buttonMix(p.panel,face,.38f);
-    return{face,face};
+    return{face,buttonMix(face,accent,on?.46f:.29f*hover)};
 }
 inline COLORREF buttonInk(const ButtonPalette&p,const ButtonState&s){
     if(!s.enabled)return buttonMix(p.panel,buttonTextInk(p),.38f);
@@ -90,7 +90,16 @@ inline void drawButtonChrome(Gdiplus::Graphics&g,Gdiplus::RectF rect,const Butto
     auto save=g.Save();g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
     Gdiplus::GraphicsPath outer;buttonPath(outer,rect,buttonRadius(rect));
     if(state.selected||state.primary||state.hover>.001f||state.pressed){Gdiplus::SolidBrush fill(buttonColor(face));g.FillPath(&fill,&outer);}
-    if(state.selected&&rect.Height>=23){Gdiplus::SolidBrush indicator(buttonColor(buttonInk(p,state)));float w=rect.Width>=70?14.f:3.f;g.FillRectangle(&indicator,rect.X+(rect.Width-w)/2,rect.GetBottom()-4,w,2.f);}
+    if(rect.Height>=21&&rect.Width>=20&&(state.selected||state.primary||state.hover>.001f)){
+        Gdiplus::GraphicsPath contour;
+        buttonPath(contour,{rect.X+.6f,rect.Y+.6f,rect.Width-1.2f,rect.Height-1.2f},buttonRadius(rect)-.5f);
+        Gdiplus::Pen rim(buttonColor(colours.border),1.f);g.DrawPath(&rim,&contour);
+        if(state.selected&&rect.Height>=23){
+            Gdiplus::SolidBrush indicator(buttonColor(buttonInk(p,state)));
+            float w=std::min(17.f,rect.Width*.38f);
+            g.FillRectangle(&indicator,rect.X+(rect.Width-w)/2,rect.GetBottom()-2.35f,w,1.8f);
+        }
+    }
     if(state.focus){Gdiplus::GraphicsPath focus;buttonPath(focus,{rect.X+2,rect.Y+2,rect.Width-4,rect.Height-4},std::max(0.f,buttonRadius(rect)-1));Gdiplus::Pen ring(buttonColor(buttonInk(p,state),190),1);g.DrawPath(&ring,&focus);}
     g.Restore(save);
 }

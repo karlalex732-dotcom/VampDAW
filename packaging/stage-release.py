@@ -73,6 +73,7 @@ def main():
         licenses['Tabler-MIT.txt']='assets/tabler/LICENSE.txt'
         licenses['Link-GPL.txt']='third_party/link/LICENSE.md'
         licenses['Asio-BSL.txt']='third_party/link/LICENSE_1_0.txt'
+        licenses['Manrope-OFL.txt']='assets/fonts/Manrope-OFL.txt'
         licenses['Inter-OFL.txt']='assets/fonts/Inter-OFL.txt'
     for path in (ROOT/'work/codec-src/ffmpeg-8.1.3').glob('COPYING.*'):licenses['FFmpeg-'+path.name]=path.relative_to(ROOT).as_posix()
     licenses['FFmpeg-LICENSE.md']='work/codec-src/ffmpeg-8.1.3/LICENSE.md'

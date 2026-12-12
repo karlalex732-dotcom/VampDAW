@@ -28,10 +28,27 @@
         p.text(localize?ui::actionCaption(ui::translate(value)):value,r,size,ink,false,align,false);
     }
     void button(Painter&p,const std::wstring&label,Rect r,Action action,bool active=false,int index=0,Color accent=crimson){
-        auto ink=buttonSurface(p,r,active,action==StartExport,accent,buttonActionTone(action,index));auto nativeInk=RGB(ink.GetR(),ink.GetG(),ink.GetB());float offset=buttonState(r).pressed?1.f:0.f;
+        auto state=buttonState(r,active,action==StartExport);
+        float offset=state.pressed?1.f:0.f;
+        if(action==Play||action==Stop||(action==Record&&r.h>=29)){
+            const float cx=r.x+r.w*.5f,cy=r.y+r.h*.5f,rad=std::min(r.w,r.h)*.5f-1;
+            Color tone=action==Record?rgbColor(0xff749c):action==Play?crimson:blend(textColor,muted,.58f);
+            if(action==Play||active||state.hover>.01f||state.pressed){
+                p.circle(cx,cy,rad,alpha(tone,active?240:125));
+                p.circle(cx,cy,rad-1,blend(panel,tone,active?.32f:state.pressed?.27f:.13f+.09f*state.hover));
+            }
+            if(action==Record)p.circle(cx,cy+offset,rad*.44f,tone);
+            else ui::drawPreviewIcon(p.g,{r.x+(action==Play&&!active?1.f:0.f),r.y+offset,r.w,r.h},actionIcon(action,index),RGB(tone.GetR(),tone.GetG(),tone.GetB()),action==Play?21.f:18.f);
+            addHit(action,r,index,0,label);return;
+        }
+        auto ink=buttonSurface(p,r,active,action==StartExport,accent,buttonActionTone(action,index));
+        if(!active&&action!=StartExport&&iconOnly(action,label)){
+            ink=action==Record||action==ArmAudio?rgbColor(0xff89aa):action==OpenDesk?crimson:blend(textColor,muted,.56f*(1-state.hover));
+        }
+        auto nativeInk=RGB(ink.GetR(),ink.GetG(),ink.GetB());
         if(action==PianoTool&&index>=0&&index<=6){ui::drawEditorTool(p.g,{r.x,r.y+offset,r.w,r.h},index,nativeInk);addHit(action,r,index,0,label);return;}
         auto symbol=actionIcon(action,index);
-        if(symbol!=ui::ButtonIcon::None&&iconOnly(action,label)){ui::drawPreviewIcon(p.g,{r.x,r.y+offset,r.w,r.h},symbol,nativeInk,r.h>=29?18:r.h>=24?16:14);addHit(action,r,index,0,label);return;}
+        if(symbol!=ui::ButtonIcon::None&&iconOnly(action,label)){ui::drawPreviewIcon(p.g,{r.x,r.y+offset,r.w,r.h},symbol,nativeInk,r.h>=29?21:r.h>=24?18:15);addHit(action,r,index,0,label);return;}
         if(ui::drawButtonSymbol(p.g,{r.x,r.y+offset,r.w,r.h},label,nativeInk)){addHit(action,r,index,0,label);return;}
         auto text=label;ui::ButtonIcon icon=symbol;bool caret=false;
         if(!text.empty()&&(text.back()==L'▾'||text.back()==L'▼')){caret=true;text.pop_back();while(!text.empty()&&text.back()==L' ')text.pop_back();}

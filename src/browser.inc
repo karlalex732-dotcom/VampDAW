@@ -19,13 +19,14 @@
         else for(auto&entry:catalog){if(!entry.value("ok",false)||entry.value("vamp",false)||entry.value("instrument",false)!=(browserSub==0))continue;std::wstring name=vamp::wide(entry.value("name",""))+(lower(fs::path(vamp::wide(entry.value("path",""))).extension().wstring())==L".dll"?L" [VST2]":L" [VST3]"),vendor=vamp::wide(entry.value("vendor",""));if(!browserSearch.empty()&&lower(name+L" "+vendor).find(lower(browserSearch))==std::wstring::npos)continue;browserEntries.push_back({vamp::wide(entry.value("path","")),name,false,entry.value("instrument",false)});}
         std::stable_sort(browserEntries.begin(),browserEntries.end(),[](auto&a,auto&b){if(a.folder!=b.folder)return a.folder>b.folder;return lower(a.name)<lower(b.name);});InvalidateRect(window,nullptr,FALSE);
     }
-    void browserPanel(Painter&p,float panelWidth){p.fill({12,144,panelWidth-12,height-178},panel,8);const wchar_t*tabs[]={L"User Sounds",L"Vamp Plugins",L"User Plugins",L"Tracks"};int count=4;
+    void browserPanel(Painter&p,float panelWidth){p.fill({12,144,panelWidth-12,height-178},lineColor,10);p.fill({13,145,panelWidth-14,height-180},panel,9);const wchar_t*tabs[]={L"User Sounds",L"Vamp Plugins",L"User Plugins",L"Tracks"};int count=4;
 #ifdef __APPLE__
         count=5;
 #endif
         float step=(panelWidth-31)/count;
         for(int i=0;i<count;i++)button(p,i<4?tabs[i]:L"Audio Units",{23+i*step,175.f,step-4,30},BrowserTab,i==browserTab,i);
         float y=214;if(browserTab==3){projectTree(p,panelWidth,y);return;}if(browserTab==1||browserTab==2||browserTab==4){int sub=browserTab==1?vampBrowserSub:browserSub;float first=(panelWidth-39)*.5f;button(p,L"Instruments",{23,y,first,27},BrowserSub,sub==0,0);button(p,L"FX",{27+first,y,panelWidth-39-first,27},BrowserSub,sub==1,1);y+=37;}
+        p.fill({23,y,panelWidth-70,27},lineColor,8);p.fill({24,y+1,panelWidth-72,25},bg,7);
         button(p,browserSearch.empty()?L"⌕ Search":L"⌕ "+browserSearch,{23,y,panelWidth-70,27},BrowserSearch);button(p,L"×",{panelWidth-39,y,27,27},BrowserClear);y+=35;
         if(browserTab==0){button(p,L"↑",{23,y,28,25},BrowserParent);button(p,browserPath.filename().empty()?L"User Sounds":browserPath.filename().wstring(),{57,y,panelWidth-106,25},BrowserRoots);button(p,L"+",{panelWidth-40,y,28,25},AddSoundFolder);y+=34;}
         else{p.text(catalogDone?ui::pluginCount((int)browserEntries.size()):d(L"Scanning ",L"Поиск ")+number(catalogScanned)+L" / "+number(catalogTotal),{25,y,panelWidth-80,24},11,muted,false,0,false);button(p,L"↻",{panelWidth-42,y,30,25},RescanCatalog);y+=33;}
@@ -36,6 +37,21 @@
                 catalogDone?d(L"Scan for plug-ins\nor add a folder\nin Settings.",L"Обнови список или\nдобавь папку\nв настройках."):d(L"Scanning plug-ins",L"Поиск плагинов");
             std::wistringstream lines(empty);
             std::wstring line;
+            if(uiTheme==3&&auroraLimb&&bottom-y>215&&panelWidth<=340){
+                float w=panelWidth-16,h=w*.315f;
+                ImageAttributes opacity;ColorMatrix m{};for(int i=0;i<5;i++)m.m[i][i]=1;
+                m.m[3][3]=.21f;opacity.SetColorMatrix(&m);
+                float y0=y+(bottom-y)*.57f;
+                auto state=p.g.Save();p.g.SetClip(RectF(14,y0,w,h),CombineModeIntersect);
+                p.g.TranslateTransform(14.f,y0+h);p.g.RotateTransform(-90.f);
+                p.g.DrawImage(auroraLimb.get(),RectF(0,0,h,w),500,20,196,130,UnitPixel,&opacity);
+                p.g.Restore(state);
+                for(bool last:{false,true}){
+                    float y1=y0+(last?h*.43f:0.f),y2=y1+h*.57f;
+                    LinearGradientBrush fade(PointF(0,y1),PointF(0,y2),alpha(panel,last?0:255),alpha(panel,last?255:0));
+                    p.g.FillRectangle(&fade,14.f,y1,w,y2-y1);
+                }
+            }
             float top=y+16;
             while(std::getline(lines,line)&&top+16<=bottom){
                 p.text(line,{25,top,panelWidth-49,16},12,muted,false,0,false);

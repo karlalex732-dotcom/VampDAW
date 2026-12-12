@@ -109,7 +109,7 @@
                 {x,y+412,w,24},12,muted,false,0,false);
         }
     }
-    std::unique_ptr<Bitmap>draculaPortrait,spaceBackdrop,customBackdrop;
+    std::unique_ptr<Bitmap>draculaPortrait,spaceBackdrop,customBackdrop,auroraLimb;
     std::string loadedBackdrop;
     bool draculaLoaded=false,startupLoading=false;
     std::unique_ptr<Bitmap> loadUiBitmap(int id,const wchar_t* name){
@@ -147,6 +147,13 @@
             draculaLoaded=true;
             draculaPortrait=loadUiBitmap(220,L"pluto-realistic.png");
             spaceBackdrop=loadUiBitmap(223,L"pluto-milky-way.png");
+            // Downsample the limb once. The transport never resizes the full photograph.
+            if(auto photo=loadUiBitmap(224,L"pluto-horizon.jpg")){
+                auroraLimb=std::make_unique<Bitmap>(740,170,PixelFormat32bppARGB);
+                Graphics target(auroraLimb.get());
+                const float w=photo->GetWidth(),h=photo->GetHeight(),slice=w*85/370;
+                target.DrawImage(photo.get(),RectF(0,0,740,170),0,(h-slice)/2,w,slice,UnitPixel);
+            }
         }
         ui::brandArtwork=draculaPortrait.get();
     }
@@ -156,12 +163,12 @@
         Gdiplus::ImageAttributes blend;
         ColorMatrix matrix{};
         for(int i=0;i<5;i++)matrix.m[i][i]=1;
-        matrix.m[3][3]=.19f;
+        matrix.m[3][3]=uiTheme==3?.22f:.19f;
         blend.SetColorMatrix(&matrix);
         float imageWidth=image->GetWidth(),imageHeight=image->GetHeight();
         bool preset=image==spaceBackdrop.get();
         if(preset)imageHeight/=7;
-        int tint=uiTheme==7?0:std::clamp(uiTheme,0,6);
+        int tint=uiTheme==7||uiTheme==3?0:std::clamp(uiTheme,0,6);
         float cover=std::max(area.w/imageWidth,area.h/imageHeight);
         float cropW=area.w/cover,cropH=area.h/cover;
         p.g.DrawImage(image,area.f(),(imageWidth-cropW)*.5f,(preset?tint*imageHeight:0)+(imageHeight-cropH)*.5f,

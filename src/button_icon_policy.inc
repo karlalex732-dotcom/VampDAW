@@ -20,7 +20,7 @@
         case PianoScale:return I::Music2;case PianoGhost:return I::Ghost;case PianoStamp:return I::Stamp;case PianoTools:return I::Settings2;
         case PianoExpressionToggle:return I::SlidersHorizontal;case PianoZoomOut:case ZoomOut:return I::Minus;case PianoZoomIn:case ZoomIn:return I::ZoomIn;
         case OpenGenerator:return I::Sparkles;
-        case Tab:{switch(index){case 0:return I::ListMusic;case 1:return I::Piano;case 2:return I::Grid3x3;case 3:return I::SlidersHorizontal;case 4:return I::AudioLines;default:return I::Spline;}}
+        case Tab:{switch(index){case 0:return I::ListMusic;case 1:return I::Piano;case 2:return I::Grid3x3;case 3:return I::SlidersHorizontal;case 4:return I::AudioLines;default:return I::Waypoints;}}
         case BrowserTab:{const I items[]={I::AudioLines,I::Sparkles,I::Plug,I::ListMusic,I::WaveSaw};return items[std::clamp(index,0,4)];}
         case BrowserSub:return index?I::Equalizer:I::Piano;
         case BrowserLoad:return I::PlusCircle;case BrowserParent:return I::ArrowUpToLine;
