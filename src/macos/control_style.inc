@@ -73,18 +73,21 @@ void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
             }
             textBounds.X=24;
             textBounds.Width=std::max(0.f,width-29);
-        } else if (!iconOnly) {
-            auto icon = nativeActionIcon(caption);
-            if (icon != ButtonIcon::None && width >= 70) {
-                drawPreviewIcon(graphics,{8,0,17,height},icon,ink);
-                textBounds.X+=21;
-                textBounds.Width=std::max(0.f,textBounds.Width-21);
-            }
         }
         if (!iconOnly && textBounds.Width>0) {
             auto font=makeInterfaceFont(12);
             Gdiplus::RectF measured{};
             graphics.MeasureString(caption.c_str(),-1,font.get(),{0,0},&measured);
+            if(!check&&!popup){
+                auto icon=nativeActionIcon(caption);
+                constexpr float iconSize=15,gap=5;
+                const float labelWidth=measured.Width+2;
+                if(icon!=ButtonIcon::None&&labelWidth+iconSize+gap<=textBounds.Width){
+                    const float x=(width-labelWidth-iconSize-gap)*.5f;
+                    drawPreviewIcon(graphics,{x,0,iconSize,height},icon,ink);
+                    textBounds={x+iconSize+gap,0,labelWidth,height};
+                }
+            }
             if(measured.Width>textBounds.Width)font=makeInterfaceFont(std::max(9.f,12*textBounds.Width/measured.Width));
             Gdiplus::SolidBrush pen(buttonColor(ink));
             Gdiplus::StringFormat format;

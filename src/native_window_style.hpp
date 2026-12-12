@@ -63,9 +63,34 @@ inline void drawNativeWidget(HWND h,HDC dc,float glow=0){
         text.left+=25;
     }else {if(combo)rounded(0,0,(float)r.right,(float)r.bottom,c.field);drawButtonChrome(g,{0,0,(float)r.right,(float)r.bottom},c,state);text.left+=8;text.right-=combo?28:8;}
     auto font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);auto old=SelectObject(dc,font?font:nativeFont());SetBkMode(dc,TRANSPARENT);SetTextColor(dc,ink);auto value=actionCaption(nativeText(h));
-    bool drawn=false;if(button&&!check){drawn=drawButtonSymbol(g,{0,state.pressed?1.f:0.f,(float)r.right,(float)r.bottom},value,ink);if(!drawn){auto icon=nativeActionIcon(value);if(icon!=ButtonIcon::None){if(r.right<=48){drawPreviewIcon(g,{0,0,(float)r.right,(float)r.bottom},icon,ink);drawn=true;}else{drawPreviewIcon(g,{8,0,17,(float)r.bottom},icon,ink);text.left+=21;}}}}
-    if(!drawn)DrawTextW(dc,value.c_str(),(int)value.size(),&text,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|(!combo&&!check?DT_CENTER:DT_LEFT));SelectObject(dc,old);
-    if(combo){float x=r.right-13.f,y=r.bottom/2.f;Gdiplus::Pen pen(nativeColor(ink),1.4f);g.DrawLine(&pen,x-3,y-2,x,y+1);g.DrawLine(&pen,x,y+1,x+3,y-2);}
+    bool drawn=false;
+    if(button&&!check){
+        float press=state.pressed?1.f:0.f;
+        drawn=drawButtonSymbol(g,{0,press,(float)r.right,(float)r.bottom},value,ink);
+        if(!drawn){
+            auto icon=nativeActionIcon(value);
+            if(icon!=ButtonIcon::None){
+                if(r.right<=48){
+                    drawPreviewIcon(g,{0,press,(float)r.right,(float)r.bottom},icon,ink);
+                    drawn=true;
+                }else{
+                    SIZE label{};
+                    GetTextExtentPoint32W(dc,value.c_str(),int(value.size()),&label);
+                    constexpr int iconSize=15,gap=5;
+                    if(label.cx+iconSize+gap<=text.right-text.left){
+                        const int x=(r.right-label.cx-iconSize-gap)/2;
+                        drawPreviewIcon(g,{float(x),press,iconSize,float(r.bottom)},icon,ink);
+                        text.left=x+iconSize+gap;
+                        text.right=text.left+label.cx+2;
+                    }
+                }
+            }
+        }
+        if(state.pressed)OffsetRect(&text,0,1);
+    }
+    if(!drawn)DrawTextW(dc,value.c_str(),(int)value.size(),&text,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|(!combo&&!check?DT_CENTER:DT_LEFT));
+    SelectObject(dc,old);
+    if(combo)drawPreviewIcon(g,{float(r.right)-26,0,23,float(r.bottom)},ButtonIcon::ChevronDown,ink,12);
     if(hoverMotionEnabled&&hoverMotionLevel==3&&glow>0&&!check)drawButtonHover(g,{0,0,(float)r.right,(float)r.bottom},glow,3,buttonStateAccent(c,state));
     if(focus&&check){Gdiplus::Pen pen(nativeColor(c.accent));g.DrawLine(&pen,25.f,(float)r.bottom-1,(float)r.right,(float)r.bottom-1);}
 }
