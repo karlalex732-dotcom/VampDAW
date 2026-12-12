@@ -27,6 +27,9 @@ int main(int argc,char**argv){@autoreleasepool{
 
         view->openControllers();
         view->openPluginPicker();
+        NSTableView* plugins=(NSTableView*)GetDlgItem(view->pluginPickerWindow,205);
+        if(![plugins isKindOfClass:[NSTableView class]] || plugins.rowHeight<42)
+            throw std::runtime_error("Plugin browser rows clip the text and icons");
         view->openProjectPool();
         view->openThemeEditor();
 

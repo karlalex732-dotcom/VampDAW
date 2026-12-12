@@ -76,7 +76,16 @@ HWND CreateWindowExW(DWORD ex,LPCWSTR cls,LPCWSTR title,DWORD style,int x,int y,
             h=SWELL_MakeCombo(controlId,x,y,width,height,style);
             if(h && [(id)h isKindOfClass:[NSPopUpButton class]]) applyPopupFace((NSPopUpButton*)h);
         }
-        else if(name==L"LISTBOX"||name==L"ListBox")h=SWELL_MakeListBox(controlId,x,y,width,height,style);
+        else if(name==L"LISTBOX"||name==L"ListBox"){
+            h=SWELL_MakeListBox(controlId,x,y,width,height,style);
+            if(h && (style & LBS_OWNERDRAWFIXED) && [(id)h isKindOfClass:[NSTableView class]]){
+                MEASUREITEMSTRUCT item{};
+                item.CtlType=ODT_LISTBOX;
+                item.CtlID=controlId;
+                if(SendMessage(parent,WM_MEASUREITEM,controlId,reinterpret_cast<LPARAM>(&item))&&item.itemHeight)
+                    [(NSTableView*)h setRowHeight:item.itemHeight];
+            }
+        }
         else if(name==TOOLTIPS_CLASSW)h=SWELL_MakeLabel(-1,"",controlId,0,0,0,0,0);
         else if(name==PROGRESS_CLASSW)h=SWELL_MakeLabel(-1,"",controlId,x,y,width,height,style);
         else h=SWELL_MakeControl(label.c_str(),controlId,c.c_str(),style,x,y,width,height,ex);if(h&&title)SetWindowTextW(h,title);return h;
@@ -89,7 +98,12 @@ BOOL SetWindowTextW(HWND h,LPCWSTR s){auto text=vampUtf8(s?s:L"");SetWindowText(
 int GetWindowTextLengthW(HWND h){std::vector<char>text(std::max(16,GetWindowTextLength(h)+1));GetWindowText(h,text.data(),text.size());return int(vampWide(text.data()).size());}
 int GetWindowTextW(HWND h,LPWSTR out,int size){if(!out||size<=0)return 0;std::vector<char>text(std::max(16,GetWindowTextLength(h)*4+4));GetWindowText(h,text.data(),text.size());auto value=vampWide(text.data());int n=std::min(size-1,int(value.size()));std::copy_n(value.data(),n,out);out[n]=0;return n;}
 int GetClassNameW(HWND h,LPWSTR out,int size){auto found=records.find(h);std::wstring value;if(found!=records.end())value=found->second.cls;else{char text[256]{};GetClassName(h,text,256);value=vampWide(text);}int n=std::max(0,std::min(size-1,int(value.size())));if(size>0){std::copy_n(value.data(),n,out);out[n]=0;}return n;}
-LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case TTM_ADDTOOLW:{auto*tool=reinterpret_cast<TOOLINFOW*>(l);if(!tool)return FALSE;std::wstring value;if(tool->lpszText==LPSTR_TEXTCALLBACKW){NMTTDISPINFOW tip{};tip.hdr.hwndFrom=h;tip.hdr.idFrom=tool->uId;tip.hdr.code=TTN_GETDISPINFOW;SendMessage(tool->hwnd,WM_NOTIFY,0,reinterpret_cast<LPARAM>(&tip));if(tip.lpszText)value=tip.lpszText;}else if(tool->lpszText)value=tool->lpszText;HWND target=(HWND)tool->uId;nativeTips[h].push_back({target,value});vamp::mac::setControlTooltip(target,value,true);return TRUE;}case TTM_ACTIVATE:for(auto&tip:nativeTips[h])vamp::mac::setControlTooltip(tip.target,tip.text,w!=0);return TRUE;case CB_ADDSTRING:case CB_INSERTSTRING:case CB_FINDSTRING:case CB_FINDSTRINGEXACT:case LB_ADDSTRING:case LB_INSERTSTRING:{auto s=vampUtf8(l?reinterpret_cast<LPCWSTR>(l):L"");return SendMessage(h,m,w,reinterpret_cast<LPARAM>(s.c_str()));}case WM_SETTEXT:return SetWindowTextW(h,reinterpret_cast<LPCWSTR>(l));case WM_GETTEXT:return GetWindowTextW(h,reinterpret_cast<LPWSTR>(l),w);default:{auto result=SendMessage(h,m,w,l);if(m==CB_SETCURSEL||m==CB_RESETCONTENT)invalidatePopupFace(h);return result;}}}
+LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case TTM_ADDTOOLW:{auto*tool=reinterpret_cast<TOOLINFOW*>(l);if(!tool)return FALSE;std::wstring value;if(tool->lpszText==LPSTR_TEXTCALLBACKW){NMTTDISPINFOW tip{};tip.hdr.hwndFrom=h;tip.hdr.idFrom=tool->uId;tip.hdr.code=TTN_GETDISPINFOW;SendMessage(tool->hwnd,WM_NOTIFY,0,reinterpret_cast<LPARAM>(&tip));if(tip.lpszText)value=tip.lpszText;}else if(tool->lpszText)value=tool->lpszText;HWND target=(HWND)tool->uId;nativeTips[h].push_back({target,value});vamp::mac::setControlTooltip(target,value,true);return TRUE;}case TTM_ACTIVATE:for(auto&tip:nativeTips[h])vamp::mac::setControlTooltip(tip.target,tip.text,w!=0);return TRUE;case CB_ADDSTRING:case CB_INSERTSTRING:case CB_FINDSTRING:case CB_FINDSTRINGEXACT:case LB_ADDSTRING:case LB_INSERTSTRING:{auto s=vampUtf8(l?reinterpret_cast<LPCWSTR>(l):L"");return SendMessage(h,m,w,reinterpret_cast<LPARAM>(s.c_str()));}case EM_SETCUEBANNER:{
+        id control=(id)h;
+        if(![control isKindOfClass:[NSTextField class]])return FALSE;
+        [(NSTextField*)control setPlaceholderString:ns(reinterpret_cast<LPCWSTR>(l))];
+        return TRUE;
+    }case WM_SETTEXT:return SetWindowTextW(h,reinterpret_cast<LPCWSTR>(l));case WM_GETTEXT:return GetWindowTextW(h,reinterpret_cast<LPWSTR>(l),w);default:{auto result=SendMessage(h,m,w,l);if(m==CB_SETCURSEL||m==CB_RESETCONTENT)invalidatePopupFace(h);return result;}}}
 BOOL PostMessageW(HWND h,UINT m,WPARAM w,LPARAM l){return PostMessage(h,m,w,l);}
 BOOL AppendMenuW(HMENU h,UINT flags,UINT_PTR id,LPCWSTR text){auto value=vampUtf8(text?text:L"");InsertMenu(h,-1,flags|MF_BYPOSITION,id,value.c_str());return TRUE;}
 int MessageBoxW(HWND h,LPCWSTR text,LPCWSTR title,UINT flags){auto t=vampUtf8(text?text:L""),n=vampUtf8(title?title:L"");return MessageBox(h,t.c_str(),n.c_str(),flags);}
