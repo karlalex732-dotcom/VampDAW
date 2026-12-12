@@ -31,12 +31,12 @@ inline std::wstring plutoDisplayText(std::wstring text){
     replaceBrandText(text,L"VampDAW",L"Pluto");replaceBrandText(text,L"VAMPDAW",L"PLUTO");
     replaceBrandText(text,L"VAMP PLUGINS",L"PLUTO PLUGINS");replaceBrandText(text,L"BLOOD STEMS",L"NOVA STEMS");replaceBrandText(text,L"ORACLE ASSIST",L"QUASAR ASSIST");
     replaceBrandText(text,L"Vamp Plugins",L"Pluto Plugins");replaceBrandText(text,L"Vamp плагин",L"Pluto плагин");
-    replaceBrandText(text,L"Vamp",L"Pluto");replaceBrandText(text,L"THE NIGHT IS YOURS",L"MAKE SPACE FOR YOUR SOUND");
+    replaceBrandText(text,L"Vamp",L"Pluto");
     replaceBrandText(text,L"THE CRYPT",L"EXPLORER");replaceBrandText(text,L"СКЛЕП",L"БИБЛИОТЕКА");
     replaceBrandText(text,L"Replay Dracula intro",L"Replay Pluto intro");replaceBrandText(text,L"Показать появление Дракулы",L"Показать появление Плутона");
-    replaceBrandText(text,L"ЭТА НОЧЬ ТВОЯ",L"ВСЕЛЕННАЯ ТВОЕГО ЗВУКА");replaceBrandText(text,L"ДОБРО ПОЖАЛОВАТЬ В НОЧЬ",L"ДОБРО ПОЖАЛОВАТЬ В PLUTO");replaceBrandText(text,L"Night Desk",L"Mission Control");
+    replaceBrandText(text,L"Night Desk",L"Mission Control");
     replaceBrandText(text,L"Blood Stems",L"Nova Stems");replaceBrandText(text,L"Blood Beat",L"Orbit Beat");
-    replaceBrandText(text,L"Палитры ночи",L"Космические палитры");replaceBrandText(text,L"Welcome to the night",L"Welcome to Pluto");
+    replaceBrandText(text,L"Палитры ночи",L"Космические палитры");
     for(auto&item:plutoEffectNames()){std::string a=item.first,b=item.second;replaceBrandText(text,std::wstring(a.begin(),a.end()),std::wstring(b.begin(),b.end()));}
 #ifdef __APPLE__
     replaceBrandText(text,L"WASAPI audio input / microphone, interface, USB Audio",L"Separate input: use an Aggregate Device in Audio MIDI Setup");replaceBrandText(text,L"Аудиовход WASAPI  /  микрофон, интерфейс, USB Audio",L"Отдельный вход: Aggregate Device в Audio MIDI Setup");

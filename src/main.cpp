@@ -128,7 +128,7 @@ struct App{
     std::vector<Hit>hits;std::map<int,std::unique_ptr<Font>>fonts;Rect work,arrangement,autoLane,piano,velocity;float trackHeight=38,pianoRow=18;
     double visibleBars=8,viewStart=0;Hit drag{};int dragIndex=-1;double dragStartBeat=0,oldBeat=0;float dragStartX=0,dragStartY=0,oldValue=0;Rect selectionBox{};std::set<int>selectionBase;int oldPitch=60;bool editGesture=false,resizeNote=false;
     std::set<int>noteSelection;std::vector<Note>noteClipboard;std::vector<std::pair<int,Note>>gestureNotes;std::vector<Clip>clipClipboard;std::optional<Pattern>clipPatternClipboard;std::shared_ptr<Sample>clipSampleClipboard;double editCursorBeat=0,seekPreview=-1;
-    std::wstring status=L"Welcome to Pluto. Space — play.";ULONGLONG statusTime=0,lastAutosave=0;
+    std::wstring status=L"Space: Play / Pause";ULONGLONG statusTime=0,lastAutosave=0;
     std::wstring desiredInput,desiredOutput,desiredAudio,desiredCapture,desiredInputId,desiredOutputId;bool reconnect=true,audioRecording=false;HMIDIIN midiIn=nullptr;HMIDIOUT midiOut=nullptr;
     int audioRecordTrack=-1;double audioRecordBeat=0;fs::path audioRecordPath;
     std::array<int,7>asioRates{0,44100,48000,88200,96000,176400,192000};std::array<int,8>asioBuffers{0,64,128,256,512,1024,2048,4096};
@@ -201,7 +201,7 @@ struct App{
         }syncStemPanel();BitBlt(dc,0,0,client.right,client.bottom,buffer,0,0,SRCCOPY);phase(6);
     }
     void header(Painter&p){const float lift=headerLift(),barHeight=81-lift,y=transportCompact?5.f:13.f,h=transportCompact?29.f:36.f;headerHitOffset=lift;p.fill({0,0,width,barHeight},panel);p.line(0,barHeight,width,barHeight,lineColor);
-        p.bat(36,transportCompact?16.f:28.f,.55f,crimson);p.text(L"PLUTO",{59,transportCompact?2.f:10.f,132,30},19,textColor,true);if(!transportCompact)p.text(L"MAKE SPACE / 0.6.0",{60,40,142,16},8,muted);
+        p.bat(36,transportCompact?16.f:28.f,.55f,crimson);p.text(L"PLUTO",{59,transportCompact?2.f:10.f,132,30},19,textColor,true);if(!transportCompact)p.text(L"0.6.0",{60,40,142,16},8,muted);
         const float tx=218;button(p,engine.playing?L"Ⅱ":L"▶",{tx,y,37,h},Play,engine.playing);button(p,L"■",{tx+42,y,35,h},Stop);button(p,L"●",{tx+82,y,35,h},Record,recording);
         float lcdX=tx+133,lcdW=320;p.fill({lcdX,y-3,lcdW,h+12},raised,6);auto clock=displayClock();auto pos=clock.musical(engine.beat);std::array<std::wstring,3>digits={number(pos.bar),number(pos.beat),number(pos.tick/10)};for(int i=0;i<3;i++)if(digits[i].size()<(i?2:4))digits[i].insert(0,(i?2:4)-digits[i].size(),L'0');const float offsets[]={9,76,116},cells[]={58,30,30};const wchar_t*labels[]={L"BAR",L"BEAT",L"TICK"};float labelY=transportCompact?y+24:y+31;for(int i=0;i<3;i++){p.mono(digits[i],{lcdX+offsets[i],y-2,cells[i],27},20);p.text(labels[i],{lcdX+offsets[i],labelY,cells[i],10},7,muted,false,1);}p.mono(L":",{lcdX+65,y-2,10,27},18,muted);p.mono(L":",{lcdX+105,y-2,10,27},18,muted);
         p.line(lcdX+162,y+3,lcdX+162,y+h+4,lineColor);double bpm=engine.playing?clock.bpmAt(engine.beat):project.bpm;tempoRect={lcdX+171,y-3,83,h+12};p.mono(number(bpm,std::abs(bpm-std::round(bpm))>.0001?2:0),{lcdX+171,y-2,83,27},20);p.text(L"BPM",{lcdX+171,labelY,83,10},7,muted,false,1);addHit(TempoDisplay,tempoRect);tempoRect.y+=lift;auto meter=clock.meterAt(engine.beat);p.mono(number(meter.numerator)+L"/"+number(meter.denominator),{lcdX+264,y-2,48,27},16);p.text(L"METER",{lcdX+264,labelY,48,10},7,muted,false,1);addHit(TimeSignature,{lcdX+260,y-3,58,h+12},0,0,L"Time signature");
