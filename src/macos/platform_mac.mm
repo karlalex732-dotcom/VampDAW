@@ -1,6 +1,7 @@
 #include "compat/windows.h"
 #include "compat/commctrl.h"
 #include "platform_mac.hpp"
+#include "native_style_mac.hpp"
 #include <Cocoa/Cocoa.h>
 #include <AVFoundation/AVFoundation.h>
 #include <mach-o/dyld.h>
@@ -13,6 +14,7 @@
 #include <thread>
 #include <set>
 #include "swell/swell-dlggen.h"
+#include "control_style.inc"
 
 namespace {
 NSString*ns(const wchar_t*t){auto s=vampUtf8(t?t:L"");return[NSString stringWithUTF8String:s.c_str()];}
@@ -40,8 +42,16 @@ SWELL_POSTMESSAGE_DELEGATE_IMPL
 namespace vamp::mac {
 void initializeApplication(){[NSApplication sharedApplication];[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];static PlutoApplicationDelegate*delegate=[[PlutoApplicationDelegate alloc]init];[NSApp setDelegate:delegate];SWELL_POSTMESSAGE_INIT;[NSApp finishLaunching];[NSApp activateIgnoringOtherApps:YES];}
 fs::path chooseFolder(HWND){auto panel=[NSOpenPanel openPanel];panel.canChooseFiles=NO;panel.canChooseDirectories=YES;panel.allowsMultipleSelection=NO;panel.title=@"Pluto Library Folder";if([panel runModal]!=NSModalResponseOK)return{};return fs::u8path(panel.URL.fileSystemRepresentation);}
-void setNativeAppearance(HWND h,COLORREF panel,COLORREF text,COLORREF accent){id object=(id)h;NSView*view=[object isKindOfClass:[NSWindow class]]?[(NSWindow*)object contentView]:[object isKindOfClass:[NSView class]]?object:nil;if(!view)return;view.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];NSWindow*window=view.window;if(window){window.backgroundColor=[NSColor colorWithRed:GetRValue(panel)/255. green:GetGValue(panel)/255. blue:GetBValue(panel)/255. alpha:1];window.titlebarAppearsTransparent=YES;}if([view isKindOfClass:[NSControl class]]){NSControl*control=(NSControl*)view;control.font=[NSFont systemFontOfSize:12 weight:NSFontWeightMedium];}for(NSView*child in view.subviews)setNativeAppearance((HWND)child,panel,text,accent);}
+void setNativeAppearance(HWND h,COLORREF panel,COLORREF text,COLORREF accent){id object=(id)h;NSView*view=[object isKindOfClass:[NSWindow class]]?[(NSWindow*)object contentView]:[object isKindOfClass:[NSView class]]?object:nil;if(!view)return;view.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];NSWindow*window=view.window;if(window){window.backgroundColor=[NSColor colorWithRed:GetRValue(panel)/255. green:GetGValue(panel)/255. blue:GetBValue(panel)/255. alpha:1];window.titlebarAppearsTransparent=YES;}if([view isKindOfClass:[NSControl class]]){NSControl*control=(NSControl*)view;control.font=[NSFont systemFontOfSize:12 weight:NSFontWeightMedium];if([control isKindOfClass:[NSTextField class]]){NSTextField* field=(NSTextField*)control;field.textColor=themeColor(text);if(field.drawsBackground)field.backgroundColor=themeColor(vamp::ui::nativePalette.field);}if([control isKindOfClass:[NSButton class]]&&![control isKindOfClass:[NSPopUpButton class]]&&[[control cell]isKindOfClass:[PlutoButtonCell class]]){auto caption=vampWide([(NSButton*)control title].UTF8String ?: "");control.toolTip=vamp::ui::nativeTipsEnabled?ns(vamp::ui::nativeButtonHelp(caption,vamp::ui::nativeTipsRussian).c_str()):nil;}}view.needsDisplay=YES;for(NSView*child in view.subviews)setNativeAppearance((HWND)child,panel,text,accent);}
 void setControlTooltip(HWND h,const std::wstring&t,bool enabled){id object=(id)h;if([object isKindOfClass:[NSView class]])[(NSView*)object setToolTip:enabled?ns(t.c_str()):nil];}
+}
+
+BOOL PlutoSetWindowPos(HWND h, HWND after, int x, int y, int width, int height, UINT flags) {
+    if (!h) return FALSE;
+    // Win32 combo heights include the expanded list. AppKit sizes its menu separately.
+    if ([(id)h isKindOfClass:[NSPopUpButton class]] && height > 64) height = 28;
+    (SetWindowPos)(h, after, x, y, width, height, flags);
+    return TRUE;
 }
 
 ATOM RegisterClassW(const WNDCLASSW*c){if(!c||!c->lpszClassName||!c->lpfnWndProc)return 0;classes[c->lpszClassName]=c->lpfnWndProc;return 1;}
@@ -49,10 +59,19 @@ ATOM RegisterClassExW(const WNDCLASSEXW*c){WNDCLASSW w{};w.lpfnWndProc=c->lpfnWn
 HWND CreateWindowExW(DWORD ex,LPCWSTR cls,LPCWSTR title,DWORD style,int x,int y,int width,int height,HWND parent,HMENU menu,HINSTANCE instance,LPVOID data){
     std::wstring name=cls?cls:L"STATIC";auto found=classes.find(name);if(found==classes.end()){
         int id=int(reinterpret_cast<intptr_t>(menu));SWELL_MakeSetCurParms(1,1,0,0,parent,false,false);auto c=vampUtf8(name),label=vampUtf8(title?title:L"");HWND h=nullptr;
-        if(name==L"BUTTON"||name==L"Button")h=SWELL_MakeButton(0,label.c_str(),id,x,y,width,height,style);
+        if(name==L"BUTTON"||name==L"Button"){
+            if (!(style & 0x0f) && !(style & (BS_PUSHBUTTON|BS_DEFPUSHBUTTON))) style |= BS_PUSHBUTTON;
+            DWORD nativeStyle = style;
+            if (nativeStyle & BS_DEFPUSHBUTTON) nativeStyle = (nativeStyle & ~BS_DEFPUSHBUTTON) | BS_PUSHBUTTON;
+            h=SWELL_MakeControl(label.c_str(),id,"Button",nativeStyle,x,y,width,height,ex);
+            if(h) applyButtonFace((NSButton*)h,style);
+        }
         else if(name==L"EDIT"||name==L"Edit")h=SWELL_MakeEditField(id,x,y,width,height,style);
         else if(name==L"STATIC"||name==L"Static")h=SWELL_MakeLabel(-1,label.c_str(),id,x,y,width,height,style);
-        else if(name==L"COMBOBOX"||name==L"ComboBox")h=SWELL_MakeCombo(id,x,y,width,height,style);
+        else if(name==L"COMBOBOX"||name==L"ComboBox"){
+            h=SWELL_MakeCombo(id,x,y,width,height,style);
+            if(h && [(id)h isKindOfClass:[NSPopUpButton class]]) applyPopupFace((NSPopUpButton*)h);
+        }
         else if(name==L"LISTBOX"||name==L"ListBox")h=SWELL_MakeListBox(id,x,y,width,height,style);
         else if(name==TOOLTIPS_CLASSW)h=SWELL_MakeLabel(-1,"",id,0,0,0,0,0);
         else if(name==PROGRESS_CLASSW)h=SWELL_MakeLabel(-1,"",id,x,y,width,height,style);
@@ -62,11 +81,11 @@ HWND CreateWindowExW(DWORD ex,LPCWSTR cls,LPCWSTR title,DWORD style,int x,int y,
     auto label=vampUtf8(title?title:L"");SWELL_DialogResourceIndex resource{"pluto.runtime",label.c_str(),2|4|8|16|32,[](HWND,int){},std::max(100,width),std::max(80,height),nullptr};
     if(style&WS_CHILD)resource.windowTypeFlags|=1;auto h=SWELL_CreateDialog(&resource,resource.resid,parent,windowBridge,reinterpret_cast<LPARAM>(&spec));if(h){SetWindowTextW(h,title);if(x>=0&&y>=0)SetWindowPos(h,nullptr,x,y,width,height,SWP_NOZORDER);if(!mainWindow&&!parent)mainWindow=h;}return h;
 }
-BOOL SetWindowTextW(HWND h,LPCWSTR s){auto text=vampUtf8(s?s:L"");SetWindowText(h,text.c_str());return TRUE;}
+BOOL SetWindowTextW(HWND h,LPCWSTR s){auto text=vampUtf8(s?s:L"");SetWindowText(h,text.c_str());invalidatePopupFace(h);return TRUE;}
 int GetWindowTextLengthW(HWND h){std::vector<char>text(std::max(16,GetWindowTextLength(h)+1));GetWindowText(h,text.data(),text.size());return int(vampWide(text.data()).size());}
 int GetWindowTextW(HWND h,LPWSTR out,int size){if(!out||size<=0)return 0;std::vector<char>text(std::max(16,GetWindowTextLength(h)*4+4));GetWindowText(h,text.data(),text.size());auto value=vampWide(text.data());int n=std::min(size-1,int(value.size()));std::copy_n(value.data(),n,out);out[n]=0;return n;}
 int GetClassNameW(HWND h,LPWSTR out,int size){auto found=records.find(h);std::wstring value;if(found!=records.end())value=found->second.cls;else{char text[256]{};GetClassName(h,text,256);value=vampWide(text);}int n=std::max(0,std::min(size-1,int(value.size())));if(size>0){std::copy_n(value.data(),n,out);out[n]=0;}return n;}
-LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case TTM_ADDTOOLW:{auto*tool=reinterpret_cast<TOOLINFOW*>(l);if(!tool)return FALSE;std::wstring value;if(tool->lpszText==LPSTR_TEXTCALLBACKW){NMTTDISPINFOW tip{};tip.hdr.hwndFrom=h;tip.hdr.idFrom=tool->uId;tip.hdr.code=TTN_GETDISPINFOW;SendMessage(tool->hwnd,WM_NOTIFY,0,reinterpret_cast<LPARAM>(&tip));if(tip.lpszText)value=tip.lpszText;}else if(tool->lpszText)value=tool->lpszText;HWND target=(HWND)tool->uId;nativeTips[h].push_back({target,value});vamp::mac::setControlTooltip(target,value,true);return TRUE;}case TTM_ACTIVATE:for(auto&tip:nativeTips[h])vamp::mac::setControlTooltip(tip.target,tip.text,w!=0);return TRUE;case CB_ADDSTRING:case CB_INSERTSTRING:case CB_FINDSTRING:case CB_FINDSTRINGEXACT:case LB_ADDSTRING:case LB_INSERTSTRING:{auto s=vampUtf8(l?reinterpret_cast<LPCWSTR>(l):L"");return SendMessage(h,m,w,reinterpret_cast<LPARAM>(s.c_str()));}case WM_SETTEXT:return SetWindowTextW(h,reinterpret_cast<LPCWSTR>(l));case WM_GETTEXT:return GetWindowTextW(h,reinterpret_cast<LPWSTR>(l),w);default:return SendMessage(h,m,w,l);}}
+LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case TTM_ADDTOOLW:{auto*tool=reinterpret_cast<TOOLINFOW*>(l);if(!tool)return FALSE;std::wstring value;if(tool->lpszText==LPSTR_TEXTCALLBACKW){NMTTDISPINFOW tip{};tip.hdr.hwndFrom=h;tip.hdr.idFrom=tool->uId;tip.hdr.code=TTN_GETDISPINFOW;SendMessage(tool->hwnd,WM_NOTIFY,0,reinterpret_cast<LPARAM>(&tip));if(tip.lpszText)value=tip.lpszText;}else if(tool->lpszText)value=tool->lpszText;HWND target=(HWND)tool->uId;nativeTips[h].push_back({target,value});vamp::mac::setControlTooltip(target,value,true);return TRUE;}case TTM_ACTIVATE:for(auto&tip:nativeTips[h])vamp::mac::setControlTooltip(tip.target,tip.text,w!=0);return TRUE;case CB_ADDSTRING:case CB_INSERTSTRING:case CB_FINDSTRING:case CB_FINDSTRINGEXACT:case LB_ADDSTRING:case LB_INSERTSTRING:{auto s=vampUtf8(l?reinterpret_cast<LPCWSTR>(l):L"");return SendMessage(h,m,w,reinterpret_cast<LPARAM>(s.c_str()));}case WM_SETTEXT:return SetWindowTextW(h,reinterpret_cast<LPCWSTR>(l));case WM_GETTEXT:return GetWindowTextW(h,reinterpret_cast<LPWSTR>(l),w);default:{auto result=SendMessage(h,m,w,l);if(m==CB_SETCURSEL||m==CB_RESETCONTENT)invalidatePopupFace(h);return result;}}}
 BOOL PostMessageW(HWND h,UINT m,WPARAM w,LPARAM l){return PostMessage(h,m,w,l);}
 BOOL AppendMenuW(HMENU h,UINT flags,UINT_PTR id,LPCWSTR text){auto value=vampUtf8(text?text:L"");InsertMenu(h,-1,flags|MF_BYPOSITION,id,value.c_str());return TRUE;}
 int MessageBoxW(HWND h,LPCWSTR text,LPCWSTR title,UINT flags){auto t=vampUtf8(text?text:L""),n=vampUtf8(title?title:L"");return MessageBox(h,t.c_str(),n.c_str(),flags);}

@@ -223,8 +223,8 @@ inline int IntersectClipRect(HDC h,int l,int t,int r,int b){CGContextClipToRect(
 #define THREAD_MODE_BACKGROUND_END 0x20000
 struct MEASUREITEMSTRUCT{UINT CtlType,CtlID,itemID,itemWidth,itemHeight;ULONG_PTR itemData;};
 int MapWindowPoints(HWND,HWND,POINT*,UINT);BOOL ValidateRect(HWND,const RECT*);int GetDlgCtrlID(HWND);BOOL DrawFocusRect(HDC,const RECT*);
-inline BOOL PlutoSetWindowPos(HWND h,HWND after,int x,int y,int w,int height,UINT flags){if(!h)return FALSE;::SetWindowPos(h,after,x,y,w,height,flags);return TRUE;}
-#define SetWindowPos PlutoSetWindowPos
+BOOL PlutoSetWindowPos(HWND h,HWND after,int x,int y,int w,int height,UINT flags);
+#define SetWindowPos(...) PlutoSetWindowPos(__VA_ARGS__)
 inline void*ShellExecuteW(HWND h,LPCWSTR verb,const char*file,LPCWSTR args,LPCWSTR folder,int show){auto path=vampWide(file?file:"");return ShellExecuteW(h,verb,path.c_str(),args,folder,show);}
 
 inline BOOL PlutoGetClientRect(HWND h,RECT*r){if(!h||!r)return FALSE;::GetClientRect(h,r);return TRUE;}

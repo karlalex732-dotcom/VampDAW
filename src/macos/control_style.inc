@@ -1,0 +1,154 @@
+// The native controls keep AppKit tracking and keyboard behavior. Their faces
+// use the same palette and icon paths as the workstation.
+HDC SWELL_CreateGfxContext(void*);
+
+@interface PlutoButtonCell : NSButtonCell {
+@public
+    BOOL check;
+    BOOL primary;
+}
+@end
+@interface PlutoPopupFace : NSView
+@end
+
+namespace {
+NSColor* themeColor(COLORREF color) {
+    return [NSColor colorWithRed:GetRValue(color)/255.0 green:GetGValue(color)/255.0
+        blue:GetBValue(color)/255.0 alpha:1];
+}
+
+void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
+                     bool pressed, bool primary, bool check, bool checked, bool popup) {
+    using namespace vamp::ui;
+    if (NSIsEmptyRect(bounds)) return;
+    NSGraphicsContext* context = [NSGraphicsContext currentContext];
+    HDC dc = SWELL_CreateGfxContext(context);
+    if (!dc) return;
+    CGContextRef canvas = static_cast<CGContextRef>(SWELL_GetCtxGC(dc));
+    CGContextSaveGState(canvas);
+    CGContextTranslateCTM(canvas, NSMinX(bounds), view.flipped ? NSMinY(bounds) : NSMaxY(bounds));
+    if (!view.flipped) CGContextScaleCTM(canvas, 1, -1);
+    {
+        Gdiplus::Graphics graphics(dc);
+        const auto& palette = nativePalette;
+        const float width = bounds.size.width;
+        const float height = bounds.size.height;
+        const Gdiplus::RectF face{0, 0, width, height};
+        const auto caption = vampWide(title.UTF8String ?: "");
+        ButtonState state;
+        state.enabled = enabled;
+        state.primary = primary;
+        state.pressed = pressed;
+        state.focus = view.window.firstResponder == view;
+        state.selected = !check && GetPropW((HWND)view,L"Vamp.Selected") != nullptr;
+        auto ink = buttonInk(palette, state);
+        Gdiplus::SolidBrush fill(buttonColor(palette.panel));
+        graphics.FillRectangle(&fill, face);
+        if (popup) {
+            Gdiplus::GraphicsPath path;
+            buttonPath(path, face, buttonRadius(face));
+            Gdiplus::SolidBrush field(buttonColor(palette.field));
+            graphics.FillPath(&field, &path);
+        }
+        drawButtonChrome(graphics, face, palette, state);
+        auto textBounds = Gdiplus::RectF{8, 0, std::max(0.f,width-16), height};
+        bool iconOnly = !popup && !check && drawButtonSymbol(graphics, face, caption, ink);
+        if (popup) {
+            drawPreviewIcon(graphics, {width-24,0,20,height}, ButtonIcon::ChevronDown, ink, 12);
+            textBounds.Width = std::max(0.f,width-36);
+        } else if (check) {
+            Gdiplus::GraphicsPath path;
+            Gdiplus::RectF mark{2,(height-15)/2,15,15};
+            buttonPath(path,mark,3);
+            Gdiplus::SolidBrush field(buttonColor(palette.field));
+            Gdiplus::Pen outline(buttonColor(checked?palette.accent:palette.line));
+            graphics.FillPath(&field,&path);
+            graphics.DrawPath(&outline,&path);
+            if (checked) {
+                ButtonState selected;
+                selected.tone = ButtonTone::Positive;
+                Gdiplus::Pen tick(buttonColor(buttonStateAccent(palette,selected)),1.6f);
+                graphics.DrawLine(&tick,5,mark.Y+8,8,mark.Y+11);
+                graphics.DrawLine(&tick,8,mark.Y+11,14,mark.Y+4);
+            }
+            textBounds.X=24;
+            textBounds.Width=std::max(0.f,width-29);
+        } else if (!iconOnly) {
+            auto icon = nativeActionIcon(caption);
+            if (icon != ButtonIcon::None && width >= 70) {
+                drawPreviewIcon(graphics,{8,0,17,height},icon,ink);
+                textBounds.X+=21;
+                textBounds.Width=std::max(0.f,textBounds.Width-21);
+            }
+        }
+        if (!iconOnly && textBounds.Width>0) {
+            Gdiplus::Font font(L"Helvetica Neue",12);
+            Gdiplus::SolidBrush pen(buttonColor(ink));
+            Gdiplus::StringFormat format;
+            format.SetAlignment(popup||check?Gdiplus::StringAlignmentNear:Gdiplus::StringAlignmentCenter);
+            format.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+            format.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
+            graphics.DrawString(caption.c_str(),-1,&font,textBounds,&format,&pen);
+        }
+    }
+    CGContextRestoreGState(canvas);
+    SWELL_DeleteGfxContext(dc);
+}
+
+void applyButtonFace(NSButton* button, DWORD style) {
+    if ((style & 0x0f) == BS_OWNERDRAW || (style & BS_BITMAP)) return;
+    NSString* title = [[button title] copy];
+    auto action = button.action;
+    auto target = button.target;
+    auto value = button.state;
+    auto cell = [[PlutoButtonCell alloc] initTextCell:title];
+    cell->check = (style & 0x0f) == BS_AUTOCHECKBOX || (style & 0x0f) == BS_AUTO3STATE;
+    cell->primary = (style & BS_DEFPUSHBUTTON) != 0;
+    cell.bordered = NO;
+    cell.enabled = button.enabled;
+    [cell setButtonType:cell->check ? NSSwitchButton : NSMomentaryPushInButton];
+    cell.allowsMixedState = (style & 0x0f) == BS_AUTO3STATE;
+    cell.state = value;
+    button.cell = cell;
+    button.target = target;
+    button.action = action;
+    if (cell->primary) {
+        button.keyEquivalent = @"\r";
+        button.window.defaultButtonCell = cell;
+    }
+    [title release];
+    [cell release];
+}
+
+void applyPopupFace(NSPopUpButton* button) {
+    for (NSView* child in button.subviews) if ([child isKindOfClass:[PlutoPopupFace class]]) return;
+    auto face = [[PlutoPopupFace alloc] initWithFrame:button.bounds];
+    face.autoresizingMask = NSViewWidthSizable|NSViewHeightSizable;
+    [button addSubview:face];
+    [face release];
+}
+
+void invalidatePopupFace(HWND handle) {
+    id view = (id)handle;
+    if (![view isKindOfClass:[NSPopUpButton class]]) return;
+    for (NSView* child in [(NSView*)view subviews])
+        if ([child isKindOfClass:[PlutoPopupFace class]]) child.needsDisplay = YES;
+}
+}
+
+@implementation PlutoButtonCell
+-(void)drawWithFrame:(NSRect)bounds inView:(NSView*)view {
+    drawControlFace(view,bounds,self.title,self.enabled,[self isHighlighted],primary,
+                    check,self.state!=NSControlStateValueOff,false);
+}
+@end
+
+@implementation PlutoPopupFace
+-(NSView*)hitTest:(NSPoint)point { return nil; }
+-(BOOL)isOpaque { return YES; }
+-(void)drawRect:(NSRect)dirty {
+    auto button = (NSPopUpButton*)self.superview;
+    drawControlFace(self,self.bounds,button.titleOfSelectedItem,button.enabled,
+                    [button.cell isHighlighted],false,false,false,true);
+}
+@end

@@ -4,7 +4,7 @@
 #else
 #include "window_paint.hpp"
 #include "hover_motion.hpp"
-#include "button_style.hpp"
+#include "native_button_icons.hpp"
 #include <commctrl.h>
 #include <gdiplus.h>
 #include <dwmapi.h>
@@ -32,24 +32,9 @@ inline bool nativeTipsEnabled=true,nativeTipsRussian=false;
 inline HWND nativeTipWindow=nullptr,nativeTipOwner=nullptr;inline std::wstring nativeTipText;
 inline void hideNativeTooltip(HWND owner=nullptr){if(owner&&owner!=nativeTipOwner)return;if(nativeTipWindow&&nativeTipOwner){TOOLINFOW info{sizeof info};info.hwnd=nativeTipOwner;info.uId=1;SendMessageW(nativeTipWindow,TTM_TRACKACTIVATE,FALSE,(LPARAM)&info);SendMessageW(nativeTipWindow,TTM_DELTOOLW,0,(LPARAM)&info);}nativeTipOwner=nullptr;}
 inline void setNativeTooltips(bool enabled,bool russian){nativeTipsEnabled=enabled;nativeTipsRussian=russian;if(!enabled)hideNativeTooltip();EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM enabled)->BOOL{wchar_t name[64]{};GetClassNameW(h,name,64);if(!_wcsicmp(name,TOOLTIPS_CLASSW))SendMessageW(h,TTM_ACTIVATE,enabled,0);return TRUE;},enabled);}
-inline ButtonIcon nativeActionIcon(const std::wstring&text){
-    auto starts=[&](const wchar_t*en,const wchar_t*ru){return text.rfind(en,0)==0||text.rfind(ru,0)==0;};
-    if(starts(L"Save",L"Сохранить"))return ButtonIcon::Save;if(starts(L"Open",L"Открыть"))return ButtonIcon::FolderOpen;
-    if(starts(L"Delete",L"Удалить")||starts(L"Remove",L"Убрать"))return ButtonIcon::Trash2;
-    if(starts(L"Scan",L"Сканировать")||starts(L"Refresh",L"Обновить")||starts(L"Rescan",L"Пересканировать"))return ButtonIcon::RefreshCw;
-    if(starts(L"Close",L"Закрыть"))return ButtonIcon::X;if(starts(L"Add",L"Добавить"))return ButtonIcon::Plus;
-    if(starts(L"Export",L"Экспорт"))return ButtonIcon::Upload;if(starts(L"Import",L"Импорт"))return ButtonIcon::Download;
-    if(starts(L"Play",L"Прослушать")||starts(L"Preview",L"Предпрослушать"))return ButtonIcon::Play;
-    if(starts(L"Stop",L"Стоп"))return ButtonIcon::Square;return ButtonIcon::None;
-}
-inline std::wstring nativeButtonHelp(const std::wstring&value){
-    if(value==L"×"||value==L"✕")return nativeTipsRussian?L"Закрыть окно":L"Close window";
-    if(value==L"+")return nativeTipsRussian?L"Добавить":L"Add";if(value==L"−"||value==L"-")return nativeTipsRussian?L"Уменьшить":L"Decrease";
-    if(value==L"↻")return nativeTipsRussian?L"Обновить список":L"Refresh list";return value;
-}
 inline void showNativeTooltip(HWND owner){
     wchar_t kind[32]{};GetClassNameW(owner,kind,32);if(!nativeTipsEnabled||_wcsicmp(kind,L"BUTTON")||!IsWindowVisible(owner)||!IsWindowEnabled(owner))return;
-    auto value=nativeButtonHelp(nativeText(owner));if(value.empty())return;hideNativeTooltip();
+    auto value=nativeButtonHelp(nativeText(owner),nativeTipsRussian);if(value.empty())return;hideNativeTooltip();
     if(!nativeTipWindow){INITCOMMONCONTROLSEX cc{sizeof cc,ICC_WIN95_CLASSES};InitCommonControlsEx(&cc);nativeTipWindow=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE,TOOLTIPS_CLASSW,nullptr,WS_POPUP|TTS_ALWAYSTIP|TTS_NOPREFIX|TTS_NOANIMATE|TTS_NOFADE,0,0,0,0,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);if(!nativeTipWindow)return;auto theme=LoadLibraryW(L"uxtheme.dll");if(theme){using Fn=HRESULT(WINAPI*)(HWND,LPCWSTR,LPCWSTR);auto fn=(Fn)GetProcAddress(theme,"SetWindowTheme");if(fn)fn(nativeTipWindow,L"",L"");FreeLibrary(theme);}}
     nativeTipText=std::move(value);nativeTipOwner=owner;SendMessageW(nativeTipWindow,TTM_SETTIPBKCOLOR,nativePalette.field,0);SendMessageW(nativeTipWindow,TTM_SETTIPTEXTCOLOR,nativePalette.text,0);SendMessageW(nativeTipWindow,WM_SETFONT,(WPARAM)nativeFont(),FALSE);SendMessageW(nativeTipWindow,TTM_SETMAXTIPWIDTH,0,360*GetDpiForWindow(owner)/96);
     TOOLINFOW info{sizeof info};info.hwnd=owner;info.uId=1;info.uFlags=TTF_TRACK|TTF_ABSOLUTE;info.lpszText=nativeTipText.data();SendMessageW(nativeTipWindow,TTM_DELTOOLW,0,(LPARAM)&info);SendMessageW(nativeTipWindow,TTM_ADDTOOLW,0,(LPARAM)&info);RECT rect{};GetWindowRect(owner,&rect);SendMessageW(nativeTipWindow,TTM_TRACKPOSITION,0,MAKELPARAM(rect.left,rect.bottom+6));SendMessageW(nativeTipWindow,TTM_TRACKACTIVATE,TRUE,(LPARAM)&info);

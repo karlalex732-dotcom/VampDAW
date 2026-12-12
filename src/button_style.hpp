@@ -123,6 +123,8 @@ inline bool drawButtonSymbol(Gdiplus::Graphics&g,Gdiplus::RectF r,const std::wst
     else if(label==L"×"||label==L"✕")icon=ButtonIcon::X;else if(label==L"‹"||label==L"◀"||label==L"←")icon=ButtonIcon::ChevronLeft;
     else if(label==L"›"||label==L"→")icon=ButtonIcon::ChevronRight;else if(label==L"▾"||label==L"⌄")icon=ButtonIcon::ChevronDown;else if(label==L"▴")icon=ButtonIcon::ChevronUp;
     else if(label==L"□"||label==L"⛶")icon=ButtonIcon::Maximize2;else if(label==L"↶"||label==L"↺")icon=ButtonIcon::Undo2;else if(label==L"↷")icon=ButtonIcon::Redo2;
+    else if(label==L"★"||label==L"☆")icon=ButtonIcon::Star;else if(label==L"…"||label==L"⋯")icon=ButtonIcon::Ellipsis;
+    else if(label==L"↻")icon=ButtonIcon::RefreshCw;
     if(icon==ButtonIcon::None)return false;drawPreviewIcon(g,r,icon,ink,r.Height>=35?17:15);return true;
 }
 inline void drawEditorTool(Gdiplus::Graphics&g,Gdiplus::RectF r,int tool,COLORREF ink){

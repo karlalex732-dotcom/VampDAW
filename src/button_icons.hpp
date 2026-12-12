@@ -226,19 +226,30 @@ break;}
 case ButtonIcon::BoxSelect:{
 {Gdiplus::GraphicsPath path;
 path.StartFigure();
-path.AddBezier(3.f,5.f,3.f,3.89543f,3.89543f,3.f,5.f,3.f);
-path.AddLine(5.f,3.f,19.f,3.f);
-path.AddBezier(19.f,3.f,20.10457f,3.f,21.f,3.89543f,21.f,5.f);
-path.AddLine(21.f,5.f,21.f,19.f);
-path.AddBezier(21.f,19.f,21.f,20.10457f,20.10457f,21.f,19.f,21.f);
-path.AddLine(19.f,21.f,5.f,21.f);
-path.AddBezier(5.f,21.f,3.89543f,21.f,3.f,20.10457f,3.f,19.f);
-path.AddLine(3.f,19.f,3.f,5.f);
-g.DrawPath(&pen,&path);}
-{Gdiplus::GraphicsPath path;
+path.AddBezier(4.f,6.f,4.f,4.89543f,4.89543f,4.f,6.f,4.f);
 path.StartFigure();
-path.AddLine(9.f,11.f,12.f,14.f);
-path.AddLine(12.f,14.f,15.f,11.f);
+path.AddLine(9.f,4.f,10.5f,4.f);
+path.StartFigure();
+path.AddLine(13.5f,4.f,15.f,4.f);
+path.StartFigure();
+path.AddBezier(18.f,4.f,19.10457f,4.f,20.f,4.89543f,20.f,6.f);
+path.StartFigure();
+path.AddLine(20.f,9.f,20.f,10.5f);
+path.StartFigure();
+path.AddLine(20.f,13.5f,20.f,15.f);
+path.StartFigure();
+path.AddBezier(20.f,18.f,20.f,19.10457f,19.10457f,20.f,18.f,20.f);
+path.StartFigure();
+path.AddLine(15.f,20.f,13.5f,20.f);
+path.StartFigure();
+path.AddLine(10.5f,20.f,9.f,20.f);
+path.StartFigure();
+path.AddBezier(6.f,20.f,4.89543f,20.f,4.f,19.10457f,4.f,18.f);
+path.StartFigure();
+path.AddLine(4.f,15.f,4.f,13.5f);
+path.StartFigure();
+path.AddLine(4.f,10.5f,4.f,9.f);
+path.StartFigure();
 g.DrawPath(&pen,&path);}
 break;}
 case ButtonIcon::Scissors:{

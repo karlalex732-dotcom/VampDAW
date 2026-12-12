@@ -20,7 +20,7 @@
     "Redo2": "arrow-forward-up",
     "Pencil": "pencil",
     "Paintbrush": "brush",
-    "BoxSelect": "select",
+    "BoxSelect": "marquee",
     "Scissors": "cut",
     "VolumeX": "volume-off",
     "ZoomIn": "zoom-in",
@@ -162,6 +162,7 @@
     "building-broadcast-tower": "8226bfda7749b50020be831dcede2999ac76c407a97a2339dab6dbc15872c027",
     "wave-saw-tool": "6ed37382759059d7b76c7c094a273337c4c32487f87b1e2bf1caf032d1e1ad52",
     "wind": "4914d4e264b6da11bc8d3498e6dbba1485b4c8544f52a511a4935a5ba1943c9b",
-    "sparkles": "fb229226d919ddddc8c09d3269b748f437b5f0dd46072209cb8f3046e84b38fe"
+    "sparkles": "fb229226d919ddddc8c09d3269b748f437b5f0dd46072209cb8f3046e84b38fe",
+    "marquee": "bf30190aee3028ec976c73b5f0a5a58c3c9d4afadf3cad31cdfb63bda103388a"
   }
 }

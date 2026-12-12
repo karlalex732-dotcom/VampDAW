@@ -1,5 +1,5 @@
     void toggleMixerPort(int target){
-        if(selected==MasterChannel||target==selected){notify(L"Select a source channel first");return;}
+        if(selected==MasterChannel||target==selected){notify(d(L"Select a source channel first",L"Сначала выберите канал-источник"));return;}
         int slot=mixerSendSlot(project,selected,target);
         if(slot<0&&channel(selected).output==target){mixerPortMenu(target);return;}
         auto candidate=project;
@@ -8,13 +8,13 @@
         catch(const std::exception&e){notify(vamp::wide(e.what()));}
     }
     void mixerPortMenu(int target){
-        if(selected==MasterChannel||target==selected){notify(L"Select a source channel first");return;}
+        if(selected==MasterChannel||target==selected){notify(d(L"Select a source channel first",L"Сначала выберите канал-источник"));return;}
         int source=selected,slot=mixerSendSlot(project,source,target);auto*send=sidechainSend(source,slot);
         HMENU menu=CreatePopupMenu();auto item=[&](int id,const wchar_t*label,bool checked=false){AppendMenuW(menu,MF_STRING|(checked?MF_CHECKED:0),id,label);};
-        item(1,L"Route to this channel",send&&!send->sidechain||channel(source).output==target);
-        item(2,L"Route to this channel only");AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-        item(3,L"Sidechain to this channel",send&&send->sidechain);
-        item(4,L"Use only this sidechain target");
+        item(1,d(L"Route to this channel",L"Направить звук на этот канал").c_str(),send&&!send->sidechain||channel(source).output==target);
+        item(2,d(L"Route to this channel only",L"Направить звук только на этот канал").c_str());AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
+        item(3,d(L"Sidechain to this channel",L"Сайдчейн на этот канал").c_str(),send&&send->sidechain);
+        item(4,d(L"Use only this sidechain target",L"Оставить только этот приёмник сайдчейна").c_str());
         if(send){AppendMenuW(menu,MF_SEPARATOR,0,nullptr);item(5,L"Exact send level…");item(6,L"Remove route");}
         POINT point;GetCursorPos(&point);int command=TrackPopupMenu(menu,TPM_RETURNCMD,point.x,point.y,0,window,nullptr);DestroyMenu(menu);
         if(!command)return;if(command==5){sidechainExact(source,slot);return;}auto candidate=project;
@@ -40,7 +40,7 @@
             if(!source&&selected!=MasterChannel){ui::drawPreviewIcon(p.g,{cx-7,r.y+27,14,12},send&&send->sidechain?ui::ButtonIcon::Sidechain:ui::ButtonIcon::ChevronUp,RGB(color.GetR(),color.GetG(),color.GetB()),12);addHit(MixerRoutePort,{cx-15,r.y+27,30,14},target,0,L"Channel routing");if(!send)addHit(MixerRoutePort,{cx-14,r.y+1,28,26},target,0,L"Channel routing");}
         }
         p.line(r.x+6,r.y+42,r.x+r.w-6,r.y+42,lineColor);
-        if(links.empty()){p.text(L"Select source → right-click a destination arrow → Sidechain to this channel",{r.x+10,r.y+45,r.w-20,25},10,muted);return;}
+        if(links.empty()){p.text(d(L"Select source → right-click a destination arrow → Sidechain to this channel",L"Выберите источник → ПКМ по стрелке приёмника → Сайдчейн на этот канал"),{r.x+10,r.y+45,r.w-20,25},10,muted);return;}
         for(int n=0;n<int(links.size());n++)if(links[n].source==sidechainFocusSource&&links[n].slot==sidechainFocusSlot)sidechainPage=n;
         auto link=links[sidechainPage];auto&send=project.tracks[link.source].sends[link.slot];Color color=ink(send.sidechain);
         p.text((send.sidechain?L"SC  ":L"SEND  ")+routeName(link.source)+L"  →  "+routeName(send.target),{r.x+10,r.y+46,std::max(1.f,r.w-294),23},10,color);
