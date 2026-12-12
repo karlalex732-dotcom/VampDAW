@@ -98,14 +98,16 @@
         Gdiplus::ImageAttributes blend;
         ColorMatrix matrix{};
         for(int i=0;i<5;i++)matrix.m[i][i]=1;
-        matrix.m[3][3]=.16f;
+        matrix.m[3][3]=.19f;
         blend.SetColorMatrix(&matrix);
         float imageWidth=image->GetWidth(),imageHeight=image->GetHeight();
+        bool preset=image==spaceBackdrop.get();
+        if(preset)imageHeight/=7;
+        int tint=uiTheme==7?0:std::clamp(uiTheme,0,6);
         float cover=std::max(area.w/imageWidth,area.h/imageHeight);
         float cropW=area.w/cover,cropH=area.h/cover;
-        p.g.DrawImage(image,area.f(),(imageWidth-cropW)*.5f,(imageHeight-cropH)*.5f,
+        p.g.DrawImage(image,area.f(),(imageWidth-cropW)*.5f,(preset?tint*imageHeight:0)+(imageHeight-cropH)*.5f,
             cropW,cropH,UnitPixel,&blend);
-        if(image==spaceBackdrop.get())p.fill(area,alpha(crimson,8));
     }
     void drawLaunchOrbit(Painter&p){
         if(!introEnabled||animationLevel==0||introDismissed||!introTime)return;

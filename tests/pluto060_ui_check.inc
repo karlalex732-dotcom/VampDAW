@@ -4,9 +4,9 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         auto require=[](bool ok,const char*message){if(!ok)throw std::runtime_error(message);};
         app->root=destination.parent_path()/L"pluto-ui-data";app->stateRoot=app->root/L"state";app->paths.data=app->root;app->paths.state=app->stateRoot;app->paths.installed=false;fs::create_directories(app->stateRoot);app->settingsStore.initialize(app->settingsJson());
         GdiplusStartupInput input;require(GdiplusStartup(&app->gdipToken,&input,nullptr)==Ok,"Graphics initialization");app->loadDracula();require(ui::brandArtwork&&ui::brandArtwork==app->draculaPortrait.get(),"All editors share the real Pluto artwork");
-        require(app->spaceBackdrop&&app->spaceBackdrop->GetWidth()>0,"Milky Way texture is embedded");
+        require(app->spaceBackdrop&&app->spaceBackdrop->GetWidth()>0&&app->spaceBackdrop->GetHeight()%7==0,"Milky Way texture is embedded");
         auto face=ui::makeInterfaceFont(13);FontFamily family;wchar_t fontName[LF_FACESIZE]{};face->GetFamily(&family);family.GetFamilyName(fontName);require(std::wstring(fontName)==ui::InterfaceFont,"The embedded Exo 2 font is available");
-        auto theme=app->themeFromPalette(0);theme.backdrop=utf8((fs::current_path()/L"assets/pluto-milky-way.png").wstring());
+        auto theme=app->themeFromPalette(0);theme.backdrop=utf8((fs::current_path()/L"assets/pluto-realistic.png").wstring());
         app->customTheme=readTheme(themeJson(theme));app->uiTheme=7;app->applyTheme();require(app->customBackdrop!=nullptr,"A saved theme reloads its own image");
         report["font_and_theme_backdrops"]=true;
         app->window=CreateWindowExW(0,L"STATIC",L"Hidden Pluto check",WS_OVERLAPPEDWINDOW,-30000,-30000,1480,900,nullptr,nullptr,instance,nullptr);require(app->window!=nullptr,"Hidden rendering window");

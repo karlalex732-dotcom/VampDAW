@@ -7,11 +7,12 @@
     void pianoRoll(Painter&p){if(selected==MasterChannel){piano={};velocity={};p.text(L"Выбери инструментальную дорожку",{work.x,work.y,work.w,36},16,textColor,true);return;}auto&t=channel(selected);pianoKeys=pianoKeyHeight>0?(int)clamp(std::floor(pianoGridHeight()/std::max(4.f,pianoKeyHeight)+.001f),12,96):24;paintPianoToolbar(p);
         octave=(int)clamp(octave,0,128-pianoKeys);pianoStart=clamp(pianoStart,0,std::max(0.,pianoTimelineLength()-pianoSpan));piano={work.x+65,work.y+pianoGridInset(),work.w-83,pianoGridHeight()};pianoRow=piano.h/pianoKeys;float unit=piano.w/(float)pianoSpan;
         p.fill({work.x,piano.y-21,work.w,piano.h+21},Color(255,29,27,35),3);const wchar_t*names[]={L"C",L"C#",L"D",L"D#",L"E",L"F",L"F#",L"G",L"G#",L"A",L"A#",L"B"};
+        paintSpaceBackdrop(p,piano);
         for(int row=0;row<pianoKeys;row++){
             int pitch=octave+pianoKeys-1-row;bool black=pianoBlackKey(pitch),root=(pitch-scaleRoot+1200)%12==0;float y=piano.y+row*pianoRow;
             Color shade=black?Color(255,24,23,31):Color(255,29,28,36);
             if(scaleHelpers&&scaleContains(pitch,scaleRoot,scaleMode))shade=blend(shade,crimson,root?.11f:.035f);
-            p.fill({piano.x,y,piano.w,pianoRow},shade);p.line(piano.x,y,piano.x+piano.w,y,root&&scaleHelpers?blend(lineColor,crimson,.20f):Color(255,36,33,43),root&&scaleHelpers?1.1f:.7f);
+            p.fill({piano.x,y,piano.w,pianoRow},alpha(shade,192));p.line(piano.x,y,piano.x+piano.w,y,root&&scaleHelpers?blend(lineColor,crimson,.20f):Color(255,36,33,43),root&&scaleHelpers?1.1f:.7f);
         }
         drawPianoKeyboard(p);
         double grid=pianoSnapStep;while(grid*unit<9)grid*=2;for(double beat=std::floor(pianoStart/grid)*grid;beat<=pianoStart+pianoSpan+1e-8;beat+=grid){float px=piano.x+(float)(beat-pianoStart)*unit;if(px<piano.x)continue;bool bar=std::abs(beat/4-std::round(beat/4))<1e-7,quarter=std::abs(beat-std::round(beat))<1e-7;p.line(px,piano.y,px,piano.y+piano.h,bar?Color(255,101,65,82):quarter?Color(255,65,48,62):Color(255,46,36,49),bar?1.3f:1);if(bar&&(!pianoToolbarCollapsed||px+40<work.x+work.w-112))p.text(number(beat/4+1),{px+5,piano.y-21,35,18},9,textColor);}
