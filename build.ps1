@@ -12,9 +12,9 @@ if (-not (Test-Path -LiteralPath $compiler)) { throw 'Portable compiler missing.
 New-Item -ItemType Directory -Force -Path 'build' | Out-Null
 if ([IO.Path]::GetFileName($OutputName) -ne $OutputName -or -not $OutputName.EndsWith('.exe')) { throw 'OutputName must be an .exe filename without a directory' }
 $binary = Join-Path 'build' $OutputName
-$sources = @('src/assistant.cpp','src/oracle_chain.cpp','src/ara_host.cpp','src/native_fx.cpp','src/native_fx_specs.cpp','src/native_fx_editor.cpp','src/model.cpp','src/warp.cpp','src/editing.cpp','src/export.cpp','src/note_tools.cpp','src/sample_edit.cpp','src/midi_file.cpp','src/engine.cpp','src/capture.cpp','src/aggregate.cpp','src/asio.cpp','src/plugin.cpp','src/vst2_host.cpp','third_party/pluginterfaces/base/funknown.cpp','third_party/pluginterfaces/base/ustring.cpp')
-$flags = @('c++','-target','x86_64-windows-gnu','-mcpu=baseline','-std=c++17','-O2','-fms-extensions','-DVAMP_ENABLE_ARA=1','-DUNICODE','-D_UNICODE','-D_WIN32_WINNT=0x0a00','-DNOMINMAX','-Ithird_party','-Isrc')
-$libraries = @('-lwinmm','-lole32','-luuid','-lavrt','-lpropsys','-luser32','-lgdi32','-ldwmapi','-lcomdlg32','-lgdiplus','-lcomctl32','-lshlwapi','-lshell32','-ladvapi32','-lmfplat','-lmfreadwrite','-lmfuuid')
+$sources = @('src/assistant.cpp','src/oracle_chain.cpp','src/ara_host.cpp','src/native_fx.cpp','src/native_fx_specs.cpp','src/native_fx_editor.cpp','src/model.cpp','src/warp.cpp','src/editing.cpp','src/export.cpp','src/note_tools.cpp','src/sample_edit.cpp','src/midi_file.cpp','src/engine.cpp','src/link_sync.cpp','src/capture.cpp','src/aggregate.cpp','src/asio.cpp','src/plugin.cpp','src/vst2_host.cpp','third_party/pluginterfaces/base/funknown.cpp','third_party/pluginterfaces/base/ustring.cpp')
+$flags = @('c++','-target','x86_64-windows-gnu','-mcpu=baseline','-std=c++17','-O2','-fms-extensions','-DVAMP_ENABLE_ARA=1','-DUNICODE','-D_UNICODE','-D_WIN32_WINNT=0x0a00','-DNOMINMAX','-Ithird_party/link/include','-Ithird_party/link/asio','-Ithird_party','-Isrc')
+$libraries = @('-lws2_32','-liphlpapi','-lmswsock','-lwinmm','-lole32','-luuid','-lavrt','-lpropsys','-luser32','-lgdi32','-ldwmapi','-lcomdlg32','-lgdiplus','-lcomctl32','-lshlwapi','-lshell32','-ladvapi32','-lmfplat','-lmfreadwrite','-lmfuuid')
 # Compile one translation unit at a time: avoids large transient memory spikes on all-core PCs.
 function Build-VampTarget([string]$Entry, [string]$Destination, [string[]]$ExtraArgs) {
     $vampObjectDir = Join-Path $PSScriptRoot 'build\objects'

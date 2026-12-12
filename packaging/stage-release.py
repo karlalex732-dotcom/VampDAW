@@ -71,14 +71,16 @@ def main():
     licenses['Lucide-ISC-MIT.txt']='assets/Lucide-LICENSE.txt'
     if args.pluto:
         licenses['Tabler-MIT.txt']='assets/tabler/LICENSE.txt'
-        licenses['Jura-OFL.txt']='assets/fonts/Jura-OFL.txt'
+        licenses['Link-GPL.txt']='third_party/link/LICENSE.md'
+        licenses['Asio-BSL.txt']='third_party/link/LICENSE_1_0.txt'
+        licenses['Inter-OFL.txt']='assets/fonts/Inter-OFL.txt'
     for path in (ROOT/'work/codec-src/ffmpeg-8.1.3').glob('COPYING.*'):licenses['FFmpeg-'+path.name]=path.relative_to(ROOT).as_posix()
     licenses['FFmpeg-LICENSE.md']='work/codec-src/ffmpeg-8.1.3/LICENSE.md'
     for name,path in licenses.items():copy(path,'licenses/'+name)
     (ROOT/'dist').mkdir(exist_ok=True)
     source=ROOT/f'dist/{product}-{version}-source.zip';prefix=f'{product}-{version}-source/';sources={}
     def add(path,name=None):sources[name or path.relative_to(ROOT).as_posix()]=path
-    for folder in ('src','assets','tests','plugins','packaging','third_party/pluginterfaces','third_party/json','third_party/vestige','third_party/ara','tools/project-import'):
+    for folder in ('src','assets','tests','plugins','packaging','third_party/pluginterfaces','third_party/json','third_party/vestige','third_party/ara','third_party/link','tools/project-import'):
         for path in (ROOT/folder).rglob('*'):
             if path.is_file() and not any(p in {'__pycache__','.git'} for p in path.parts):add(path)
     if args.pluto:

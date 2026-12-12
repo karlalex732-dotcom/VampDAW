@@ -41,10 +41,11 @@ inline std::string utf8(const std::wstring& s) {
     std::string out(n, 0); WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), &out[0], n, nullptr, nullptr); return out;
 #endif
 }
-struct Note { double beat=0, length=.5; int pitch=60; float velocity=.75f;float pan=0,fine=0;int channel=0;bool muted=false; };
+struct ExpressionPoint {double beat=0;uint32_t message=0;};
+struct Note { double beat=0, length=.5; int pitch=60; float velocity=.75f;float pan=0,fine=0;int channel=0;bool muted=false;int articulation=-1;bool fixedPitch=false;std::vector<ExpressionPoint>expression; };
 struct Sample;
 struct WarpPoint {double beat=0,second=0;};
-struct Clip { double beat=0, length=4;int pattern=0;double offset=0;float gain=1;double fadeIn=0,fadeOut=0,patternOffset=0;std::string name;int color=-1;bool muted=false;std::shared_ptr<Sample> audio;bool warp=false;double warpBpm=120;std::vector<WarpPoint>warpPoints;std::shared_ptr<Sample>warpAudio;uint64_t warpKey=0;std::shared_ptr<Sample>warpReference;double warpReferenceOffset=0;std::string araId; };
+struct Clip { double beat=0, length=4;int pattern=0;double offset=0;float gain=1;double fadeIn=0,fadeOut=0,patternOffset=0;std::string name;int color=-1;bool muted=false;std::shared_ptr<Sample> audio;bool warp=false;double warpBpm=120;std::vector<WarpPoint>warpPoints;std::shared_ptr<Sample>warpAudio;uint64_t warpKey=0;std::shared_ptr<Sample>warpReference;double warpReferenceOffset=0;std::string araId; int take=0; };
 struct Point { double beat=0; float value=1; };
 struct AutomationLane {int target=0,slot=-1;uint32_t parameter=0;std::string name="Volume";bool enabled=true;std::vector<Point>points;};
 struct Sample { bool missing=false;std::string loadError;int rate=48000; std::vector<float> left, right; fs::path path;std::shared_ptr<const uint8_t>identity=std::make_shared<const uint8_t>(0); };
@@ -52,7 +53,16 @@ struct Pattern {std::string name="Pattern";double length=4;std::vector<Note> not
 struct Send{int target=MasterChannel;float gain=.25f;bool sidechain=false,preFader=false;};
 struct Slice{double start=0,end=0;float semitones=0,gain=1;bool reverse=false;};
 struct Marker{double beat=0;std::string name="Section";int color=0;};
+struct SampleZone { int root=60,low=1,high=127;std::shared_ptr<Sample> sample; };
+struct ChordChange { double beat=0;int root=0,quality=0; };
 struct Track {
+    int vca=0,transpose=0,arp=0;float dynamics=1;
+    bool followChords=false,mpe=false;
+    std::vector<std::pair<std::string,int>> articulations;
+    std::vector<SampleZone> zones;
+    std::array<int,8> scenes{}; // pattern + 1, zero means stop
+    std::vector<bool> isolated;
+
     // A return reads one declared output of a plugin on another track.
     int pluginSourceTrack=-1,pluginSourceSlot=0,pluginSourceBus=0,pluginSourceChannel=0;
     bool bus=false,fxCollapsed=false,channelEqEnabled=false,automationRead=true;int channelMode=0;Json channelEqState=Json::object();
@@ -80,6 +90,10 @@ struct Groove {std::string name="Groove";double length=4,grid=.25;std::vector<Gr
 struct Project;
 struct ProjectVersion {std::string name;std::shared_ptr<Project>snapshot;};
 struct Project {
+    bool crossfades=false;
+    std::array<float,8> vcaDb{};
+    std::vector<ChordChange> chords;
+
     std::vector<TempoPoint>tempoMap;std::vector<MeterPoint>meterMap;
     std::vector<Groove>grooves;std::vector<ProjectVersion>versions;std::shared_ptr<Project>abWorking;
     std::vector<TrackFolder>folders;

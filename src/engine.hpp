@@ -9,7 +9,7 @@
 #include <mmsystem.h>
 
 namespace vamp {
-struct Event {double beat=0;int track=0,pitch=60,id=0;float velocity=.75f;bool on=true;double sampleOffset=0,duration=0,fadeIn=0,fadeOut=0;float clipGain=1;double elapsed=0;float pan=0,fine=0;int channel=0;const Sample*audio=nullptr;uint64_t signature=0;};
+struct Event {double beat=0;int track=0,pitch=60,id=0;float velocity=.75f;bool on=true;double sampleOffset=0,duration=0,fadeIn=0,fadeOut=0;float clipGain=1;double elapsed=0;float pan=0,fine=0;int channel=0;const Sample*audio=nullptr;uint64_t signature=0;uint32_t expression=0;bool equalPower=false;};
 using PluginRack=std::array<std::vector<std::shared_ptr<Plugin>>,TrackCount+1>;
 struct StereoDelay{
     std::vector<float>left,right;size_t head=0;int samples=0;
@@ -24,6 +24,8 @@ struct TrackDSP{
 };
 struct RenderEdge{int target=MasterChannel;float gain=1;bool sidechain=false,preFader=false;std::shared_ptr<StereoDelay>delay;};
 struct RenderTrack {
+    std::vector<SampleZone>zones;int transpose=0;float dynamics=1;bool mpe=false;
+
     int pluginSourceTrack=-1,pluginSourceSlot=0,pluginSourceBus=0,pluginSourceChannel=0;
     float volume=.65f,pan=0,gainL=1,gainR=1;bool audible=true,external=false,autoEnabled=false;int sound=0,midiChannel=1,delay=0;
     std::vector<Point> automation;std::shared_ptr<Sample> sample;bool sampler=false,chromatic=false,oneShot=true;int rootNote=36;std::vector<Slice>slices;std::vector<std::shared_ptr<Plugin>> plugins;
@@ -33,19 +35,21 @@ struct RenderTrack {
     std::vector<uint64_t>eventSignatures;std::vector<bool>bypass;std::vector<RenderEdge>edges;std::shared_ptr<TrackDSP>dsp;std::shared_ptr<StereoDelay>sourceDelay;
     int inputLatency=0,outputLatency=0,pluginLatency=0,inputPair=0,inputMode=0,asioInputPair=0;bool scheduled=false,monitor=false,audioInput=false,frozen=false,armed=false;std::vector<std::shared_ptr<Sample>>clipSamples;
 };
-struct RenderPlan {TempoMap clock;std::vector<std::vector<int>>levels;std::vector<std::vector<int>>pluginReturns;bool parallelSafe=true;
+struct RenderPlan {bool preFx=false,postFader=false,headroom=false;std::vector<std::pair<int,int>> liveBypass;TempoMap clock;std::vector<std::vector<int>>levels;std::vector<std::vector<int>>pluginReturns;bool parallelSafe=true;
     double bpm=112,length=32,maxDuration=0,loopStart=0,loopEnd=32;uint64_t contentSignature=0;bool loop=true;std::vector<RenderTrack>tracks;RenderTrack master;std::vector<int>order;std::vector<Event>events;int latency=0,tapTrack=-1;};
 std::unique_ptr<RenderPlan>compile(const Project&p,const PluginRack&plugins={},const RenderPlan*previous=nullptr,double rate=48000);
 struct MidiCommand {uint32_t message=0;int track=0;};
 class Renderer {
     DspWorkers dspWorkers;
     void renderSlice(const RenderPlan&,float*,int,bool,const float*,const float*,const float*const*,const float*const*,int);
-    struct Voice{uint64_t signature=0;bool active=false,releasing=false,sustainPending=false,instrumentNote=false;int track=0,pitch=60,id=0,channel=0;double phase=0,step=0,position=0,audioAge=0,duration=0,fadeIn=0,fadeOut=0;float gain=0,env=0,clipGain=1,noteL=1,noteR=1;double sampleBegin=0,sampleEnd=0;bool reverse=false;uint32_t noise=1;const Sample*audio=nullptr;};
+    struct Voice{uint64_t signature=0;bool active=false,releasing=false,sustainPending=false,instrumentNote=false;int track=0,pitch=60,id=0,channel=0;double phase=0,step=0,position=0,audioAge=0,duration=0,fadeIn=0,fadeOut=0;float gain=0,env=0,clipGain=1,noteL=1,noteR=1;double sampleBegin=0,sampleEnd=0;bool reverse=false,equalPower=false,layer=false;float pressure=1,brightness=1,filterL=0,filterR=0;uint32_t noise=1;const Sample*audio=nullptr;};
     std::array<Voice,MaxVoices> voices{};std::array<std::array<float,2048>,3> waves{};
     std::array<std::array<bool,16>,TrackCount>sustain{};std::array<std::array<double,16>,TrackCount>bend{};
+    std::array<unsigned,TrackCount> roundRobin{};
     int voiceCount=0,blockFrames=0;std::array<bool,TrackCount>active{};
     const RenderPlan*lastPlan=nullptr;size_t eventIndex=0;bool wasPlaying=false;uint64_t lastContent=~uint64_t(0);bool chaseRequested=true;
     bool resetVoices=false;std::array<MidiCommand,1024> pendingMidi{};int pendingCount=0;
+    void expression(const RenderPlan&,int,uint32_t);
     void event(const RenderPlan&p,const Event&e,int offset);
     void activate(const RenderPlan&p,int track);
 public:
@@ -71,6 +75,9 @@ public:
     Renderer renderer;AudioCapture capture;std::array<AudioCapture,3>extraCapture;std::array<AggregateOutput,3>aggregateOutput;
     struct MultiRecording {int track=0,pair=0,mode=0,asio=0;fs::path path;std::unique_ptr<AudioCapture>capture=std::make_unique<AudioCapture>();};
     std::vector<std::unique_ptr<MultiRecording>>multiRecorders;AudioRecall recall;
+    double punchFirst=-1,punchLast=-1;
+    std::atomic<bool>referenceOn{false};std::atomic<float>referenceGain{1};
+    std::shared_ptr<Sample>reference;double referenceFrame=0;
     AudioCapture playlistRecorder;std::atomic<bool>recordInput{false};std::atomic<int>recordPair{0},recordInputMode{0};
     bool aggregateEnabled=false;std::array<std::wstring,3>aggregateOutputIds{},aggregateInputIds{};std::array<int,3>aggregateSources{MasterChannel,MasterChannel,MasterChannel};
     std::array<std::array<float,MaxBlock>,6>aggregateInputBuffer{};std::array<float,MaxBlock*2>aggregateSendBuffer{};Mpsc<MidiCommand,1024> midiQueue;std::atomic<bool> playing{false},rewind{false},midiPanic{false};
@@ -88,8 +95,8 @@ public:
 };
 void exportWav(const RenderPlan&p,const fs::path&path,int sampleRate=48000);
 enum class AudioFormat{Wav,Mp3,Flac,Ogg,Aac,Opus,Aiff};
-struct ExportOptions{int rate=48000,bits=24,channels=2,bitrate=192,quality=6;AudioFormat format=AudioFormat::Wav;double startBeat=0,endBeat=0,tailSeconds=0;bool normalize=false,dither=false;};
-struct ExportControl{std::atomic<double>progress{0};std::atomic<bool>cancel{false};std::atomic<int>phase{0};double renderWeight=1;};
+struct ExportOptions{int rate=48000,bits=24,channels=2,bitrate=192,quality=6;AudioFormat format=AudioFormat::Wav;double startBeat=0,endBeat=0,tailSeconds=0;bool normalize=false,dither=false;bool loudness=false;double targetLufs=-14,ceiling=-1;};
+struct ExportControl{double measuredLufs=-120,measuredPeak=-120;bool peakLimited=false;std::atomic<double>progress{0};std::atomic<bool>cancel{false};std::atomic<int>phase{0};double renderWeight=1;};
 void renderWav(const RenderPlan&p,const fs::path&path,const ExportOptions&options,ExportControl*control=nullptr);
 const wchar_t*audioExtension(AudioFormat format);const wchar_t*audioFormatName(AudioFormat format);
 fs::path audioEncoderPath();

@@ -27,15 +27,16 @@ add_library(vamp_core STATIC
     src/assistant.cpp src/oracle_chain.cpp src/ara_host.cpp
     src/native_fx.cpp src/native_fx_specs.cpp src/native_fx_editor.cpp
     src/model.cpp src/warp.cpp src/editing.cpp src/export.cpp src/note_tools.cpp
-    src/sample_edit.cpp src/midi_file.cpp src/engine.cpp src/capture.cpp src/aggregate.cpp
+    src/sample_edit.cpp src/midi_file.cpp src/engine.cpp src/link_sync.cpp src/capture.cpp src/aggregate.cpp
     src/plugin.cpp src/vst2_host.cpp
     src/macos/core_audio.mm src/macos/core_midi.mm src/macos/audio_file.mm
-    src/macos/plugin_module.mm src/macos/platform_mac.mm src/macos/graphics_mac.mm
+    src/macos/audio_unit.mm src/macos/plugin_module.mm src/macos/platform_mac.mm src/macos/graphics_mac.mm
     third_party/pluginterfaces/base/funknown.cpp third_party/pluginterfaces/base/ustring.cpp)
+target_include_directories(vamp_core PRIVATE third_party/link/include third_party/link/asio)
 target_include_directories(vamp_core PUBLIC src/macos/compat src third_party)
 target_compile_definitions(vamp_core PUBLIC VAMP_ENABLE_ARA=1 NOMINMAX)
 target_compile_options(vamp_core PRIVATE -Wno-deprecated-declarations)
-target_link_libraries(vamp_core PUBLIC vamp_swell "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreMIDI" "-framework AVFoundation" "-framework CoreText" "-framework ImageIO" "-framework Security")
+target_link_libraries(vamp_core PUBLIC vamp_swell "-framework CoreAudio" "-framework AudioToolbox" "-framework AudioUnit" "-framework CoreAudioKit" "-framework CoreMIDI" "-framework AVFoundation" "-framework CoreText" "-framework ImageIO" "-framework Security")
 add_executable(Pluto MACOSX_BUNDLE src/main.cpp)
 set_source_files_properties(src/main.cpp PROPERTIES LANGUAGE OBJCXX)
 set_target_properties(Pluto PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in" MACOSX_BUNDLE_BUNDLE_NAME Pluto MACOSX_BUNDLE_GUI_IDENTIFIER com.karsei.pluto)

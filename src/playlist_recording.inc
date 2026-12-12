@@ -47,14 +47,37 @@ return desiredAudio.rfind(L"asio:",0)==0;
     void beginAudioRecording(int index){
         if(engine.state!=1||sampleBusy){notify(L"Choose a ready audio device before recording");return;}std::vector<int>tracks;for(int i=0;i<(int)project.tracks.size();i++)if(project.tracks[i].armed&&project.tracks[i].audioInput&&!project.tracks[i].frozen)tracks.push_back(i);if(tracks.empty())return;if(tracks.size()>32){notify(L"Arm up to 32 audio tracks per take");return;}
         try{std::string primary;for(int id:tracks){auto&t=project.tracks[id];if(usingAsio()){if(t.asioInputPair>=std::min(64,engine.asioInputs.load())||(t.inputMode!=1&&t.asioInputPair+1>=std::min(64,engine.asioInputs.load())))throw std::runtime_error("An armed ASIO input is unavailable");}else{if(sourceCapture(t.inputPair).state!=1)throw std::runtime_error("An armed input device is not ready");if(t.inputPair==0){auto device=t.inputDevice.empty()?utf8(desiredCapture.empty()?defaultAudioId(true):desiredCapture):t.inputDevice;if(!primary.empty()&&primary!=device)throw std::runtime_error("Assign other devices to separate Aggregate Input slots first");primary=device;}}}
-            bool wasPlaying=engine.playing;audioRecordBeat=engine.beat.load();engine.stop();engine.multiRecorders.clear();audioRecordTrack=tracks.front();patternPreview=false;mode=0;select(audioRecordTrack);
+            bool wasPlaying=engine.playing;
+            recordFirst=project.loopStart;recordLast=project.loopEnd;
+            if(takeMode&&(!project.rangeEnabled||recordLast-recordFirst<.0625))throw std::runtime_error("Select a recording range on the ruler");
+            audioRecordBeat=takeMode?recordFirst:engine.beat.load();engine.stop();
+            auto time=songClock(project);
+            engine.punchFirst=takeMode==1?time.seconds(recordFirst):-1;
+            engine.punchLast=takeMode==1?time.seconds(recordLast):-1;engine.multiRecorders.clear();audioRecordTrack=tracks.front();patternPreview=false;mode=0;select(audioRecordTrack);
             fs::create_directories(root/L"projects/assets");for(int id:tracks){auto&t=project.tracks[id];auto take=std::make_unique<Engine::MultiRecording>();take->track=id;take->pair=t.inputPair;take->mode=t.inputMode;take->asio=t.asioInputPair;take->path=root/L"projects/assets"/(L"Take-"+number(GetCurrentProcessId())+L"-"+number(GetTickCount64())+L"-"+number(id+1)+L".wav");take->capture->startExternal(engine.rate.load(),take->path,t.inputMode==0?2:1);engine.multiRecorders.push_back(std::move(take));}
-            engine.recordPair=usingAsio()?0:project.tracks[audioRecordTrack].inputPair;audioRecording=recording=true;publish();engine.beat=audioRecordBeat;engine.start(desiredAudio);auto meter=songClock(project).meterAt(audioRecordBeat);double count=countInMidi&&!wasPlaying?countInBars*meter.numerator*4./meter.denominator:0;engine.countInRemaining=count;engine.countInRequest=count?count:-1;engine.recordInput=true;engine.playing=true;notify(L"Recording armed inputs to separate Playlist tracks");
-        }catch(const std::exception&e){engine.recordInput=false;engine.stop();audioRecording=recording=false;for(auto&take:engine.multiRecorders)take->capture->stop();engine.multiRecorders.clear();audioRecordTrack=-1;publish();restartInput();error(e.what());}
+            engine.recordPair=usingAsio()?0:project.tracks[audioRecordTrack].inputPair;audioRecording=recording=true;publish();engine.beat=takeMode==1?std::max(0.,recordFirst-4):audioRecordBeat;engine.start(desiredAudio);auto meter=songClock(project).meterAt(audioRecordBeat);double count=countInMidi&&!wasPlaying?countInBars*meter.numerator*4./meter.denominator:0;engine.countInRemaining=count;engine.countInRequest=count?count:-1;engine.recordInput=true;engine.playing=true;notify(L"Recording armed inputs to separate Playlist tracks");
+        }catch(const std::exception&e){engine.recordInput=false;engine.stop();engine.punchFirst=engine.punchLast=-1;audioRecording=recording=false;for(auto&take:engine.multiRecorders)take->capture->stop();engine.multiRecorders.clear();audioRecordTrack=-1;publish();restartInput();error(e.what());}
     }
     void finishAudioRecording(){
-        if(!audioRecording)return;engine.recordInput=false;engine.stop();audioRecording=recording=false;for(auto&take:engine.multiRecorders)take->capture->stop();bool saved=false;int errors=0;unsigned gaps=0;
-        for(auto&take:engine.multiRecorders){gaps+=take->capture->droppedPackets.load();if(!take->capture->recordedFrames)continue;try{auto sample=readWav(take->path);if(take->track<0||take->track>=(int)project.tracks.size())continue;if(!saved){history();saved=true;}auto&t=project.tracks[take->track];double duration=sample->left.size()/double(sample->rate),latency=(engine.latencyMs.load()+(usingAsio()?engine.inputLatencyMs.load():sourceCapture(t.inputPair).latencyMs.load()+1000./30))/1000.;Clip clip;clip.beat=audioRecordBeat;clip.offset=latency<duration*.5?latency:0;clip.length=songClock(project).beat(songClock(project).seconds(clip.beat)+duration-clip.offset)-clip.beat;clip.name=t.name+" / Take "+std::to_string(t.clips.size()+1);clip.audio=sample;t.clips.push_back(clip);project.bars=std::min(4096,std::max(project.bars,barsForEnd(clip.beat+clip.length)));}catch(...){errors++;}}
+        if(!audioRecording)return;engine.recordInput=false;engine.stop();engine.punchFirst=engine.punchLast=-1;audioRecording=recording=false;for(auto&take:engine.multiRecorders)take->capture->stop();bool saved=false;int errors=0;unsigned gaps=0;
+        for(auto&take:engine.multiRecorders){gaps+=take->capture->droppedPackets.load();if(!take->capture->recordedFrames)continue;try{auto sample=readWav(take->path);if(take->track<0||take->track>=(int)project.tracks.size())continue;if(!saved){history();saved=true;}auto&t=project.tracks[take->track];double duration=sample->left.size()/double(sample->rate),latency=(engine.latencyMs.load()+(usingAsio()?engine.inputLatencyMs.load():sourceCapture(t.inputPair).latencyMs.load()+1000./30))/1000.;Clip clip;clip.beat=audioRecordBeat;clip.offset=takeMode==1?0:latency<duration*.5?latency:0;clip.length=songClock(project).beat(songClock(project).seconds(clip.beat)+duration-clip.offset)-clip.beat;clip.name=t.name+" / Take "+std::to_string(t.clips.size()+1);clip.audio=sample;
+            if(takeMode){
+                auto time=songClock(project);double lap=time.duration(recordFirst,recordLast);
+                if(lap<=0)continue;
+                int id=0;for(auto&c:t.clips)id=std::max(id,c.take);
+                bool first=true;
+                for(double off=clip.offset;off<duration-.005&&t.clips.size()<10000;off+=lap){
+                    Clip part=clip;part.take=++id;part.offset=off;
+                    part.length=std::min(recordLast-recordFirst,time.beat(time.seconds(recordFirst)+duration-off)-recordFirst);
+                    if(part.length<.001)break;
+                    part.name=t.name+" / Take "+std::to_string(id);
+                    part.muted=!first&&duration-off<lap*.95;
+                    if(!part.muted)for(auto&prior:t.clips)if(prior.audio&&prior.beat<recordFirst+part.length&&prior.beat+prior.length>recordFirst&&!prior.warp&&!prior.take)prior.take=++id;
+                    t.clips.push_back(part);
+                    if(!part.muted)setComp(t,part.take,recordFirst,recordFirst+part.length,time);
+                    first=false;if(takeMode!=2)break;
+                }
+            }else t.clips.push_back(clip);project.bars=std::min(4096,std::max(project.bars,barsForEnd(clip.beat+clip.length)));}catch(...){errors++;}}
         engine.multiRecorders.clear();audioRecordTrack=-1;if(saved){changed();notify(errors?L"Some takes could not be read; the remaining takes were saved":gaps?L"Takes saved with disk queue gaps":L"Audio takes added to their armed tracks");}else notify(L"The take is empty; check the selected inputs");publish();restartInput();
     }
     void liveRecordingClip(Painter&p,int track,float y,float unit,float trackHeight){

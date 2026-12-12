@@ -3,6 +3,8 @@
 #include <functional>
 
 namespace vamp {
+class HostedUnit;
+class PluginBridge;
 class NativeEffect;
 class Vst2Host;
 struct AraTrackContext;struct AraTransportRequest;
@@ -13,6 +15,9 @@ struct PluginParameter{uint32_t id;std::string name,unit;};
 struct PluginTouch{uint32_t id=0;uint64_t time=0;};
 class Plugin {
 public:
+    std::shared_ptr<HostedUnit>unit;std::shared_ptr<PluginBridge>bridge;
+    bool openIsolated(const fs::path&,double,const Json&,std::string&);
+    bool isolate(double rate,std::string& error);bool bridgeFailed()const;
     struct Impl; std::unique_ptr<Impl> impl;std::unique_ptr<NativeEffect>native;std::unique_ptr<Vst2Host>vst2;
     Plugin();~Plugin();Plugin(const Plugin&)=delete;Plugin&operator=(const Plugin&)=delete;
     bool load(const fs::path&path,double rate,std::string&error,const AraTrackContext*ara=nullptr);

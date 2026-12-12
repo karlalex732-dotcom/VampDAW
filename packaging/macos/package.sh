@@ -8,6 +8,8 @@ resources="$app/Contents/Resources"
 mkdir -p "$resources/licenses" "$root/dist/macos-arm64"
 cp "$root/assets/pluto-realistic.icns" "$resources/pluto-realistic.icns"
 cp "$root/assets/pluto-realistic.png" "$resources/pluto-realistic.png"
+cp "$root/third_party/link/LICENSE.md" "$resources/licenses/Link-GPL.txt"
+cp "$root/third_party/link/LICENSE_1_0.txt" "$resources/licenses/Asio-BSL.txt"
 cp "$root/LICENSE.txt" "$resources/licenses/VampDAW-GPLv3.txt"
 cp "$root/THIRD_PARTY_NOTICES.txt" "$resources/licenses/THIRD_PARTY_NOTICES.txt"
 if [[ -f "$root/packaging/macos/ffmpeg" ]]; then

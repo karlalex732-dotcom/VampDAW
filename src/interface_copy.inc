@@ -112,6 +112,7 @@
     {L"Typing keyboard → Piano", L"Musical Typing", L"Игра с клавиатуры"},
     {L"Metronome", L"Metronome", L"Метроном"},
     {L"MIDI count-in", L"Recording Count-in", L"Отсчёт перед записью"},
+    {L"Production Tools", L"Production Tools", L"Создание музыки"},
     {L"Night Desk / Song tools…", L"Project Tools", L"Инструменты проекта"},
     {L"Tempo & time signatures…", L"Tempo and Meter", L"Темп и размер"},
     {L"Warp audio clip…", L"Warp Audio", L"Синхронизация аудио"},

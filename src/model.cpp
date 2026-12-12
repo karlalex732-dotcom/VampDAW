@@ -40,18 +40,38 @@ static std::shared_ptr<Sample>readProjectAudio(const fs::path&file,const fs::pat
     if(projectSamples&&!path.empty()){auto i=projectSamples->find(path);if(i!=projectSamples->end())return i->second;}
     try{if(path.empty())throw std::runtime_error("The previous version saved an empty audio path");return readAudio(path);}catch(const std::runtime_error&e){auto missing=std::make_shared<Sample>();missing->path=path;missing->missing=true;missing->loadError=e.what();if(projectSamples&&!path.empty())(*projectSamples)[path]=missing;return missing;}
 }
-static Json notesJson(const std::vector<Note>&notes){Json a=Json::array();for(auto&n:notes)a.push_back({n.beat,n.length,n.pitch,n.velocity,n.pan,n.fine,n.channel,n.muted});return a;}
-static std::vector<Note>readNotes(const Json&a,double length){std::vector<Note>notes;if(!a.is_array()||a.size()>100000)throw std::runtime_error("Invalid note list");for(auto&n:a)if(n.is_array()&&n.size()>=4){Note note{clamp(n[0].get<double>(),0,length),clamp(n[1].get<double>(),.00001,256),(int)clamp(n[2].get<int>(),0,127),(float)clamp(n[3].get<double>(),0,1)};if(n.size()>4)note.pan=(float)clamp(n[4].get<double>(),-1,1);if(n.size()>5)note.fine=(float)clamp(n[5].get<double>(),-200,200);if(n.size()>6)note.channel=(int)clamp(n[6].get<int>(),0,15);if(n.size()>7)note.muted=n[7].get<bool>();notes.push_back(note);}return notes;}
+static Json notesJson(const std::vector<Note>&notes){Json a=Json::array();for(auto&n:notes){
+    a.push_back({n.beat,n.length,n.pitch,n.velocity,n.pan,n.fine,n.channel,n.muted});
+    if(n.articulation>=0||n.fixedPitch||!n.expression.empty()){
+        auto& row=a.back();row.push_back(n.articulation);row.push_back(n.fixedPitch);row.push_back(Json::array());
+        for(auto&pt:n.expression)row.back().push_back({pt.beat,pt.message});
+    }
+}return a;}
+static std::vector<Note>readNotes(const Json&a,double length){std::vector<Note>notes;if(!a.is_array()||a.size()>100000)throw std::runtime_error("Invalid note list");for(auto&n:a)if(n.is_array()&&n.size()>=4){Note note{clamp(n[0].get<double>(),0,length),clamp(n[1].get<double>(),.00001,256),(int)clamp(n[2].get<int>(),0,127),(float)clamp(n[3].get<double>(),0,1)};if(n.size()>4)note.pan=(float)clamp(n[4].get<double>(),-1,1);if(n.size()>5)note.fine=(float)clamp(n[5].get<double>(),-200,200);if(n.size()>6)note.channel=(int)clamp(n[6].get<int>(),0,15);if(n.size()>7)note.muted=n[7].get<bool>();if(n.size()>8)note.articulation=(int)clamp(n[8].get<int>(),-1,127);
+    if(n.size()>9)note.fixedPitch=n[9].get<bool>();
+    if(n.size()>10){
+        if(!n[10].is_array()||n[10].size()>4096)throw std::runtime_error("Invalid note expression");
+        for(auto&pt:n[10]){
+            uint32_t m=pt.at(1).get<uint32_t>()&0x7f7fff;
+            if((m&0xf0)==0xe0||(m&0xf0)==0xd0||(m&0xfff0)==0x4ab0)
+                note.expression.push_back({clamp(pt.at(0).get<double>(),0,note.length),m});
+        }
+    }
+    notes.push_back(std::move(note));}return notes;}
 
 static Json trackJson(const Track&t,const fs::path&destination){
     Json a={{"bus",t.bus},{"channelMode",t.channelMode},{"fxCollapsed",t.fxCollapsed},{"automationRead",t.automationRead},{"channelEqEnabled",t.channelEqEnabled},{"channelEqState",t.channelEqState},{"playlistHeight",t.playlistHeight},{"name",t.name},{"color",t.color},{"sound",t.sound},{"volume",t.volume},{"pan",t.pan},{"mute",t.mute},{"solo",t.solo},{"external",t.external},{"midiChannel",t.midiChannel},{"patternLength",t.patternLength},
         {"folder",t.folder},{"automationEnabled",t.automationEnabled},{"automationTarget",t.automationTarget},{"automationSlot",t.automationSlot},{"automationParam",t.automationParam},{"automationName",t.automationName},
         {"pluginSourceTrack",t.pluginSourceTrack},{"pluginSourceSlot",t.pluginSourceSlot},{"pluginSourceBus",t.pluginSourceBus},{"pluginSourceChannel",t.pluginSourceChannel},{"plugins",t.pluginPaths},{"pluginStates",t.pluginStates},{"pluginBypass",t.pluginBypass},{"activePattern",t.activePattern},{"patternName",t.patternName},{"output",t.output},{"monitor",t.monitor},{"armed",t.armed},{"inputPair",t.inputPair},{"audioInput",t.audioInput},{"inputMode",t.inputMode},{"asioInputPair",t.asioInputPair},{"inputDevice",t.inputDevice},{"notes",notesJson(t.notes)},{"sampler",t.sampler},{"chromatic",t.chromatic},{"oneShot",t.oneShot},{"rootNote",t.rootNote},{"sampleBpm",t.sampleBpm},{"sampleKey",t.sampleKey}};
+    a["vca"]=t.vca;a["transpose"]=t.transpose;a["arp"]=t.arp;a["dynamics"]=t.dynamics;
+    a["followChords"]=t.followChords;a["mpe"]=t.mpe;a["articulations"]=t.articulations;
+    a["scenes"]=t.scenes;a["isolated"]=t.isolated;
+    for(auto&z:t.zones)if(z.sample)a["zones"].push_back({z.root,z.low,z.high,projectMediaPath(z.sample->path,destination)});
     for(auto&state:a["pluginStates"])compactPluginState(state);
     if(t.frozen&&t.freezeAudio){a["freeze"]={{"audio",projectMediaPath(t.freezeAudio->path,destination)},{"bpm",t.freezeBpm}};}
     a["slices"]=Json::array();for(auto&slice:t.slices)a["slices"].push_back({slice.start,slice.end,slice.semitones,slice.gain,slice.reverse});
     a["patterns"]=Json::array();for(auto&p:t.patterns)a["patterns"].push_back({{"name",p.name},{"length",p.length},{"notes",notesJson(p.notes)}});
-    a["clips"]=Json::array();for(auto&c:t.clips){std::string path;if(c.audio){path=projectMediaPath(c.audio->path,destination);}a["clips"].push_back({c.beat,c.length,c.pattern,c.offset,c.gain,c.fadeIn,c.fadeOut,c.patternOffset,c.name,c.color,c.muted,path,c.warp,c.warpBpm,Json::array(),"",c.warpReferenceOffset,c.araId});}
+    a["clips"]=Json::array();for(auto&c:t.clips){std::string path;if(c.audio){path=projectMediaPath(c.audio->path,destination);}a["clips"].push_back({c.beat,c.length,c.pattern,c.offset,c.gain,c.fadeIn,c.fadeOut,c.patternOffset,c.name,c.color,c.muted,path,c.warp,c.warpBpm,Json::array(),"",c.warpReferenceOffset,c.araId,c.take});}
     for(size_t i=0;i<t.clips.size();i++){for(auto&w:t.clips[i].warpPoints)a["clips"][i][14].push_back({w.beat,w.second});if(auto ref=t.clips[i].warpReference){a["clips"][i][15]=projectMediaPath(ref->path,destination);}}
     a["automation"]=Json::array();for(auto&v:t.automation)a["automation"].push_back({v.beat,v.value});
     a["automationLanes"]=Json::array();for(auto&lane:t.automationLanes){Json points=Json::array();for(auto&point:lane.points)points.push_back({point.beat,point.value});a["automationLanes"].push_back({{"target",lane.target},{"slot",lane.slot},{"parameter",lane.parameter},{"name",lane.name},{"enabled",lane.enabled},{"points",points}});}
@@ -65,11 +85,25 @@ static Track readTrack(const Json&a,const fs::path&source,int bars){
     Track t;t.bus=a.value("bus",false);t.channelMode=(int)clamp(a.value("channelMode",0),0,2);t.fxCollapsed=a.value("fxCollapsed",false);t.automationRead=a.value("automationRead",true);t.channelEqEnabled=a.value("channelEqEnabled",false);t.channelEqState=a.value("channelEqState",Json::object());t.playlistHeight=(float)clamp(a.value("playlistHeight",0.),0,600);if(t.playlistHeight>0)t.playlistHeight=std::max(24.f,t.playlistHeight);t.folder=a.value("folder",-1);t.name=a.value("name","Track");t.color=(int)clamp(a.value("color",0),0,0x1ffffff);t.sound=(int)clamp(a.value("sound",0),-1,7);t.volume=(float)clamp(a.value("volume",.65),0,1.5);t.pan=(float)clamp(a.value("pan",0.),-1,1);t.mute=a.value("mute",false);t.solo=a.value("solo",false);
     t.external=a.value("external",false);t.midiChannel=(int)clamp(a.value("midiChannel",1),1,16);t.patternLength=clamp(a.value("patternLength",4.),.25,256);t.automationEnabled=a.value("automationEnabled",false);
     t.automationTarget=(int)clamp(a.value("automationTarget",0),0,2);t.automationSlot=(int)clamp(a.value("automationSlot",-1),-1,2147483646);t.automationParam=a.value("automationParam",uint32_t(0));t.automationName=a.value("automationName","Volume");
+    t.vca=(int)clamp(a.value("vca",0),0,8);t.transpose=(int)clamp(a.value("transpose",0),-48,48);
+    t.arp=(int)clamp(a.value("arp",0),0,4);t.dynamics=(float)clamp(a.value("dynamics",1.),.05,3);
+    t.mpe=a.value("mpe",false);t.followChords=a.value("followChords",false);
+    if(a.contains("articulations"))for(auto&k:a.at("articulations")){
+        if(t.articulations.size()>=128)break;
+        t.articulations.emplace_back(k.at(0).get<std::string>().substr(0,512),(int)clamp(k.at(1).get<int>(),0,127));
+    }
+    if(a.contains("isolated")&&a["isolated"].is_array())t.isolated=a["isolated"].get<std::vector<bool>>();
+    if(a.contains("zones"))for(auto&z:a.at("zones")){
+        if(t.zones.size()>=128)throw std::runtime_error("Too many velocity layers");
+        t.zones.push_back({(int)clamp(z.at(0).get<int>(),0,127),(int)clamp(z.at(1).get<int>(),1,127),
+            (int)clamp(z.at(2).get<int>(),1,127),readProjectAudio(fs::path(wide(z.at(3).get<std::string>())),source)});
+    }
     if(a.contains("notes"))t.notes=readNotes(a["notes"],t.patternLength);
     if(a.contains("patterns")){if(a["patterns"].size()>255)throw std::runtime_error("Maximum 256 patterns per track");for(auto&item:a["patterns"]){Pattern p;p.name=item.value("name","Pattern");p.length=clamp(item.value("length",4.),.25,256);p.notes=readNotes(item.value("notes",Json::array()),p.length);t.patterns.push_back(std::move(p));}}
+    if(a.contains("scenes")&&a["scenes"].is_array())for(size_t i=0;i<std::min(t.scenes.size(),a["scenes"].size());i++)t.scenes[i]=(int)clamp(a["scenes"][i].get<int>(),0,t.patterns.size()+1);
     t.activePattern=(int)clamp(a.value("activePattern",0),0,t.patterns.size());t.patternName=a.value("patternName","Pattern 1");
     if(a.contains("clips")){if(a["clips"].size()>10000)throw std::runtime_error("Too many clips");for(auto&c:a["clips"])if(c.size()>=2)t.clips.push_back({clamp(c[0].get<double>(),0,bars*4.),clamp(c[1].get<double>(),.001,bars*4.),c.size()>2?(int)clamp(c[2].get<int>(),0,t.patterns.size()):0,c.size()>3?clamp(c[3].get<double>(),0,86400):0,c.size()>4?(float)clamp(c[4].get<double>(),0,4):1,c.size()>5?clamp(c[5].get<double>(),0,86400):0,c.size()>6?clamp(c[6].get<double>(),0,86400):0,c.size()>7?clamp(c[7].get<double>(),0,256):0,c.size()>8?c[8].get<std::string>():"",c.size()>9?(int)clamp(c[9].get<int>(),-1,0x1ffffff):-1,c.size()>10?c[10].get<bool>():false});if(a.contains("clips"))for(size_t i=0,n=0;i<a["clips"].size();i++){auto&c=a["clips"][i];if(c.size()<2)continue;if(c.size()>11&&!c[11].get<std::string>().empty()){t.clips[n].audio=readProjectAudio(fs::path(wide(c[11].get<std::string>())),source);}n++;}}
-    if(a.contains("clips")){for(size_t i=0,n=0;i<a["clips"].size();i++){auto&c=a["clips"][i];if(c.size()<2)continue;auto&clip=t.clips[n++];if(c.size()>15&&!c[15].get<std::string>().empty()){clip.warpReference=readProjectAudio(fs::path(wide(c[15].get<std::string>())),source);}if(c.size()>16)clip.warpReferenceOffset=c[16].get<double>();if(c.size()>17){clip.araId=c[17].get<std::string>();if(clip.araId.size()>80)throw std::runtime_error("Invalid ARA clip ID");}if(c.size()>12)clip.warp=c[12].get<bool>();if(c.size()>13)clip.warpBpm=clamp(c[13].get<double>(),10,999);if(c.size()>14){auto&points=c[14];if(!points.is_array()||points.size()>256)throw std::runtime_error("Invalid Warp marker list");for(auto&w:points){if(!w.is_array()||w.size()!=2)throw std::runtime_error("Invalid Warp marker");clip.warpPoints.push_back({w[0].get<double>(),w[1].get<double>()});}}}}
+    if(a.contains("clips")){for(size_t i=0,n=0;i<a["clips"].size();i++){auto&c=a["clips"][i];if(c.size()<2)continue;auto&clip=t.clips[n++];if(c.size()>18)clip.take=(int)clamp(c[18].get<int>(),0,1000000);if(c.size()>15&&!c[15].get<std::string>().empty()){clip.warpReference=readProjectAudio(fs::path(wide(c[15].get<std::string>())),source);}if(c.size()>16)clip.warpReferenceOffset=c[16].get<double>();if(c.size()>17){clip.araId=c[17].get<std::string>();if(clip.araId.size()>80)throw std::runtime_error("Invalid ARA clip ID");}if(c.size()>12)clip.warp=c[12].get<bool>();if(c.size()>13)clip.warpBpm=clamp(c[13].get<double>(),10,999);if(c.size()>14){auto&points=c[14];if(!points.is_array()||points.size()>256)throw std::runtime_error("Invalid Warp marker list");for(auto&w:points){if(!w.is_array()||w.size()!=2)throw std::runtime_error("Invalid Warp marker");clip.warpPoints.push_back({w[0].get<double>(),w[1].get<double>()});}}}}
     if(a.contains("automation")){if(a["automation"].size()>100000)throw std::runtime_error("Too many automation points");for(auto&v:a["automation"])if(v.size()==2)t.automation.push_back({clamp(v[0].get<double>(),0,bars*4.),(float)clamp(v[1].get<double>(),0,1)});}
     std::stable_sort(t.automation.begin(),t.automation.end(),[](auto&a,auto&b){return a.beat<b.beat;});
     if(a.contains("automationLanes")){if(a["automationLanes"].size()>63)throw std::runtime_error("Maximum 64 automation lanes per channel");for(auto&item:a["automationLanes"]){AutomationLane lane;lane.target=(int)clamp(item.value("target",0),0,2);lane.slot=(int)clamp(item.value("slot",-1),-1,2147483646);lane.parameter=item.value("parameter",uint32_t(0));lane.name=item.value("name","Volume");lane.enabled=item.value("enabled",true);auto&points=item.at("points");if(!points.is_array()||points.size()>100000)throw std::runtime_error("Invalid automation lane");for(auto&point:points)if(point.size()==2)lane.points.push_back({clamp(point[0].get<double>(),0,bars*4.),(float)clamp(point[1].get<double>(),0,1)});std::stable_sort(lane.points.begin(),lane.points.end(),[](auto&a,auto&b){return a.beat<b.beat;});t.automationLanes.push_back(std::move(lane));}}
@@ -84,6 +118,8 @@ static Track readTrack(const Json&a,const fs::path&source,int bars){
     if(a.contains("sends")){if(a["sends"].size()>TrackCount)throw std::runtime_error("Too many sends");for(auto&s:a["sends"])t.sends.push_back({(int)clamp(s.value("target",MasterChannel),0,MasterChannel),(float)clamp(s.value("gain",.25),0,1.5),s.value("sidechain",false),s.value("preFader",false)});}return t;
 }
 Json projectJson(const Project&p,const fs::path&destination){bool ara=false;for(auto&t:p.tracks)for(auto&state:t.pluginStates)ara|=state.is_object()&&state.contains("ara");Json j={{"format","VampDAW"},{"version",10},{"name",p.name},{"bpm",p.bpm},{"bars",p.bars},{"loop",p.loop},{"rangeEnabled",p.rangeEnabled},{"loopStart",p.loopStart},{"loopEnd",p.loopEnd},{"master",trackJson(p.master,destination)},{"tracks",Json::array()}};
+    j["crossfades"]=p.crossfades;j["vcaDb"]=p.vcaDb;
+    for(auto&ch:p.chords)j["chords"].push_back({ch.beat,ch.root,ch.quality});
     j["folders"]=Json::array();for(auto&f:p.folders)j["folders"].push_back({{"id",f.id},{"parent",f.parent},{"name",f.name},{"collapsed",f.collapsed},{"playlistHeight",f.playlistHeight}});j["markers"]=Json::array();for(auto&m:p.markers)j["markers"].push_back({m.beat,m.name,m.color});for(auto&t:p.tracks)j["tracks"].push_back(trackJson(t,destination));
     j["tempoMap"]=Json::array();for(auto&t:p.tempoMap)j["tempoMap"].push_back({t.beat,t.bpm,t.ramp});j["meterMap"]=Json::array();for(auto&m:p.meterMap)j["meterMap"].push_back({m.beat,m.numerator,m.denominator});
     j["grooves"]=Json::array();for(auto&g:p.grooves){Json hits=Json::array();for(auto&h:g.hits)hits.push_back({h.beat,h.offset,h.velocity});j["grooves"].push_back({{"name",g.name},{"length",g.length},{"grid",g.grid},{"hits",hits}});}
@@ -92,6 +128,16 @@ Project projectFromJson(const Json&j,const fs::path&source){
     struct SamplesScope{std::map<fs::path,std::shared_ptr<Sample>>samples;bool owner;SamplesScope():owner(projectSamples==nullptr){if(owner)projectSamples=&samples;}~SamplesScope(){if(owner)projectSamples=nullptr;}}scope;
     int version=j.value("version",0);if(j.value("format","")!="VampDAW"||(version<1||version>10))throw std::runtime_error("Unsupported VampDAW project version");
     Project p;p.rangeEnabled=j.value("rangeEnabled",true);
+    p.crossfades=j.value("crossfades",false);
+    if(j.contains("vcaDb")&&j["vcaDb"].is_array())for(size_t i=0;i<std::min(p.vcaDb.size(),j["vcaDb"].size());i++)
+        p.vcaDb[i]=(float)clamp(j["vcaDb"][i].get<double>(),-96,12);
+    if(j.contains("chords")){
+        for(auto&ch:j["chords"]){
+            if(p.chords.size()>=4096)throw std::runtime_error("Too many chord changes");
+            p.chords.push_back({clamp(ch.at(0).get<double>(),0,16384),(int)clamp(ch.at(1).get<int>(),0,11),(int)clamp(ch.at(2).get<int>(),0,4)});
+        }
+        std::stable_sort(p.chords.begin(),p.chords.end(),[](auto&a,auto&b){return a.beat<b.beat;});
+    }
     auto readMap=[&](const char*key,int max){if(j.contains(key)&&(!j[key].is_array()||j[key].size()>(size_t)max))throw std::runtime_error("Invalid song data list");};readMap("tempoMap",2048);readMap("meterMap",1024);readMap("grooves",64);readMap("versions",16);
     if(j.contains("tempoMap"))for(auto&t:j["tempoMap"]){if(!t.is_array()||(t.size()!=2&&t.size()!=3))throw std::runtime_error("Invalid tempo point");p.tempoMap.push_back({t[0].get<double>(),t[1].get<double>(),t.size()>2?t[2].get<bool>():false});}
     if(j.contains("meterMap"))for(auto&m:j["meterMap"]){if(!m.is_array()||m.size()!=3)throw std::runtime_error("Invalid meter point");p.meterMap.push_back({m[0].get<double>(),m[1].get<int>(),m[2].get<int>()});}
@@ -107,7 +153,7 @@ static bool persistMemoryAudio(const Project&p,const fs::path&project){
     static std::atomic<unsigned>serial{0};std::set<Sample*>seen;bool saved=false;
     auto save=[&](const std::shared_ptr<Sample>&s){if(!s||s->missing||!s->path.empty()||!seen.insert(s.get()).second)return;if(s->left.empty()||s->left.size()!=s->right.size()||s->left.size()>64ull*1024*1024||s->rate<8000||s->rate>384000)throw std::runtime_error("Cannot save invalid in-memory audio");auto folder=project.parent_path()/L"assets";fs::create_directories(folder);auto file=folder/(L"Audio-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())+L"-"+std::to_wstring(serial++)+L".wav");auto temporary=file;temporary+=L".tmp";
         try{{std::ofstream out(temporary,std::ios::binary);auto u16=[&](uint16_t v){out.write((char*)&v,2);};auto u32=[&](uint32_t v){out.write((char*)&v,4);};uint32_t bytes=(uint32_t)(s->left.size()*8);out.write("RIFF",4);u32(bytes+36);out.write("WAVEfmt ",8);u32(16);u16(3);u16(2);u32(s->rate);u32(s->rate*8);u16(8);u16(32);out.write("data",4);u32(bytes);std::array<float,MaxBlock*2>buffer{};for(size_t at=0;at<s->left.size();at+=MaxBlock){size_t n=std::min<size_t>(MaxBlock,s->left.size()-at);for(size_t i=0;i<n;i++){buffer[i*2]=s->left[at+i];buffer[i*2+1]=s->right[at+i];}out.write((char*)buffer.data(),n*8);}out.flush();if(!out)throw std::runtime_error("Cannot save project audio asset");}if(!MoveFileExW(temporary.c_str(),file.c_str(),MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Cannot finish project audio asset");s->path=fs::absolute(file);saved=true;}catch(...){DeleteFileW(temporary.c_str());throw;}};
-    auto track=[&](const Track&t){save(t.sample);save(t.freezeAudio);for(auto&c:t.clips){save(c.audio);save(c.warpReference);}};auto snapshot=[&](const Project&v){for(auto&t:v.tracks)track(t);track(v.master);};snapshot(p);for(auto&v:p.versions)if(v.snapshot)snapshot(*v.snapshot);if(p.abWorking)snapshot(*p.abWorking);return saved;
+    auto track=[&](const Track&t){save(t.sample);save(t.freezeAudio);for(auto&z:t.zones)save(z.sample);for(auto&c:t.clips){save(c.audio);save(c.warpReference);}};auto snapshot=[&](const Project&v){for(auto&t:v.tracks)track(t);track(v.master);};snapshot(p);for(auto&v:p.versions)if(v.snapshot)snapshot(*v.snapshot);if(p.abWorking)snapshot(*p.abWorking);return saved;
 }
 void saveProject(const Project&p,const fs::path&path){
     auto document=projectJson(p,path);if(persistMemoryAudio(p,path))document=projectJson(p,path);

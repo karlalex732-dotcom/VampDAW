@@ -314,9 +314,151 @@ class Importer:
         if not self.project['tracks']:self.add_track(track('Track 1'))
         self.warn('FLP channels become editable VampDAW tracks. Source playlist lanes, mixer routing, plugin states, automation, channel envelopes and time-stretch are not recreated. Choose instruments for imported MIDI tracks.')
         if not playlists and patterns:self.warn('No supported playlist was found; patterns are available in Project Pool.')
+
+    def dawproject(self):
+        import zipfile
+        with zipfile.ZipFile(self.source) as z:
+            infos=z.infolist()
+            if len(infos)>25000 or sum(i.file_size for i in infos)>8*1024**3:
+                raise ValueError('DAWproject exceeds 8 GiB or 25000 entries')
+            if z.getinfo('project.xml').file_size>64*1024*1024:raise ValueError('Project XML is too large')
+            xml=z.read('project.xml')
+            if b'<!DOCTYPE' in xml.upper() or b'<!ENTITY' in xml.upper():raise ValueError('Unsupported XML declaration')
+            root=ET.fromstring(xml)
+            for e in root.iter():e.tag=e.tag.rsplit('}',1)[-1]
+            tempo=root.find('./Transport/Tempo')
+            if tempo is not None:self.set_tempo(number(tempo.get('value'),120))
+            by_id={};params={};assets={}
+            for item in root.findall('./Structure//Track'):
+                ch=item.find('Channel')
+                if ch is None:continue
+                t=track(item.get('name','Track'))
+                if ch.get('role')=='master':self.project['master']=t
+                else:self.add_track(t)
+                by_id[item.get('id')]=t
+                for prop,key,initial in [('Volume','volume',1.),('Pan','pan',.5)]:
+                    par=ch.find(prop)
+                    if par is not None:
+                        num=number(par.get('value'),initial)
+                        t[key]=num if key=='volume' else num*2-1
+                        if par.get('id'):params[par.get('id')]=0 if key=='volume' else 1
+                mute=ch.find('Mute');t['mute']=mute is not None and mute.get('value')=='true'
+                t['solo']=ch.get('solo')=='true'
+                if ch.find('./Devices/*') is not None:self.warn('Reassign devices on '+t['name'])
+            for lane in root.findall('./Arrangement//Lanes'):
+                t=by_id.get(lane.get('track'))
+                if not t:continue
+                for pts in lane.findall('./Points'):
+                    target=pts.find('Target');idx=params.get(target.get('parameter')) if target is not None else None
+                    if idx is None:self.warn('Unsupported automation target');continue
+                    data=[[number(p.get('time')),number(p.get('value'))] for p in pts.findall('RealPoint')]
+                    t.setdefault('automationLanes',[]).append(dict(target=idx,points=data,name=('Volume','Pan')[idx],enabled=True))
+                for c in lane.findall('./Clips/Clip'):
+                    when=number(c.get('time'));duration=number(c.get('duration'),4)
+                    offset=number(c.get('playStart'));name=c.get('name','');muted=c.get('enable')=='false'
+                    audio=c.find('.//Audio')
+                    if audio is not None:
+                        ref=audio.find('File');key=ref.get('path','') if ref is not None else ''
+                        if key not in assets:
+                            assets[key]=''
+                            ext=Path(key).suffix.lower()
+                            if key in z.namelist() and ext in ['.wav','.aiff','.aif','.flac','.mp3','.ogg','.m4a'] and z.getinfo(key).file_size<2**31:
+                                path=self.output/('embedded-'+str(len(assets))+ext)
+                                with z.open(key) as src,path.open('xb') as dst:
+                                    import shutil
+                                    shutil.copyfileobj(src,dst,1024*1024)
+                                assets[key]=self.audio(path)
+                            else:self.warn('External or missing media skipped: '+key)
+                        if c.find('.//Warps') is not None:self.warn('Review warped audio timing')
+                        if c.get('contentTimeUnit')!='seconds':offset*=60/self.project['bpm']
+                        t['clips'].append(clip(when,duration,offset=offset,name=name,audio=assets[key],muted=muted or not assets[key]))
+                        continue
+                    notes=c.find('.//Notes')
+                    if notes is None:continue
+                    parts=[]
+                    for n in notes.findall('Note'):
+                        parts.append([number(n.get('time')),number(n.get('duration'),.25),int(number(n.get('key'),60)),number(n.get('vel'),.8),0,0,int(number(n.get('channel')))])
+                    length=number(c.get('loopEnd'),max(duration,offset+duration))
+                    if length>256:self.warn('MIDI clip truncated to 256 beats on '+t['name'])
+                    if len(t['patterns'])>=255:raise ValueError('Too many patterns in one track')
+                    t['patterns'].append(dict(name=name or 'MIDI',length=min(256,length),notes=parts))
+                    entry=clip(when,duration,len(t['patterns']),name=name,muted=muted);entry[7]=offset
+                    t['clips'].append(entry)
+            self.warn('Review routing, tempo changes and device assignments after exchange.')
+
+    def write_exchange(self):
+        import zipfile
+        p=json.loads(self.source.read_text(encoding='utf-8'))
+        target=self.output/'Arrangement.dawproject'
+        def el(parent,tag,**kw):
+            return ET.SubElement(parent,tag,{k:str(v).lower() if isinstance(v,bool) else str(v) for k,v in kw.items()})
+        doc=ET.Element('Project',version='1.0')
+        el(doc,'Application',name='Pluto',version='0.6.0')
+        tr=el(doc,'Transport');el(tr,'Tempo',unit='bpm',value=p['bpm'],id='tempo')
+        el(tr,'TimeSignature',numerator=4,denominator=4,id='meter')
+        st=el(doc,'Structure');lanes=el(el(doc,'Arrangement',id='arr'),'Lanes',id='timeline',timeUnit='beats')
+        files={}
+        def export_asset(file):
+            path=Path(file)
+            if not path.is_absolute():path=self.source.parent/path
+            path=path.resolve()
+            if not path.is_file() or path.suffix.lower() not in ('.wav','.aiff','.flac','.mp3','.ogg','.m4a','.aif'):
+                self.warn('Audio file missing or unsupported: '+str(path));return ''
+            if path not in files:files[path]='Audio/Media-'+str(len(files)+1)+path.suffix.lower()
+            return files[path]
+        for i,t in enumerate(p['tracks']+[p['master']]):
+            self.status('DAWproject',.8*i/max(1,len(p['tracks'])))
+            master=i==len(p['tracks']);s=str(i)
+            track_node=el(st,'Track',id='track'+s,name=t.get('name','Track'),contentType='audio notes',loaded=True)
+            ch=el(track_node,'Channel',id='master' if master else 'channel'+s,audioChannels=2,role='master' if master else 'regular',solo=t.get('solo',False))
+            if not master:ch.set('destination','master')
+            el(ch,'Mute',value=t.get('mute',False),id='mute'+s)
+            el(ch,'Pan',value=(1+t.get('pan',0))/2,unit='normalized',min=0,max=1,id='pan'+s)
+            el(ch,'Volume',value=t.get('volume',1),unit='linear',min=0,max=2,id='vol'+s)
+            lane=el(lanes,'Lanes',id='lane'+s,track='track'+s)
+            clips=el(lane,'Clips',id='clips'+s)
+            for j,c in enumerate(t.get('clips',[])):
+                name=c[8];audio=c[11] or (t.get('sample') if not t.get('sampler') else '')
+                part=el(clips,'Clip',time=c[0],duration=c[1],name=name,enable=not c[10])
+                cid=s+'_'+str(j)
+                if audio:
+                    path=export_asset(audio)
+                    if not path:clips.remove(part);continue
+                    part.set('contentTimeUnit','seconds');part.set('playStart',str(c[3]))
+                    wave=el(part,'Audio',id='a'+cid,algorithm='raw',channels=2,duration=c[3]+c[1]*60/p['bpm'])
+                    el(wave,'File',path=path,external=False)
+                else:
+                    pat=t['patterns'][c[2]-1] if c[2] else t
+                    part.set('playStart',str(c[7]));part.set('loopStart','0')
+                    part.set('loopEnd',str(pat.get('length',t.get('patternLength',4))))
+                    notes=el(part,'Notes',id='n'+cid)
+                    for n in pat.get('notes',[]):
+                        if len(n)>7 and n[7]:continue
+                        el(notes,'Note',time=n[0],duration=n[1],key=n[2],vel=n[3],channel=n[6] if len(n)>6 else 0)
+            curves=list(t.get('automationLanes',[]))
+            if t.get('automationEnabled'):curves.append(dict(target=t.get('automationTarget'),points=t.get('automation',[])))
+            for k,curve in enumerate(curves):
+                a=curve.get('target')
+                if a not in (0,1) or not curve.get('enabled',True) or not curve.get('points'):continue
+                ps=el(lane,'Points',id='pts'+s+'_'+str(k),unit='normalized' if a else 'linear',timeUnit='beats')
+                el(ps,'Target',parameter=('pan' if a else 'vol')+s)
+                for x,y in curve['points']:el(ps,'RealPoint',time=x,value=y,interpolation='linear')
+            if t.get('plugins') or t.get('sends') or t.get('zones'):self.warn('Devices, layered samples and sends omitted on '+t.get('name','Track'))
+        if p.get('tempoMap') or p.get('meterMap'):self.warn('Only initial tempo and 4/4 meter exported')
+        meta=ET.Element('MetaData');el(meta,'Title').text=p.get('name','Pluto')
+        with zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED) as z:
+            z.writestr('project.xml',ET.tostring(doc,encoding='utf-8',xml_declaration=True))
+            z.writestr('metadata.xml',ET.tostring(meta,encoding='utf-8',xml_declaration=True))
+            for path,key in files.items():z.write(path,key)
+        result=dict(passed=True,exchange=str(target),warnings=self.warnings)
+        (self.output/'report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+        return result
+
     def run(self):
         self.output.mkdir(parents=True,exist_ok=True)
-        if self.source.suffix.lower()=='.als':self.als()
+        if self.source.suffix.lower()=='.plutoexchange':return self.write_exchange()
+        if self.source.suffix.lower()=='.dawproject':self.dawproject()
+        elif self.source.suffix.lower()=='.als':self.als()
         elif self.source.suffix.lower()=='.flp':self.flp()
         else:raise ValueError('Choose an .als or .flp project.')
         if not self.project['tracks']:raise ValueError('No supported tracks or patterns were found in this project.')

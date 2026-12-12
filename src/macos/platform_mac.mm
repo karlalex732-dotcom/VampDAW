@@ -101,7 +101,7 @@ void setApplicationMenus(const std::vector<MenuGroup>& groups,bool russian){
     auto addGroup=[&](NSString* title){
         NSMenuItem* entry=[menu addItemWithTitle:title action:nil keyEquivalent:@""];
         NSMenu* group=[[NSMenu alloc] initWithTitle:title];
-        group.font=[NSFont fontWithName:@"Jura-Regular" size:14];
+        group.font=[NSFont fontWithName:@"Inter-Regular" size:14];
         entry.submenu=group;
         [group release];
         return group;
@@ -144,7 +144,7 @@ void setApplicationMenus(const std::vector<MenuGroup>& groups,bool russian){
 
 void initializeApplication(){
     for(NSString* weight in @[@"Regular",@"Bold"]){
-        NSString* font=[@"Jura-" stringByAppendingString:weight];
+        NSString* font=[@"Inter-" stringByAppendingString:weight];
         NSURL* url=[[NSBundle mainBundle] URLForResource:font withExtension:@"ttf" subdirectory:@"fonts"];
         if(url)CTFontManagerRegisterFontsForURL((CFURLRef)url,kCTFontManagerScopeProcess,nullptr);
     }
@@ -168,7 +168,7 @@ void showMainWindow(HWND handle){
     [window displayIfNeeded];
 }
 fs::path chooseFolder(HWND){auto panel=[NSOpenPanel openPanel];panel.canChooseFiles=NO;panel.canChooseDirectories=YES;panel.allowsMultipleSelection=NO;panel.title=@"Pluto Library Folder";if([panel runModal]!=NSModalResponseOK)return{};return fs::u8path(panel.URL.fileSystemRepresentation);}
-void setNativeAppearance(HWND h,COLORREF panel,COLORREF text,COLORREF accent){id object=(id)h;NSView*view=[object isKindOfClass:[NSWindow class]]?[(NSWindow*)object contentView]:[object isKindOfClass:[NSView class]]?object:nil;if(!view)return;view.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];NSWindow*window=view.window;if(window){window.backgroundColor=[NSColor colorWithRed:GetRValue(panel)/255. green:GetGValue(panel)/255. blue:GetBValue(panel)/255. alpha:1];window.titlebarAppearsTransparent=YES;}if([view isKindOfClass:[NSTableView class]])[(NSTableView*)view setBackgroundColor:themeColor(vamp::ui::nativePalette.field)];if([view isKindOfClass:[NSControl class]]){NSControl*control=(NSControl*)view;NSFont* face=[NSFont fontWithName:@"Jura-Regular" size:13];
+void setNativeAppearance(HWND h,COLORREF panel,COLORREF text,COLORREF accent){id object=(id)h;NSView*view=[object isKindOfClass:[NSWindow class]]?[(NSWindow*)object contentView]:[object isKindOfClass:[NSView class]]?object:nil;if(!view)return;view.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];NSWindow*window=view.window;if(window){window.backgroundColor=[NSColor colorWithRed:GetRValue(panel)/255. green:GetGValue(panel)/255. blue:GetBValue(panel)/255. alpha:1];window.titlebarAppearsTransparent=YES;}if([view isKindOfClass:[NSTableView class]])[(NSTableView*)view setBackgroundColor:themeColor(vamp::ui::nativePalette.field)];if([view isKindOfClass:[NSControl class]]){NSControl*control=(NSControl*)view;NSFont* face=[NSFont fontWithName:@"Inter-Regular" size:13];
         if(face){
             control.font=face;
             if([control isKindOfClass:[NSPopUpButton class]])[(NSPopUpButton*)control menu].font=face;
@@ -181,7 +181,7 @@ void setNativeAppearance(HWND h,COLORREF panel,COLORREF text,COLORREF accent){id
                         column.headerCell=header;
                         [header release];
                     }
-                    [(NSCell*)column.headerCell setFont:[NSFont fontWithName:@"Jura-Bold" size:12] ?: face];
+                    [(NSCell*)column.headerCell setFont:[NSFont fontWithName:@"Inter-Bold" size:12] ?: face];
                     if([column.dataCell respondsToSelector:@selector(setFont:)])[column.dataCell setFont:face];
                 }
             }
@@ -243,7 +243,7 @@ LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case TTM_ADDTOOL
         if(![control isKindOfClass:[NSTextField class]])return FALSE;
         auto* field=(NSTextField*)control;
         NSString* hint=ns(reinterpret_cast<LPCWSTR>(l)) ?: @"";
-        NSFont* font=[NSFont fontWithName:@"Jura-Regular" size:13];
+        NSFont* font=[NSFont fontWithName:@"Inter-Regular" size:13];
         if(font)field.placeholderAttributedString=[[[NSAttributedString alloc] initWithString:hint
             attributes:@{NSFontAttributeName:font, NSForegroundColorAttributeName:[NSColor secondaryLabelColor]}] autorelease];
         else field.placeholderString=hint;

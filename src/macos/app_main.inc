@@ -18,6 +18,7 @@ static void capturePlutoWindow(HWND handle,const fs::path& file){
 int main(int argc,char**argv){@autoreleasepool{
     try{
 
+        if(argc==3&&!strcmp(argv[1],"--pluto-worker")){[NSApplication sharedApplication];[NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];return runBridge(fs::u8path(argv[2]));}
         if(argc>2&&!strcmp(argv[1],"--validate-project")){auto p=loadProject(fs::u8path(argv[2]));auto plan=compile(p);std::cout<<Json{{"passed",true},{"name",p.name},{"tracks",p.tracks.size()},{"events",plan->events.size()}}.dump()<<std::endl;return 0;}
         if(argc>3&&!strcmp(argv[1],"--catalog")){[NSApplication sharedApplication];[NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];Json result;int status=0;try{result=describePlugin(fs::u8path(argv[2]));}catch(const std::exception&e){result={{"ok",false},{"path",argv[2]},{"error",e.what()}};status=1;}std::ofstream(fs::u8path(argv[3]))<<result.dump(2);return status;}
         if(argc>1&&!strcmp(argv[1],"--platform-smoke")){auto project=demoProject();auto plan=compile(project);auto renderer=std::make_unique<Renderer>();std::array<float,512>buffer{};renderer->render(*plan,buffer.data(),256,true);std::cout<<Json{{"passed",true},{"architecture","arm64"},{"audio_backend","Core Audio"},{"midi_backend","CoreMIDI"},{"dsp_processors",availableDspProcessors()}}.dump()<<std::endl;return 0;}
@@ -91,9 +92,10 @@ int main(int argc,char**argv){@autoreleasepool{
         if(!view->spaceBackdrop||view->spaceBackdrop->GetHeight()%7!=0)throw std::runtime_error("Milky Way theme atlas is missing");
         auto font=ui::makeInterfaceFont(13);
         auto family=CTFontCopyFamilyName(font->get());
-        bool correctFont=family&&CFEqual(family,CFSTR("Jura"));if(family)CFRelease(family);
-        if(!correctFont)throw std::runtime_error("Embedded Jura font is unavailable");
+        bool correctFont=family&&CFEqual(family,CFSTR("Inter"));if(family)CFRelease(family);
+        if(!correctFont)throw std::runtime_error("Embedded Inter font is unavailable");
         view->uiTheme=0;view->applyTheme();view->project=demoProject();configureMixerSend(view->project,0,1,true);configureMixerSend(view->project,0,2,false);view->publish();for(int mode=0;mode<6;mode++){view->mode=mode;screenshot(view->window,"editor-"+std::to_string(mode));}
+        view->openDesk();view->deskTab=6;screenshot(view->window,"production");view->closeDesk();
 
         // Open real app dialogs. The buttons retain AppKit behavior and are
         // exercised both as controls and as part of the window hierarchy.
@@ -105,8 +107,8 @@ int main(int argc,char**argv){@autoreleasepool{
         NSButton* refresh=(NSButton*)GetDlgItem(view->deviceWindow,105);
         NSButton* reconnect=(NSButton*)GetDlgItem(view->deviceWindow,107);
         if(!refresh||!reconnect)throw std::runtime_error("Core Audio dialog controls are missing");
-        if(![refresh.font.familyName isEqualToString:@"Jura"]||![reconnect.font.familyName isEqualToString:@"Jura"])
-            throw std::runtime_error("MIDI controls do not use Jura");
+        if(![refresh.font.familyName isEqualToString:@"Inter"]||![reconnect.font.familyName isEqualToString:@"Inter"])
+            throw std::runtime_error("MIDI controls do not use Inter");
         auto before=SendMessageW((HWND)reconnect,BM_GETCHECK,0,0);
         [reconnect performClick:nil];
         if(SendMessageW((HWND)reconnect,BM_GETCHECK,0,0)==before)
@@ -122,16 +124,16 @@ int main(int argc,char**argv){@autoreleasepool{
         view->openThemeEditor();
 
         auto* search=(NSTextField*)GetDlgItem(view->pluginPickerWindow,204);
-        if(![search.font.familyName isEqualToString:@"Jura"])
-            throw std::runtime_error("Plug-in search does not use Jura");
+        if(![search.font.familyName isEqualToString:@"Inter"])
+            throw std::runtime_error("Plug-in search does not use Inter");
         NSTableView* pool=(NSTableView*)GetDlgItem(view->poolWindow,803);
         if(![pool isKindOfClass:[NSTableView class]] || pool.tableColumns.count!=4)
             throw std::runtime_error("Missing project table columns");
         for(NSTableColumn* col in pool.tableColumns){
             NSCell* header=col.headerCell;
-            if(![header.font.familyName isEqualToString:@"Jura"] ||
+            if(![header.font.familyName isEqualToString:@"Inter"] ||
                ![NSStringFromClass([header class]) isEqualToString:@"PlutoTableHeaderCell"])
-                throw std::runtime_error("Project table does not use Jura headers");
+                throw std::runtime_error("Project table does not use Inter headers");
         }
         screenshot(view->deviceWindow,"audio-midi");
         screenshot(view->controllerWindow,"controllers");

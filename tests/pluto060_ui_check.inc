@@ -5,7 +5,7 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         app->root=destination.parent_path()/L"pluto-ui-data";app->stateRoot=app->root/L"state";app->paths.data=app->root;app->paths.state=app->stateRoot;app->paths.installed=false;fs::create_directories(app->stateRoot);app->settingsStore.initialize(app->settingsJson());
         GdiplusStartupInput input;require(GdiplusStartup(&app->gdipToken,&input,nullptr)==Ok,"Graphics initialization");app->loadDracula();require(ui::brandArtwork&&ui::brandArtwork==app->draculaPortrait.get(),"All editors share the real Pluto artwork");
         require(app->spaceBackdrop&&app->spaceBackdrop->GetWidth()>0&&app->spaceBackdrop->GetHeight()%7==0,"Milky Way texture is embedded");
-        auto face=ui::makeInterfaceFont(13);FontFamily family;wchar_t fontName[LF_FACESIZE]{};face->GetFamily(&family);family.GetFamilyName(fontName);require(std::wstring(fontName)==ui::InterfaceFont,"The embedded Jura font is available");
+        auto face=ui::makeInterfaceFont(13);FontFamily family;wchar_t fontName[LF_FACESIZE]{};face->GetFamily(&family);family.GetFamilyName(fontName);require(std::wstring(fontName)==ui::InterfaceFont,"The embedded Inter font is available");
         auto theme=app->themeFromPalette(0);theme.backdrop=utf8((fs::current_path()/L"assets/pluto-realistic.png").wstring());
         app->customTheme=readTheme(themeJson(theme));app->uiTheme=7;app->applyTheme();require(app->customBackdrop!=nullptr,"A saved theme reloads its own image");
         report["font_and_theme_backdrops"]=true;
@@ -19,7 +19,7 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         wchar_t actual[LF_FACESIZE]{};
         GetTextFaceW(fontDC,LF_FACESIZE,actual);
         SelectObject(fontDC,oldFace);ReleaseDC(app->window,fontDC);
-        require(std::wstring(actual)==L"Jura","Native controls resolve to Jura");
+        require(std::wstring(actual)==L"Inter","Native controls resolve to Inter");
         for(const auto& item:ui::captions){
             require(*item.en&&*item.ru&&ui::exactCaption(item.key)==&item,"Unique UI keys with both languages");
             for(int language:{0,1}){
@@ -64,6 +64,7 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         float x=gain.rect.x+gain.rect.w/2,y=gain.rect.y+gain.rect.h/2;auto undoBefore=app->undoStack.size();app->mouseDown(x,y);app->mouseMove(x,y-20);app->mouseUp();require(app->project.tracks[0].sends[sc].gain>1&&app->project.tracks[0].sends[sc].gain<=1.5,"Knob drag adjusts detector level");require(app->undoStack.size()==undoBefore+1,"One knob gesture creates one undo step");
         require(app->project.tracks[0].output==MasterChannel,"Sidechain leaves source playback routed to Master");app->toggleMixerPort(1);require(mixerSendSlot(app->project,0,1)<0,"Destination arrow disconnects the route");
         report["sidechain_knob_and_arrow"]=true;report["real_logo_shared"]=true;report["icon_count"]=int(ui::ButtonIcon::Sparkles);
+        app->openDesk();app->deskTab=6;paint();capture(L"production");app->closeDesk();
         for(int mode=0;mode<6;mode++){app->mode=mode;paint();capture(L"editor-"+std::to_wstring(mode));}
         for(int lang:{0,1}){
             ui::language=lang;
