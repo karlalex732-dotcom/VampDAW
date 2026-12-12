@@ -47,10 +47,11 @@
         else if(action==SidechainLinkMenu||action==WorkflowTools||action==PianoToolbarMenu)icon=ui::ButtonIcon::Settings2;
         for(const auto&prefix:{std::wstring(L"↻ "),std::wstring(L"● "),std::wstring(L"↔ ")})if(text.rfind(prefix,0)==0)text.erase(0,prefix.size());
         if(action==Loop)text=L"Loop";
+        if(action==Route){auto arrow=text.find(L" → ");if(arrow!=std::wstring::npos)text.replace(arrow,3,L": ");}
         if(action==SidechainLinkMenu||action==WorkflowTools||action==PianoToolbarMenu)text.clear();
         if(action==PianoSnap&&text.rfind(L"Snap: ",0)==0)text.erase(0,6);
         if(action==BrowserSearch&&text.rfind(L"⌕ ",0)==0)text.erase(0,2);
-        float font=r.h<=22?9.f:r.h<32?11.f:13.f,pad=r.w>=100?12.f:r.w>=54?8.f:4.f;
+        float font=r.h<=22?10.f:r.h<32?11.f:13.f,pad=r.w>=100?12.f:r.w>=54?8.f:4.f;
         Rect body{r.x+pad,r.y+offset,std::max(0.f,r.w-pad*2),r.h};
         if(caret){ui::drawPreviewIcon(p.g,{r.x+r.w-23,r.y+offset,15,r.h},ui::ButtonIcon::ChevronDown,nativeInk);body.w=std::max(0.f,r.x+r.w-27-body.x);}
         if(icon!=ui::ButtonIcon::None){

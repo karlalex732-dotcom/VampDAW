@@ -5,7 +5,7 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         app->root=destination.parent_path()/L"pluto-ui-data";app->stateRoot=app->root/L"state";app->paths.data=app->root;app->paths.state=app->stateRoot;app->paths.installed=false;fs::create_directories(app->stateRoot);app->settingsStore.initialize(app->settingsJson());
         GdiplusStartupInput input;require(GdiplusStartup(&app->gdipToken,&input,nullptr)==Ok,"Graphics initialization");app->loadDracula();require(ui::brandArtwork&&ui::brandArtwork==app->draculaPortrait.get(),"All editors share the real Pluto artwork");
         require(app->spaceBackdrop&&app->spaceBackdrop->GetWidth()>0&&app->spaceBackdrop->GetHeight()%7==0,"Milky Way texture is embedded");
-        auto face=ui::makeInterfaceFont(13);FontFamily family;wchar_t fontName[LF_FACESIZE]{};face->GetFamily(&family);family.GetFamilyName(fontName);require(std::wstring(fontName)==ui::InterfaceFont,"The embedded Exo 2 font is available");
+        auto face=ui::makeInterfaceFont(13);FontFamily family;wchar_t fontName[LF_FACESIZE]{};face->GetFamily(&family);family.GetFamilyName(fontName);require(std::wstring(fontName)==ui::InterfaceFont,"The embedded Jura font is available");
         auto theme=app->themeFromPalette(0);theme.backdrop=utf8((fs::current_path()/L"assets/pluto-realistic.png").wstring());
         app->customTheme=readTheme(themeJson(theme));app->uiTheme=7;app->applyTheme();require(app->customBackdrop!=nullptr,"A saved theme reloads its own image");
         report["font_and_theme_backdrops"]=true;
@@ -35,8 +35,42 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         require(port&&knob,"Destination arrow and sidechain amount knob are available");
         float x=gain.rect.x+gain.rect.w/2,y=gain.rect.y+gain.rect.h/2;auto undoBefore=app->undoStack.size();app->mouseDown(x,y);app->mouseMove(x,y-20);app->mouseUp();require(app->project.tracks[0].sends[sc].gain>1&&app->project.tracks[0].sends[sc].gain<=1.5,"Knob drag adjusts detector level");require(app->undoStack.size()==undoBefore+1,"One knob gesture creates one undo step");
         require(app->project.tracks[0].output==MasterChannel,"Sidechain leaves source playback routed to Master");app->toggleMixerPort(1);require(mixerSendSlot(app->project,0,1)<0,"Destination arrow disconnects the route");
-        report["sidechain_knob_and_arrow"]=true;report["real_logo_shared"]=true;report["icon_count"]=79;
+        report["sidechain_knob_and_arrow"]=true;report["real_logo_shared"]=true;report["icon_count"]=int(ui::ButtonIcon::Sparkles);
         for(int mode=0;mode<6;mode++){app->mode=mode;paint();capture(L"editor-"+std::to_wstring(mode));}
+        const int designWidths[]={980,1280,1920},designHeights[]={640,720,1080};
+        auto overlap=[](Rect a,Rect b){
+            return a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+        };
+        auto transportHit=[](Action action){
+            switch(action){
+            case Play:case Stop:case Record:case TempoDisplay:case TimeSignature:case Loop:
+            case ClickMenu:case PatternPlayback:case HeaderFold:case Open:case Save:
+            case BrowserToggle:case Undo:case Redo:case Tab:case StudioMenu:case Motion:case Devices:case Plugins:
+                return true;
+            default:return false;
+            }
+        };
+        for(int size=0;size<3;size++){
+            SetWindowPos(app->window,nullptr,-30000,-30000,designWidths[size],designHeights[size],SWP_NOACTIVATE|SWP_NOZORDER);
+            for(int locale=0;locale<2;locale++)for(bool compact:{false,true}){
+                ui::language=locale;app->transportCompact=compact;app->mode=1;
+                paint();
+                std::vector<Rect> controls;
+                for(const auto&hit:app->hits)if(hit.rect.y<144&&transportHit(hit.action)){
+                    require(hit.rect.x>=0&&hit.rect.x+hit.rect.w<=app->width,"Toolbar control fits window");
+                    for(Rect other:controls)require(!overlap(hit.rect,other),"Toolbar controls do not overlap");
+                    controls.push_back(hit.rect);
+                }
+                require(controls.size()>=21,"Transport and workspace buttons are available");
+                auto rail=std::find_if(app->navBars.begin(),app->navBars.end(),[](const auto&bar){return bar.id==2;});
+                require(rail!=app->navBars.end(),"Piano horizontal scroll remains visible");
+                const auto thumb=App::scrollThumb(*rail);
+                require(thumb.length>0&&thumb.travel>=0&&thumb.offset<=thumb.travel,"Scroll thumb fits horizontal rail");
+                if(size<2&&compact)capture(L"compact-piano-"+std::to_wstring(designWidths[size])+L"-"+std::to_wstring(locale));
+            }
+        }
+        ui::language=language;
+        report["transport_and_piano_layout_cases"]=12;
         report["passed"]=true;DestroyWindow(app->window);app->window=nullptr;
     }catch(const std::exception&e){report["error"]=e.what();}
     fs::create_directories(destination.parent_path());std::ofstream(destination)<<report.dump(2);return report["passed"]?0:1;

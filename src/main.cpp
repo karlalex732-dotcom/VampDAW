@@ -136,12 +136,12 @@ struct Painter{
         format.SetTrimming(StringTrimmingNone);
         g.DrawString(label.c_str(),-1,font,r.f(),&format,&brush);
     }
-    void mono(const std::wstring& value,Rect r,float size=21,Color color=textColor){
+    void mono(const std::wstring& value,Rect r,float size=21,Color color=textColor,bool bold=false){
         if(value.empty())return;
         float digitWidth=size*.65f,total=digitWidth*value.size();
         if(total>r.w){digitWidth=r.w/value.size();size=digitWidth/.65f;total=r.w;}
         float x=r.x+(r.w-total)*.5f;
-        for(auto glyph:value){text(std::wstring(1,glyph),{x,r.y,digitWidth,r.h},size,color,false,1,false);x+=digitWidth;}
+        for(auto glyph:value){text(std::wstring(1,glyph),{x,r.y,digitWidth,r.h},size,color,bold,1,false);x+=digitWidth;}
     }
     void circle(float x,float y,float radius,Color c){SolidBrush b(c);g.FillEllipse(&b,x-radius,y-radius,radius*2,radius*2);}
     void bat(float x,float y,float scale,Color c){
@@ -260,15 +260,84 @@ struct App{
 #endif
         phase(6);
     }
-    void header(Painter&p){const float lift=headerLift(),barHeight=81-lift,y=transportCompact?5.f:13.f,h=transportCompact?29.f:36.f;headerHitOffset=lift;p.fill({0,0,width,barHeight},panel);p.line(0,barHeight,width,barHeight,lineColor);
-        p.bat(36,transportCompact?16.f:28.f,.55f,crimson);p.text(L"PLUTO",{59,transportCompact?2.f:10.f,132,30},19,textColor,true);if(!transportCompact)p.text(L"0.6.0",{60,40,142,16},8,muted);
-        const float tx=218;button(p,engine.playing?L"Ⅱ":L"▶",{tx,y,37,h},Play,engine.playing);button(p,L"■",{tx+42,y,35,h},Stop);button(p,L"●",{tx+82,y,35,h},Record,recording);
-        float lcdX=tx+133,lcdW=320;p.fill({lcdX,y-3,lcdW,h+12},raised,6);auto clock=displayClock();auto pos=clock.musical(engine.beat);std::array<std::wstring,3>digits={number(pos.bar),number(pos.beat),number(pos.tick/10)};for(int i=0;i<3;i++)if(digits[i].size()<(i?2:4))digits[i].insert(0,(i?2:4)-digits[i].size(),L'0');const float offsets[]={9,76,116},cells[]={58,30,30};const wchar_t*labels[]={L"BAR",L"BEAT",L"TICK"};float labelY=transportCompact?y+24:y+31;for(int i=0;i<3;i++){p.mono(digits[i],{lcdX+offsets[i],y-2,cells[i],27},20);p.text(labels[i],{lcdX+offsets[i],labelY,cells[i],10},7,muted,false,1);}p.mono(L":",{lcdX+65,y-2,10,27},18,muted);p.mono(L":",{lcdX+105,y-2,10,27},18,muted);
-        p.line(lcdX+162,y+3,lcdX+162,y+h+4,lineColor);double bpm=engine.playing?clock.bpmAt(engine.beat):project.bpm;tempoRect={lcdX+171,y-3,83,h+12};p.mono(number(bpm,std::abs(bpm-std::round(bpm))>.0001?2:0),{lcdX+171,y-2,83,27},20);p.text(L"BPM",{lcdX+171,labelY,83,10},7,muted,false,1);addHit(TempoDisplay,tempoRect);tempoRect.y+=lift;auto meter=clock.meterAt(engine.beat);p.mono(number(meter.numerator)+L"/"+number(meter.denominator),{lcdX+264,y-2,48,27},16);p.text(L"METER",{lcdX+264,labelY,48,10},7,muted,false,1);addHit(TimeSignature,{lcdX+260,y-3,58,h+12},0,0,L"Time signature");
-        float modes=lcdX+lcdW+16;button(p,L"Loop",{modes,y,58,h},Loop,project.loop);metronomeButton(p,{modes+64,y,45,h});button(p,patternPreview?L"PAT":L"SONG",{modes+115,y,58,h},PatternPlayback,patternPreview);if(!transportCompact){p.text(L"TRANSPORT",{tx,58,118,11},7,muted,false,1);p.text(L"POSITION / TEMPO",{lcdX,61,lcdW,11},7,muted,false,1);p.text(L"PLAYBACK",{modes,58,174,11},7,muted,false,1);}
-        button(p,L"",{width-226,y,26,h},HeaderFold,transportCompact);button(p,L"Open",{width-192,y,80,h},Open);button(p,L"Save",{width-104,y,89,h},Save);
-        button(p,L"Browser",{17,94-lift,153,28},BrowserToggle,leftPanelVisible);button(p,L"↶",{186,94-lift,30,28},Undo);button(p,L"↷",{222,94-lift,30,28},Redo);
-        const wchar_t*tabs[]={L"Playlist",L"Piano roll",L"Sequencer",L"Mixer",L"Automation"};const int panes[]={0,1,2,3,7};float sx=260,step=std::min(106.f,(width-685)/5);for(int i=0;i<5;i++)button(p,tabs[i],{sx+i*step,91-lift,step-6,34},Tab,editorVisible&&mode==panes[i],panes[i]);float studioX=sx+5*step+2;button(p,L"Studio ▾",{studioX,91-lift,96,34},StudioMenu,deskOpen||(editorVisible&&(mode==4||mode==9)));button(p,motion?L"☾":L"·",{studioX+104,94-lift,31,28},Motion,motion);button(p,L"Audio / MIDI",{width-248,91-lift,112,34},Devices);button(p,L"Plugins",{width-128,91-lift,112,34},Plugins);headerHitOffset=0;
+    void header(Painter&p){
+        const float lift=headerLift(),barHeight=81-lift;
+        const float y=transportCompact?5.f:13.f,h=transportCompact?29.f:36.f;
+        headerHitOffset=lift;
+        p.fill({0,0,width,barHeight},panel);
+        p.line(0,barHeight,width,barHeight,lineColor);
+
+        p.bat(36,transportCompact?16.f:28.f,.55f,crimson);
+        p.text(L"PLUTO",{59,transportCompact?2.f:10.f,132,30},19,textColor,true);
+        if(!transportCompact)p.text(L"0.6.0",{60,40,142,16},9,muted);
+        constexpr float transportX=218,lcdX=351,lcdWidth=320;
+        button(p,engine.playing?L"Ⅱ":L"▶",{transportX,y,37,h},Play,engine.playing);
+        button(p,L"■",{transportX+42,y,35,h},Stop);
+        button(p,L"●",{transportX+82,y,35,h},Record,recording);
+
+        const float readoutHeight=transportCompact?36.f:52.f;
+        const float labelY=transportCompact?y+21:y+30;
+        p.fill({lcdX,y-3,lcdWidth,readoutHeight},raised,6);
+        auto clock=displayClock();
+        const double currentBeat=engine.beat.load();
+        const auto position=clock.musical(currentBeat);
+        const auto meter=clock.meterAt(currentBeat);
+        const double bpm=engine.playing?clock.bpmAt(currentBeat):project.bpm;
+        auto padded=[](long long value,size_t places){
+            auto digits=std::to_wstring(value);
+            if(digits.size()<places)digits.insert(0,places-digits.size(),L'0');
+            return digits;
+        };
+        struct Readout { float x,width,size;const wchar_t* label;std::wstring value; };
+        const Readout cells[]={
+            {8,60,21,L"BAR",padded(position.bar,4)},
+            {77,32,21,L"BEAT",padded(position.beat,2)},
+            {119,32,21,L"TICK",padded(position.tick/10,2)},
+            {168,87,21,L"BPM",number(bpm,std::abs(bpm-std::round(bpm))>.0001?2:0)},
+            {264,49,17,L"METER",number(meter.numerator)+L"/"+number(meter.denominator)}
+        };
+        for(const auto&cell:cells){
+            p.mono(cell.value,{lcdX+cell.x,y-3,cell.width,27},cell.size,textColor,true);
+            p.text(cell.label,{lcdX+cell.x,labelY,cell.width,11},9,muted,true,1);
+        }
+        for(const float x:{72.f,114.f}){
+            p.circle(lcdX+x,y+7,1.1f,muted);
+            p.circle(lcdX+x,y+13,1.1f,muted);
+        }
+        for(const float x:{160.f,259.f})
+            p.line(lcdX+x,y+4,lcdX+x,y+readoutHeight-11,lineColor);
+        tempoRect={lcdX+163,y-3,95,readoutHeight};
+        addHit(TempoDisplay,tempoRect);
+        tempoRect.y+=lift;
+        addHit(TimeSignature,{lcdX+261,y-3,57,readoutHeight},0,0,L"Time signature");
+
+        constexpr float playbackX=lcdX+lcdWidth+16;
+        button(p,L"Loop",{playbackX,y,42,h},Loop,project.loop);
+        metronomeButton(p,{playbackX+48,y,48,h});
+        button(p,patternPreview?L"PAT":L"SONG",{playbackX+102,y,62,h},PatternPlayback,patternPreview);
+        button(p,L"",{width-134,y,34,h},HeaderFold,transportCompact);
+        button(p,L"Open",{width-93,y,36,h},Open);
+        button(p,L"Save",{width-50,y,36,h},Save);
+
+        button(p,L"Browser",{17,94-lift,153,28},BrowserToggle,leftPanelVisible);
+        button(p,L"↶",{186,94-lift,30,28},Undo);
+        button(p,L"↷",{222,94-lift,30,28},Redo);
+        const wchar_t* tabs[]={L"Playlist",L"Piano roll",L"Sequencer",L"Mixer",L"Automation"};
+        const int panes[]={0,1,2,3,7};
+        constexpr std::array<float,5> desired={98,108,116,88,124};
+        constexpr float tabStart=260,tabGap=5;
+        float factor=std::min(1.f,(width-677)/534);
+        float tabX=tabStart;
+        for(size_t i=0;i<desired.size();i++){
+            float tabWidth=desired[i]*factor;
+            button(p,tabs[i],{tabX,91-lift,tabWidth,34},Tab,editorVisible&&mode==panes[i],panes[i]);
+            tabX+=tabWidth+tabGap;
+        }
+        button(p,L"Studio ▾",{tabX+2,91-lift,96,34},StudioMenu,deskOpen||(editorVisible&&(mode==4||mode==9)));
+        button(p,L"☾",{tabX+104,94-lift,31,28},Motion,motion);
+        button(p,L"Audio / MIDI",{width-248,91-lift,112,34},Devices);
+        button(p,L"Plugins",{width-128,91-lift,112,34},Plugins);
+        headerHitOffset=0;
     }
     void sidebar(Painter&p,float width){
         normalizeView();p.fill({12,144,width-12,height-178},panel,8);p.text(vamp::wide(project.name)+(modified?L"  •":L""),{26,155,width-35,26},15,textColor,true);

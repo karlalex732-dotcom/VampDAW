@@ -6,6 +6,12 @@ icons={}
 for name,filename in manifest["icons"].items():
     tree=ET.parse(root/"assets/tabler/outline"/(filename+".svg"))
     icons[name]=[(node.tag.rsplit("}",1)[-1],dict(node.attrib)) for node in tree.getroot() if node.attrib.get("stroke")!="none"]
+pluto_paths = json.loads((root / "assets/pluto-icons/paths.json").read_text(encoding="utf-8"))
+if set(pluto_paths) - icons.keys():
+    raise ValueError(f"Unknown Pluto icon: {set(pluto_paths) - icons.keys()}")
+for name, path in pluto_paths.items():
+    icons[name] = [("path", {"d": path})]
+
 def f(v):
     value=f'{float(v):.5f}'.rstrip('0').rstrip('.')
     if '.' not in value:value+='.'
@@ -61,8 +67,8 @@ def path_commands(d):
     return out
 
 lines=['#pragma once','#include <windows.h>','#include <gdiplus.h>','#include <algorithm>',
-    '// Generated from Tabler Icons 3.56.0 (MIT); original SVG assets retained in assets/tabler.',
-    '// Regenerate with tools/generate-tabler-icons.py. License: assets/tabler/LICENSE.txt.',
+    '// Pluto icon paths are stored in assets/pluto-icons/paths.json.',
+    '// Regenerate with tools/generate-tabler-icons.py.',
     'namespace vamp::ui {','enum class ButtonIcon {None,'+','.join(icons)+'};',
     'inline void drawPreviewIcon(Gdiplus::Graphics&g,Gdiplus::RectF rect,ButtonIcon icon,COLORREF ink,float requested=15){',
     'if(icon==ButtonIcon::None||rect.Width<=0||rect.Height<=0)return;',
@@ -100,4 +106,4 @@ for name,nodes in icons.items():
     lines.append('break;}')
 lines+=['default:break;}','g.Restore(saved);','}','}']
 (root/'src/button_icons.hpp').write_text('\n'.join(lines)+'\n',encoding='utf-8')
-print(f"Generated {len(icons)} Tabler icons as native drawing commands")
+print(f"Generated {len(icons)} icons as native drawing commands")

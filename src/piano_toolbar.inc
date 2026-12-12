@@ -34,5 +34,4 @@
         float y=piano.y+piano.h+3;button(p,L"Params",{work.x,y,58,20},PianoExpressionToggle,pianoExpressionVisible);button(p,L"‹",{piano.x,y,22,20},PianoTimeStep,false,-1);
         scalar(p,{piano.x+piano.w-123,y-8,97,30},0,(std::max(4.f,pianoKeyHeight>0?pianoKeyHeight:pianoRow)-4)/32,L"Key size");navBar(p,{piano.x+26,y,piano.w-178,20},2,pianoStart,pianoTimelineLength(),pianoSpan);
         button(p,L"›",{piano.x+piano.w-22,y,22,20},PianoTimeStep,false,1);
-        if(piano.w>160){auto&rail=navBars.back();float thumb=std::min(rail.rail.w,std::max(24.f,rail.rail.w*(float)(rail.page/rail.total))),offset=rail.total>rail.page?(rail.rail.w-thumb)*(float)(rail.value/(rail.total-rail.page)):0;float cx=rail.rail.x+offset+thumb/2;for(int n=-1;n<=1;n++)p.line(cx+n*3,y+6,cx+n*3,y+14,alpha(textColor,125));}
     }

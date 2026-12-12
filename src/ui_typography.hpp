@@ -6,7 +6,7 @@
 #include <string>
 
 namespace vamp::ui {
-inline constexpr wchar_t InterfaceFont[] = L"Exo 2";
+inline constexpr wchar_t InterfaceFont[] = L"Jura";
 
 #ifndef __APPLE__
 inline void loadInterfaceFonts(Gdiplus::PrivateFontCollection* collection=nullptr) {

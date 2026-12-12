@@ -14,18 +14,18 @@
     void resetCinema(){cinemaUntil=cinemaClickTime=cinemaTabTime=cinemaValueTime=0;cinemaTab=-1;for(auto&s:cinemaEntrances)s={};}
     void cinemaClicked(const Hit&hit){
         if(!cinemaEnabled()||hit.rect.w<16||hit.rect.h<16||hit.rect.h>70)return;
-        cinemaClickBorderless=mixerBorderlessAction(hit.action)&&mixerControl(hit);cinemaClickRect=hit.rect;cinemaClickTone=buttonActionTone(hit.action,hit.index);cinemaClickTime=cinemaNow();cinemaClickContext=cinemaContext();cinemaUntil=std::max(cinemaUntil,cinemaClickTime+520);
+        cinemaClickBorderless=mixerBorderlessAction(hit.action)&&mixerControl(hit);cinemaClickRect=hit.rect;cinemaClickTone=buttonActionTone(hit.action,hit.index);cinemaClickTime=cinemaNow();cinemaClickContext=cinemaContext();cinemaUntil=std::max(cinemaUntil,cinemaClickTime+300);
     }
     void cinemaEntrance(Painter&p,int channel,int key,Rect rect,bool veil=true){
         auto&state=cinemaEntrances[channel];if(!cinemaEnabled()){state.key=-1;state.started=0;return;}
         if(rect.w<10||rect.h<10){state.key=-1;return;}
-        auto now=cinemaNow();if(state.key!=key){state.key=key;state.started=now;cinemaUntil=std::max(cinemaUntil,now+620);}
-        float t=std::min(1.f,(now-state.started)/620.f),e=cinemaEase(t);if(t>=1)return;
+        auto now=cinemaNow();if(state.key!=key){state.key=key;state.started=now;cinemaUntil=std::max(cinemaUntil,now+360);}
+        float t=std::min(1.f,(now-state.started)/360.f),e=cinemaEase(t);if(t>=1)return;
         auto saved=p.g.Save();p.g.SetClip(rect.f(),CombineModeIntersect);
-        if(veil)p.fill(rect,alpha(bg,(int)(108*(1-e))));
+        if(veil)p.fill(rect,alpha(bg,(int)(22*(1-e))));
         Color light=ui::nativeColor(ui::buttonAccent(buttonPalette()));
         float travel=rect.w*e,length=std::min(120.f,rect.w*.3f),x=rect.x+travel;
-        LinearGradientBrush sheen(PointF(x-length,rect.y),PointF(x+1,rect.y),alpha(light,0),alpha(light,(int)(190*(1-t))));
+        LinearGradientBrush sheen(PointF(x-length,rect.y),PointF(x+1,rect.y),alpha(light,0),alpha(light,(int)(130*(1-t))));
         p.g.FillRectangle(&sheen,x-length,rect.y+1,length,2.f);
         p.line(rect.x+1,rect.y+4,rect.x+1,rect.y+4+(rect.h-8)*e,alpha(light,(int)(105*(1-t))),1.5f);
         // Brief embers stay in the title margin and never replace note/audio data.
@@ -41,21 +41,21 @@
         if(settingsOpen||exportSettingsOpen||openMenu>=0||generatorOpen||deskOpen)return;
         auto now=cinemaNow();
         for(const auto&h:hits)if(h.action==Tab&&h.index==mode){
-            if(cinemaTab!=mode){cinemaTabFrom=cinemaTabTo.w>0?cinemaTabTo:h.rect;cinemaTabTo=h.rect;cinemaTab=mode;cinemaTabTime=now;cinemaUntil=std::max(cinemaUntil,now+450);}
-            if(now-cinemaTabTime<450){float e=cinemaEase((now-cinemaTabTime)/450.f);Rect r{cinemaTabFrom.x+(cinemaTabTo.x-cinemaTabFrom.x)*e,cinemaTabTo.y,cinemaTabFrom.w+(cinemaTabTo.w-cinemaTabFrom.w)*e,cinemaTabTo.h};p.line(r.x+7,r.y+r.h-2,r.x+r.w-7,r.y+r.h-2,alpha(textColor,(int)(160*(1-e))),1.3f);}break;
+            if(cinemaTab!=mode){cinemaTabFrom=cinemaTabTo.w>0?cinemaTabTo:h.rect;cinemaTabTo=h.rect;cinemaTab=mode;cinemaTabTime=now;cinemaUntil=std::max(cinemaUntil,now+260);}
+            if(now-cinemaTabTime<260){float e=cinemaEase((now-cinemaTabTime)/260.f);Rect r{cinemaTabFrom.x+(cinemaTabTo.x-cinemaTabFrom.x)*e,cinemaTabTo.y,cinemaTabFrom.w+(cinemaTabTo.w-cinemaTabFrom.w)*e,cinemaTabTo.h};p.line(r.x+7,r.y+r.h-2,r.x+r.w-7,r.y+r.h-2,alpha(textColor,(int)(160*(1-e))),1.3f);}break;
         }
-        if(now-cinemaEntrances[0].started<620){
+        if(now-cinemaEntrances[0].started<360){
             // Reveal the actual rows/pads/sections in sequence; no synthetic
             // meters or notes and no changes to their hit rectangles.
             int order=0;for(const auto&hit:hits){bool row=(mode==0||mode==2||mode==3)&&hit.action==Select&&hit.rect.h<=100;
                 bool pad=mode==4&&hit.action==AudioPad,section=mode==9&&hit.action==ArrangerCommand&&hit.index==11&&hit.rect.h>=40;
                 if((!row&&!pad&&!section)||hit.rect.x<work.x||hit.rect.x+hit.rect.w>work.x+work.w||order>=24)continue;
-                float t=((float)(now-cinemaEntrances[0].started)-order++*15)/280.f;if(t<=0||t>=1)continue;float strength=std::sin(t*3.14159265f);auto r=hit.rect;
+                float t=((float)(now-cinemaEntrances[0].started)-order++*8)/170.f;if(t<=0||t>=1)continue;float strength=std::sin(t*3.14159265f);auto r=hit.rect;
                 Color ink=mode==2?Color(255,110,159,232):pad?Color(255,72,199,199):section?Color(255,231,204,97):ui::nativeColor(ui::buttonAccent(buttonPalette()));
-                if(row)p.line(r.x+2,r.y+4,r.x+2,r.y+r.h-4,alpha(ink,(int)(210*strength)),2);
+                if(row)p.line(r.x+2,r.y+4,r.x+2,r.y+r.h-4,alpha(ink,(int)(145*strength)),2);
                 else {GraphicsPath outline;ui::buttonPath(outline,{r.x+1,r.y+1,r.w-2,r.h-2},4);Pen pen(alpha(ink,(int)(150*strength)),1.3f);p.g.DrawPath(&pen,&outline);}
             }
-            float t=(now-cinemaEntrances[0].started)/620.f,strength=std::sin(t*3.14159265f);
+            float t=(now-cinemaEntrances[0].started)/360.f,strength=std::sin(t*3.14159265f);
             if(mode==1&&piano.h>0)for(int pitch=octave;pitch<octave+pianoKeys;pitch++)if(pitch%12==0){float y=piano.y+(octave+pianoKeys-1-pitch)*pianoRow+pianoRow*.5f;p.circle(work.x+57,y,2+2*(1-t),Color((BYTE)(140*strength),179,146,237));}
             if(mode==7&&automationPlot.w>0){int visible=0;for(const auto&point:channel(selected).automation){if(point.beat<automationStart||point.beat>automationStart+automationSpan)continue;if(visible++>=24)break;float x=automationPlot.x+(float)((point.beat-automationStart)/automationSpan)*automationPlot.w,y=automationPlot.y+(1-point.value)*automationPlot.h;Pen ring(Color((BYTE)(130*strength),72,199,199),1.2f);float radius=4+5*(1-t);p.g.DrawEllipse(&ring,x-radius,y-radius,radius*2,radius*2);}}
         }
@@ -79,9 +79,9 @@
         if(openMenu>=0)cinemaEntrance(p,4,openMenu,menuDrop,true);else cinemaEntrances[4].key=-1;
         auto now=cinemaNow();
         if(generatorOpen){auto r=generatorBox;int seed=(int)((generatorTab==0?rhythmOptions.seed:generatorTab==1?harmonyOptions.seed:melodyOptions.seed)%1000000);cinemaEntrance(p,5,seed*10+generatorTab,{r.x+20,r.y+(generatorTab==0?502.f:372.f),r.w-40,generatorTab==0?61.f:191.f},true);}else cinemaEntrances[5].key=-1;
-        if(cinemaClickTime&&cinemaClickContext==cinemaContext()&&now-cinemaClickTime<520){
-            auto r=cinemaClickRect;float t=(now-cinemaClickTime)/520.f,e=cinemaEase(t);ui::ButtonState tone;tone.tone=cinemaClickTone;auto c=ui::nativeColor(ui::buttonStateAccent(buttonPalette(),tone));
-            if(!cinemaClickBorderless){GraphicsPath ring;ui::buttonPath(ring,{r.x+1,r.y+1,r.w-2,r.h-2},ui::buttonRadius(r.f()));Pen edge(alpha(c,(int)(190*(1-e))),1.8f);p.g.DrawPath(&edge,&ring);}
+        if(cinemaClickTime&&cinemaClickContext==cinemaContext()&&now-cinemaClickTime<300){
+            auto r=cinemaClickRect;float t=(now-cinemaClickTime)/300.f,e=cinemaEase(t);ui::ButtonState tone;tone.tone=cinemaClickTone;auto c=ui::nativeColor(ui::buttonStateAccent(buttonPalette(),tone));
+            if(!cinemaClickBorderless){GraphicsPath ring;ui::buttonPath(ring,{r.x+1,r.y+1,r.w-2,r.h-2},ui::buttonRadius(r.f()));Pen edge(alpha(c,(int)(135*(1-e))),1.8f);p.g.DrawPath(&edge,&ring);}
             float x=r.x+4+(r.w-8)*e;p.line(r.x+4,r.y+r.h-2,x,r.y+r.h-2,alpha(c,(int)(200*(1-t))),1.7f);
         }
         // Fine parameter changes leave a finite halo on the actual edited control.

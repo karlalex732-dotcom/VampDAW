@@ -34,8 +34,8 @@ int main(int argc,char**argv){@autoreleasepool{
         if(!view->spaceBackdrop||view->spaceBackdrop->GetHeight()%7!=0)throw std::runtime_error("Milky Way theme atlas is missing");
         auto font=ui::makeInterfaceFont(13);
         auto family=CTFontCopyFamilyName(font->get());
-        bool correctFont=family&&CFEqual(family,CFSTR("Exo 2"));if(family)CFRelease(family);
-        if(!correctFont)throw std::runtime_error("Embedded Exo 2 font is unavailable");
+        bool correctFont=family&&CFEqual(family,CFSTR("Jura"));if(family)CFRelease(family);
+        if(!correctFont)throw std::runtime_error("Embedded Jura font is unavailable");
         view->uiTheme=0;view->applyTheme();view->project=demoProject();configureMixerSend(view->project,0,1,true);configureMixerSend(view->project,0,2,false);view->publish();for(int mode=0;mode<6;mode++){view->mode=mode;screenshot(view->window,"editor-"+std::to_string(mode));}
 
         // Open real app dialogs. The buttons retain AppKit behavior and are

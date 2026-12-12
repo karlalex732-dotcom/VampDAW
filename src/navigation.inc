@@ -1,9 +1,50 @@
     float dockHeight()const{return maximizedPane>=0||!mixerDockVisible||!editorVisible||(mode!=0&&mode!=2)?0:mixerDockHeight;}
     void toggleMaximize(int pane){if(editGesture)mouseUp();if(pane<5||pane==7||pane==8||pane==9)editorVisible=true;if(pane==5)leftPanelVisible=true;if(pane==6)inspectorVisible=true;if(maximizedPane==pane){maximizedPane=-1;if(maximizeRestoreMode>=0)mode=maximizeRestoreMode;maximizeRestoreMode=-1;}else{maximizeRestoreMode=(pane==8||(pane==3&&(mode==0||mode==2)))?mode:-1;maximizedPane=pane;if(pane==8){mixerDockVisible=true;mode=3;}else if((pane>=0&&pane<=4)||pane==7||pane==9)mode=pane;}canvasScrollX=canvasScrollY=0;InvalidateRect(window,nullptr,FALSE);}
-    void navBar(Painter&p,Rect r,int id,double value,double total,double page,bool vertical=false){total=std::max(page,total);value=clamp(value,0,total-page);p.fill(r,raised,5);float length=vertical?r.h:r.w,thumb=std::max(24.f,length*(float)(page/total));thumb=std::min(thumb,length);float offset=total>page?(length-thumb)*(float)(value/(total-page)):0;Rect handle=vertical?Rect{r.x+2,r.y+offset, r.w-4,thumb}:Rect{r.x+offset,r.y+2,thumb,r.h-4};p.fill(handle,total>page?blend(muted,crimson,.35f):lineColor,4);if(cinemaEnabled()&&editGesture&&drag.action==NavScrollbar&&activeNav.id==id){p.fill(handle,Color(60,72,199,199),4);if(vertical)p.line(handle.x+2,handle.y+5,handle.x+2,handle.y+handle.h-5,Color(180,72,199,199));else p.line(handle.x+5,handle.y+2,handle.x+handle.w-5,handle.y+2,Color(180,72,199,199));}navBars.push_back({r,id,value,total,page,vertical});addHit(NavScrollbar,r,(int)navBars.size()-1);}
+    struct ScrollThumb { float length, travel, offset; };
+    static ScrollThumb scrollThumb(const NavBar& bar){
+        const float length=bar.vertical?bar.rail.h:bar.rail.w;
+        const float thumb=std::min(length,std::max(24.f,length*float(bar.page/bar.total)));
+        const float travel=length-thumb;
+        const float offset=bar.total>bar.page?travel*float(bar.value/(bar.total-bar.page)):0;
+        return {thumb,travel,offset};
+    }
+    void navBar(Painter&p,Rect rail,int id,double value,double total,double page,bool vertical=false){
+        if(rail.w<=4||rail.h<=4||page<=0)return;
+        total=std::max(page,total);
+        NavBar bar{rail,id,clamp(value,0,total-page),total,page,vertical};
+        const auto thumb=scrollThumb(bar);
+        const bool active=editGesture&&drag.action==NavScrollbar&&activeNav.id==id;
+        const Rect handle=vertical?Rect{rail.x+2,rail.y+thumb.offset,rail.w-4,thumb.length}
+                                  :Rect{rail.x+thumb.offset,rail.y+2,thumb.length,rail.h-4};
+        p.fill(rail,raised,5);
+        p.fill(handle,total>page?blend(muted,crimson,active?.58f:.28f):lineColor,4);
+        if(total>page&&id==2){
+            const float cx=handle.x+handle.w*.5f,cy=handle.y+handle.h*.5f;
+            for(float x:{cx-3,cx,cx+3})p.line(x,cy-3,x,cy+3,alpha(textColor,160));
+        }
+        navBars.push_back(bar);
+        addHit(NavScrollbar,rail,int(navBars.size())-1);
+    }
     void setNavigation(int id,double value){if(id>=1000&&id<=1000+MasterChannel){fxScroll[id-1000]=value;InvalidateRect(window,nullptr,FALSE);return;}switch(id){case 15:mixerDockScroll=value;break;case 14:sequencerStepStart=clamp(value,0,std::max(0.,sequencerSteps()-sequencerVisibleSteps()));break;case 13:arrangerRoleOffset=(int)std::round(value);break;case 0:viewStart=value;break;case 1:trackOffset=(int)std::round(value);break;case 2:pianoStart=clamp(value,0,std::max(0.,pianoTimelineLength()-pianoSpan));break;case 3:octave=128-pianoKeys-(int)std::round(value);break;case 4:sequencerPage=(int)clamp(std::round(value),0,64-sequencerBars);break;case 5:browserScroll=(int)std::round(value);break;case 6:slotOffset=(int)std::round(value);break;case 7:audioStart=value;break;case 11:playlistRowOffset=clamp(value,0,playlistLayout.maxOffset());break;case 12:projectTreeScroll=(int)std::round(value);break;case 10:automationStart=value;normalizeAutomationView();break;case 8:case 9:folderScroll[id-8]=(int)std::round(value);folderFocus=id-8;break;}normalizeView();InvalidateRect(window,nullptr,FALSE);}
-    void navDrag(float x,float y){auto&r=activeNav.rail;float length=activeNav.vertical?r.h:r.w;float thumb=std::min(length,std::max(24.f,length*(float)(activeNav.page/activeNav.total)));double value=length>thumb?((activeNav.vertical?y-r.y:x-r.x)-navGrab)/(length-thumb)*(activeNav.total-activeNav.page):0;setNavigation(activeNav.id,clamp(value,0,activeNav.total-activeNav.page));}
-    void beginNav(int index,float x,float y){if(index<0||index>=(int)navBars.size())return;activeNav=navBars[index];auto&r=activeNav.rail;float length=activeNav.vertical?r.h:r.w,thumb=std::min(length,std::max(24.f,length*(float)(activeNav.page/activeNav.total)));float offset=activeNav.total>activeNav.page?(length-thumb)*(float)(activeNav.value/(activeNav.total-activeNav.page)):0;float at=activeNav.vertical?y-r.y:x-r.x;navGrab=at>=offset&&at<=offset+thumb?at-offset:thumb/2;drag={NavScrollbar,r,0,80};editGesture=true;SetCapture(window);navDrag(x,y);}
+    void navDrag(float x,float y){
+        const auto&bar=activeNav;
+        const auto thumb=scrollThumb(bar);
+        const float at=bar.vertical?y-bar.rail.y:x-bar.rail.x;
+        const double value=thumb.travel>0?(at-navGrab)/thumb.travel*(bar.total-bar.page):0;
+        setNavigation(bar.id,clamp(value,0,bar.total-bar.page));
+    }
+    void beginNav(int index,float x,float y){
+        if(index<0||index>=int(navBars.size()))return;
+        activeNav=navBars[index];
+        const auto&bar=activeNav;
+        const auto thumb=scrollThumb(bar);
+        const float at=bar.vertical?y-bar.rail.y:x-bar.rail.x;
+        navGrab=at>=thumb.offset&&at<=thumb.offset+thumb.length?at-thumb.offset:thumb.length/2;
+        drag={NavScrollbar,bar.rail,0,80};
+        editGesture=true;
+        SetCapture(window);
+        navDrag(x,y);
+    }
     void navigationChrome(Painter&p){
         if(maximizedPane<0){
             if(leftPanelVisible){button(p,L"□",{work.x-65,146,22,22},MaximizePane,false,5);button(p,L"×",{work.x-40,146,22,22},ClosePane,false,5);}

@@ -13,13 +13,13 @@
     }
     void topMenu(Painter&p){
         float ox=canvasScrollX/scale,oy=canvasScrollY/scale+headerLift();
-        p.fill({ox,oy-26,width,26},Color(255,17,15,23));
-        p.line(ox,oy-1,width+ox,oy-1,Color(255,74,36,53));
+        p.fill({ox,oy-26,width,26},blend(bg,panel,.54f));
+        p.line(ox,oy-1,width+ox,oy-1,lineColor);
         const wchar_t*names[]={L"SESSION",L"EDIT",L"SOURCES",L"PHRASES",L"VIEWS",L"SETTINGS",L"PROCESS",L"HELP"};
         for(size_t i=0;i<topMenuCount;i++){
             auto r=topMenuItem(i);bool active=int(i)==openMenu;
             if(active)p.fill(r,raised,3);
-            p.text(names[i],r,10,active?crimson:muted,true,1);
+            p.text(names[i],r,11,active?textColor:muted,true,1);
             addHit(MenuBar,r,int(i));
         }
     }
