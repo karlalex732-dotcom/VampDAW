@@ -174,7 +174,14 @@ void setNativeAppearance(HWND h,COLORREF panel,COLORREF text,COLORREF accent){id
             if([control isKindOfClass:[NSPopUpButton class]])[(NSPopUpButton*)control menu].font=face;
             if([control isKindOfClass:[NSTableView class]]){
                 for(NSTableColumn* column in [(NSTableView*)control tableColumns]){
-                    [(NSCell*)column.headerCell setFont:face];
+                    if(![column.headerCell isKindOfClass:[PlutoTableHeaderCell class]]){
+                        NSCell* previous=column.headerCell;
+                        auto* header=[[PlutoTableHeaderCell alloc] initTextCell:previous.stringValue ?: @""];
+                        header.alignment=previous.alignment;
+                        column.headerCell=header;
+                        [header release];
+                    }
+                    [(NSCell*)column.headerCell setFont:[NSFont fontWithName:@"Jura-Bold" size:12] ?: face];
                     if([column.dataCell respondsToSelector:@selector(setFont:)])[column.dataCell setFont:face];
                 }
             }
@@ -234,7 +241,12 @@ int GetClassNameW(HWND h,LPWSTR out,int size){auto found=records.find(h);std::ws
 LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case TTM_ADDTOOLW:{auto*tool=reinterpret_cast<TOOLINFOW*>(l);if(!tool)return FALSE;std::wstring value;if(tool->lpszText==LPSTR_TEXTCALLBACKW){NMTTDISPINFOW tip{};tip.hdr.hwndFrom=h;tip.hdr.idFrom=tool->uId;tip.hdr.code=TTN_GETDISPINFOW;SendMessage(tool->hwnd,WM_NOTIFY,0,reinterpret_cast<LPARAM>(&tip));if(tip.lpszText)value=tip.lpszText;}else if(tool->lpszText)value=tool->lpszText;HWND target=(HWND)tool->uId;nativeTips[h].push_back({target,value});vamp::mac::setControlTooltip(target,value,true);return TRUE;}case TTM_ACTIVATE:for(auto&tip:nativeTips[h])vamp::mac::setControlTooltip(tip.target,tip.text,w!=0);return TRUE;case CB_ADDSTRING:case CB_INSERTSTRING:case CB_FINDSTRING:case CB_FINDSTRINGEXACT:case LB_ADDSTRING:case LB_INSERTSTRING:{auto s=vampUtf8(l?reinterpret_cast<LPCWSTR>(l):L"");return SendMessage(h,m,w,reinterpret_cast<LPARAM>(s.c_str()));}case EM_SETCUEBANNER:{
         id control=(id)h;
         if(![control isKindOfClass:[NSTextField class]])return FALSE;
-        [(NSTextField*)control setPlaceholderString:ns(reinterpret_cast<LPCWSTR>(l))];
+        auto* field=(NSTextField*)control;
+        NSString* hint=ns(reinterpret_cast<LPCWSTR>(l)) ?: @"";
+        NSFont* font=[NSFont fontWithName:@"Jura-Regular" size:13];
+        if(font)field.placeholderAttributedString=[[[NSAttributedString alloc] initWithString:hint
+            attributes:@{NSFontAttributeName:font, NSForegroundColorAttributeName:[NSColor secondaryLabelColor]}] autorelease];
+        else field.placeholderString=hint;
         return TRUE;
     }case WM_SETTEXT:return SetWindowTextW(h,reinterpret_cast<LPCWSTR>(l));case WM_GETTEXT:return GetWindowTextW(h,reinterpret_cast<LPWSTR>(l),w);default:{auto result=SendMessage(h,m,w,l);if(m==CB_SETCURSEL||m==CB_RESETCONTENT)invalidatePopupFace(h);return result;}}}
 BOOL PostMessageW(HWND h,UINT m,WPARAM w,LPARAM l){return PostMessage(h,m,w,l);}

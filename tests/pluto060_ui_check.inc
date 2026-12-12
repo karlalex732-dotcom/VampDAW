@@ -27,6 +27,10 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
                 require(ui::translate(item.key)==(language?item.ru:item.en),"Display exact localized label");
             }
         }
+        require(App::poolLength(4,false)==L"1 такт"&&App::poolLength(6,false)==L"1,50 такта","Musical lengths in Russian");
+        ui::language=0;
+        require(App::poolLength(4,false)==L"1 bar"&&App::poolLength(6,false)==L"1.50 bars","Musical lengths in English");
+        ui::language=1;
         report["captions"]=std::size(ui::captions);
         report["native_font"]=utf8(actual);
         require(ui::barCount(1)==L"1 такт"&&ui::barCount(2)==L"2 такта"&&ui::barCount(11)==L"11 тактов"&&

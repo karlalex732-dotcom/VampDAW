@@ -124,6 +124,15 @@ int main(int argc,char**argv){@autoreleasepool{
         auto* search=(NSTextField*)GetDlgItem(view->pluginPickerWindow,204);
         if(![search.font.familyName isEqualToString:@"Jura"])
             throw std::runtime_error("Plug-in search does not use Jura");
+        NSTableView* pool=(NSTableView*)GetDlgItem(view->poolWindow,803);
+        if(![pool isKindOfClass:[NSTableView class]] || pool.tableColumns.count!=4)
+            throw std::runtime_error("Missing project table columns");
+        for(NSTableColumn* col in pool.tableColumns){
+            NSCell* header=col.headerCell;
+            if(![header.font.familyName isEqualToString:@"Jura"] ||
+               ![NSStringFromClass([header class]) isEqualToString:@"PlutoTableHeaderCell"])
+                throw std::runtime_error("Project table does not use Jura headers");
+        }
         screenshot(view->deviceWindow,"audio-midi");
         screenshot(view->controllerWindow,"controllers");
         screenshot(view->pluginPickerWindow,"plugin-browser");

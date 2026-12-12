@@ -593,8 +593,8 @@ EnableWindow(GetDlgItem(deviceWindow,108),FALSE);
     #include "device_layout.inc"
     void paintDevice(Painter&p){RECT r;GetClientRect(deviceWindow,&r);p.fill({0,0,float(r.right/deviceZoom),float(r.bottom/deviceZoom)},panel);p.bat(44,38,.6f,crimson);p.text(L"USB / MIDI & AUDIO",{80,18,430,42},21,textColor,true);
 #ifdef __APPLE__
-        p.text(d(L"Audio Output · Core Audio",L"Аудиовыход · Core Audio"),{26,75,540,24},13,muted);
-        p.text(d(L"Use Audio MIDI Setup to combine input and output devices.",L"Для объединения устройств открой «Настройку Audio-MIDI»."),{26,147,540,24},13,muted);
+        p.text(d(L"Audio Output · Core Audio",L"Аудиовыход · Core Audio"),{26,75,540,24},13,muted,false,0,false);
+        p.text(d(L"Group devices in Audio MIDI Setup.",L"Объедини устройства в приложении «Настройка Audio-MIDI»."),{26,147,540,24},13,muted,false,0,false);
 #else
         p.text(d(L"Audio Output · WASAPI or ASIO",L"Аудиовыход · WASAPI или ASIO"),{26,75,540,24},13,muted);
         p.text(d(L"Audio Input · WASAPI",L"Аудиовход · WASAPI"),{26,147,540,24},13,muted);

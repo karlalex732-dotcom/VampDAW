@@ -2,6 +2,11 @@
 // use the same palette and icon paths as the workstation.
 HDC SWELL_CreateGfxContext(void*);
 
+// AppKit can override the font and background of a standard header at draw time.
+// Keep the native table's tracking, sorting, accessibility and resize behavior.
+@interface PlutoTableHeaderCell : NSTableHeaderCell
+@end
+
 @interface PlutoButtonCell : NSButtonCell {
 @public
     BOOL check;
@@ -142,6 +147,29 @@ void invalidatePopupFace(HWND handle) {
     if ([view isKindOfClass:[NSPopUpButton class]]) [(NSView*)view setNeedsDisplay:YES];
 }
 }
+
+@implementation PlutoTableHeaderCell
+-(void)drawWithFrame:(NSRect)frame inView:(NSView*)view {
+    if(NSIsEmptyRect(frame))return;
+    const auto& palette=vamp::ui::nativePalette;
+    NSFont* face=self.font;
+    if(!face)return;
+    [NSGraphicsContext saveGraphicsState];
+    NSRectClip(frame);
+    [themeColor(self.highlighted?palette.field:palette.panel) setFill];
+    NSRectFill(frame);
+    [themeColor(palette.field) setFill];
+    NSRectFill(NSMakeRect(NSMaxX(frame)-1,NSMinY(frame),1,NSHeight(frame)));
+    NSString* label=self.stringValue;
+    NSDictionary* attrs=@{ NSFontAttributeName:face, NSForegroundColorAttributeName:themeColor(palette.text) };
+    NSSize size=[label sizeWithAttributes:attrs];
+    CGFloat x=NSMinX(frame)+5;
+    if(self.alignment==NSTextAlignmentCenter)x=NSMidX(frame)-size.width/2;
+    if(self.alignment==NSTextAlignmentRight)x=NSMaxX(frame)-size.width-5;
+    [label drawAtPoint:NSMakePoint(round(x),round(NSMidY(frame)-size.height/2)) withAttributes:attrs];
+    [NSGraphicsContext restoreGraphicsState];
+}
+@end
 
 @implementation PlutoButtonCell
 -(void)drawWithFrame:(NSRect)bounds inView:(NSView*)view {

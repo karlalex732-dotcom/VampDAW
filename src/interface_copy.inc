@@ -382,3 +382,9 @@
     {L"Reset band", L"Reset Band", L"Сбросить полосу"},
     {L"Drag: frequency / gain · Wheel: Q · Right-click: filter / exact · Ctrl: fine", L"Drag to shape the band. Scroll to adjust Q. Right-click for filter settings.", L"Перетащи точку для настройки полосы. Колесо меняет добротность. Правый щелчок открывает фильтры."},
     {L"Drag / wheel · Ctrl: fine · Right-click: exact · Double-click: reset", L"Hold Ctrl for fine adjustments. Right-click to enter a value. Double-click to reset.", L"Удерживай Ctrl для точной настройки. Правый щелчок открывает ввод значения, двойной сбрасывает его."},
+
+    {L"Audio MIDI Setup", L"Audio MIDI Setup", L"Настройка Audio-MIDI"},
+    {L"Choose an audio file or a sample in Sample Lab", L"Choose a file or use the current sample", L"Выбери файл или текущий сэмпл"},
+    {L"Use sample", L"Use Sample", L"Взять сэмпл"},
+    {L"Auto add", L"Add to Playlist", L"Сразу в плейлист"},
+    {L"Mute source", L"Mute Original", L"Заглушить оригинал"},

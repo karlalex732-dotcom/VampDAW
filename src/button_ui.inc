@@ -53,7 +53,7 @@
         if(action==BrowserSearch&&text.rfind(L"⌕ ",0)==0)text.erase(0,2);
         const float font=r.h<=22?11.f:r.h<29?12.f:13.f;
         const float pad=r.w>=120?9.f:r.w>=86?6.f:3.f;
-        const bool literal=(action==BrowserRoots&&!browserPath.filename().empty())||
+        const bool literal=(action==BrowserRoots&&!browserPath.filename().empty()&&browserPath!=root/L"User Sounds")||
             (action==BrowserSearch&&!browserSearch.empty())||
             (action==InstrumentSlot&&index!=MasterChannel&&pluginExists(index,0)&&
              text==vamp::wide(plugins[index][0]->info.name))||
