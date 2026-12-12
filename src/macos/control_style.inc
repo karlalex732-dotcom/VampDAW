@@ -8,7 +8,7 @@ HDC SWELL_CreateGfxContext(void*);
     BOOL primary;
 }
 @end
-@interface PlutoPopupFace : NSView
+@interface PlutoPopupCell : NSPopUpButtonCell
 @end
 
 namespace {
@@ -121,18 +121,19 @@ void applyButtonFace(NSButton* button, DWORD style) {
 }
 
 void applyPopupFace(NSPopUpButton* button) {
-    for (NSView* child in button.subviews) if ([child isKindOfClass:[PlutoPopupFace class]]) return;
-    auto face = [[PlutoPopupFace alloc] initWithFrame:button.bounds];
-    face.autoresizingMask = NSViewWidthSizable|NSViewHeightSizable;
-    [button addSubview:face];
-    [face release];
+    auto action = button.action;
+    auto target = button.target;
+    auto cell = [[PlutoPopupCell alloc] initTextCell:@"" pullsDown:NO];
+    button.cell = cell;
+    button.target = target;
+    button.action = action;
+    button.autoenablesItems = NO;
+    [cell release];
 }
 
 void invalidatePopupFace(HWND handle) {
     id view = (id)handle;
-    if (![view isKindOfClass:[NSPopUpButton class]]) return;
-    for (NSView* child in [(NSView*)view subviews])
-        if ([child isKindOfClass:[PlutoPopupFace class]]) child.needsDisplay = YES;
+    if ([view isKindOfClass:[NSPopUpButton class]]) [(NSView*)view setNeedsDisplay:YES];
 }
 }
 
@@ -143,12 +144,10 @@ void invalidatePopupFace(HWND handle) {
 }
 @end
 
-@implementation PlutoPopupFace
--(NSView*)hitTest:(NSPoint)point { return nil; }
--(BOOL)isOpaque { return YES; }
--(void)drawRect:(NSRect)dirty {
-    auto button = (NSPopUpButton*)self.superview;
-    drawControlFace(self,self.bounds,button.titleOfSelectedItem,button.enabled,
-                    [button.cell isHighlighted],false,false,false,true);
+@implementation PlutoPopupCell
+-(void)drawWithFrame:(NSRect)bounds inView:(NSView*)view {
+    auto button = (NSPopUpButton*)view;
+    drawControlFace(view,bounds,button.titleOfSelectedItem,self.enabled,
+                    [self isHighlighted],false,false,false,true);
 }
 @end

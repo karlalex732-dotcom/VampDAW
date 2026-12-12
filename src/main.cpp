@@ -434,7 +434,7 @@ EnableWindow(GetDlgItem(deviceWindow,108),FALSE);
 
     }
     #include "device_layout.inc"
-    void paintDevice(Painter&p){RECT r;GetClientRect(deviceWindow,&r);p.fill({0,0,(float)r.right,(float)r.bottom},panel);p.bat(44,38,.6f,crimson);p.text(L"USB / MIDI & AUDIO",{80,18,430,42},21,textColor,true);
+    void paintDevice(Painter&p){RECT r;GetClientRect(deviceWindow,&r);p.fill({0,0,float(r.right/deviceZoom),float(r.bottom/deviceZoom)},panel);p.bat(44,38,.6f,crimson);p.text(L"USB / MIDI & AUDIO",{80,18,430,42},21,textColor,true);
                 p.text(L"Аудиодрайвер / выход  ·  WASAPI или ASIO",{26,75,540,24},12,muted);p.text(L"Аудиовход WASAPI  /  микрофон, интерфейс, USB Audio",{26,147,540,24},12,muted);p.text(L"MIDI-вход  /  клавиатура или контроллер",{26,219,540,24},12,muted);p.text(L"MIDI-выход  /  внешний синтезатор",{26,291,540,24},12,muted);
                 for(auto&column:asioColumns())p.text(column.label,{column.x,365,column.w,24},11,muted);p.text((desiredAudio.rfind(L"asio:",0)==0?L"ASIO · ":L"WASAPI · ")+number(engine.rate.load())+L" Hz · "+number(engine.actualBuffer.load())+L" samples · OUT "+number(engine.latencyMs.load(),1)+L" ms · DSP "+number(engine.cpu.load(),2)+L"%",{26,516,535,24},11,muted);
                 p.text(L"1. Выбери устройства и нажми «Подключить».",{26,552,535,24},12,textColor);p.text(L"2. На дорожке: MON — слушать; REC и ● — записывать.",{26,580,535,24},12,textColor);p.text(L"3. MIDI OUT — ноты во внешний синтезатор.",{26,608,535,24},12,textColor);p.text(L"Вход: "+number(engine.capture.state.load())+L"  ·  Peak "+number(engine.capture.peak.load(),2)+L"  ·  ASIO IN "+number(engine.inputLatencyMs.load(),1)+L" ms",{26,640,535,24},11,muted);

@@ -91,7 +91,6 @@ using HMODULE=HINSTANCE;using HMONITOR=void*;using HGLOBAL=void*;using HRSRC=voi
 #define WM_MOUSEHOVER 0x02A1
 #define WM_DROPFILES 0x0233
 #define COLOR_WINDOW 5
-#define TRANSPARENT 1
 #define CLR_INVALID 0xffffffff
 #define HGDI_ERROR ((void*)-1)
 #define GET_X_LPARAM(lp) ((int)(int16_t)LOWORD(lp))
