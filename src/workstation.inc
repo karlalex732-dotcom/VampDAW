@@ -32,12 +32,13 @@
         else{p.text(L"Горячие клавиши VampDAW",{x,y,w,28},17,textColor,true);const wchar_t*lines[]={L"F5 Playlist  ·  F6 Sequencer  ·  F7 Piano roll  ·  F8 Plugins",L"F9 Mixer · F10 Settings · F11 Project info · Ctrl+E Sample Lab",L"P Draw · B Paint · D Delete · E Select · C Slice · T Mute · Z Zoom",L"Ctrl+B Duplicate  ·  Ctrl+D Deselect  ·  Ctrl+L Legato  ·  Ctrl+U Chop",L"Alt+A Arp  ·  Alt+Q Quantize  ·  Alt+R Randomize  ·  Alt+S Strum",L"Ctrl+↑/↓ Octave · Ctrl+G Glue · Alt+Y Flip · Shift+I Invert",L"Ctrl+M Click  ·  Ctrl+P Count-in  ·  Ctrl+T Typing piano",L"Ctrl+Shift+S Save As  ·  Ctrl+R Export  ·  Ctrl+Shift+M MIDI",L"Esc Close · F12 Close all · Enter Expand · Tab Next panel",L"Shift+wheel: time scroll · Ctrl+Shift+H: restore panels · Ctrl+T: typing piano"};for(int i=0;i<10;i++)p.text(lines[i],{x,y+43+i*31,w,27},i==9?10:12,i==9?muted:textColor);}
     }
     std::unique_ptr<Bitmap>draculaPortrait;bool draculaLoaded=false,startupLoading=false;
-    void loadDracula(){if(draculaLoaded)return;draculaLoaded=true;
+    void loadDracula(){if(draculaLoaded){ui::brandArtwork=draculaPortrait.get();return;}draculaLoaded=true;
 #ifdef __APPLE__
         auto file=paths.binaries.parent_path()/"Resources/pluto-realistic.png";auto bitmap=std::make_unique<Bitmap>(file.wstring().c_str());if(bitmap->GetLastStatus()==Ok)draculaPortrait=std::move(bitmap);
 #else
         auto resource=FindResourceW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(220),RT_RCDATA);if(!resource)return;auto loaded=LoadResource(GetModuleHandleW(nullptr),resource);auto bytes=SizeofResource(GetModuleHandleW(nullptr),resource);auto memory=GlobalAlloc(GMEM_MOVEABLE,bytes);if(!memory)return;auto data=GlobalLock(memory);if(!data){GlobalFree(memory);return;}memcpy(data,LockResource(loaded),bytes);GlobalUnlock(memory);IStream*stream=nullptr;if(SUCCEEDED(CreateStreamOnHGlobal(memory,TRUE,&stream))){Bitmap source(stream);if(source.GetLastStatus()==Ok)draculaPortrait.reset(source.Clone(0,0,source.GetWidth(),source.GetHeight(),PixelFormat32bppARGB));stream->Release();}else GlobalFree(memory);
 #endif
+        ui::brandArtwork=draculaPortrait.get();
     }
     void drawLaunchOrbit(Painter&p){
         if(!introEnabled||animationLevel==0||introDismissed||!introTime)return;

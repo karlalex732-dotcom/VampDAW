@@ -37,7 +37,8 @@ void Engine::run(){@autoreleasepool{
     enableDenormalFlush();try{
         struct Context{Engine*self;std::array<float,MaxBlock*2>out{};std::array<std::array<float,MaxBlock>,64>input{};std::array<const float*,64>pointers{};std::array<float,MaxBlock>captureL{},captureR{};};auto context=std::make_unique<Context>();context->self=this;
         mac::Session session;session.device=mac::resolve(deviceId,false);if(!session.device)throw std::runtime_error("Core Audio output device is unavailable");
-        mac::configure(session.device,requestedRate,requestedBuffer);mac::validateFormat(session.device,false);
+        auto*p=plan.load();bool needInput=recall.enabled;if(p)for(auto&t:p->tracks)needInput|=t.audioInput&&(t.monitor||t.armed);if(needInput&&!mac::inputPermission(stopEvent))throw std::runtime_error("Allow microphone access for Pluto in macOS Privacy & Security");
+        mac::configure(session.device,requestedRate,requestedBuffer);mac::validateFormat(session.device,false);if(needInput)mac::validateFormat(session.device,true);
         rate=deviceRate=mac::property<Float64>(session.device,kAudioDevicePropertyNominalSampleRate);if(rate<8000||rate>384000)throw std::runtime_error("Invalid Core Audio sample rate");
         actualBuffer=mac::property<UInt32>(session.device,kAudioDevicePropertyBufferFrameSize);asioInputs=mac::channels(session.device,true);asioOutputs=mac::channels(session.device,false);latencyMs=mac::latency(session.device,false,rate);inputLatencyMs=mac::latency(session.device,true,rate);renderer.rate=previewRenderer.rate=rate;
         
@@ -46,7 +47,7 @@ void Engine::run(){@autoreleasepool{
             int total=mac::frames(output);if(total<=0)return noErr;int inputCount=std::min(64,e.asioInputs.load());const auto*plan=e.plan.load(std::memory_order_seq_cst);if(!plan)return noErr;
             auto begin=std::chrono::steady_clock::now();if(e.rewind.exchange(false))e.renderer.reset();double target=e.seek.exchange(-1);if(target>=0)e.renderer.locate(plan->clock.seconds(target)*e.renderer.rate);if(e.midiPanic.exchange(false))e.renderer.killNotes();e.renderer.midiOut=e.output.load();MidiCommand midi;while(e.midiQueue.pop(midi))e.renderer.live(*plan,midi);
             for(int offset=0;offset<total;offset+=MaxBlock){int n=std::min(MaxBlock,total-offset);for(int ch=0;ch<inputCount;ch++){for(int i=0;i<n;i++)c.input[ch][i]=mac::read(input,ch,offset+i);c.pointers[ch]=c.input[ch].data();}int pair=std::max(0,e.asioInput.load());const float*l=pair<inputCount?c.pointers[pair]:nullptr,*r=pair+1<inputCount?c.pointers[pair+1]:l;
-                if(e.capture.state==1)e.capture.read(c.captureL.data(),c.captureR.data(),n);if(e.capture.state==1){l=c.captureL.data();r=c.captureR.data();}
+                e.capture.ingest(l,r,n);
                 e.renderBlock(*plan,c.out.data(),n,l,r,c.pointers.data(),inputCount);int destination=std::max(0,e.asioOutput.load());for(int i=0;i<n;i++){mac::write(output,destination,offset+i,c.out[i*2]);mac::write(output,destination+1,offset+i,c.out[i*2+1]);}}
             e.beat=plan->clock.beat(e.renderer.position/e.renderer.rate);for(size_t i=0;i<plan->tracks.size();i++){e.peaks[i]=e.renderer.peaks[i];e.peaksL[i]=e.renderer.peaksL[i];e.peaksR[i]=e.renderer.peaksR[i];}e.masterPeak=e.renderer.masterPeak;e.masterPeakL=e.renderer.masterPeakL;e.masterPeakR=e.renderer.masterPeakR;e.epoch.fetch_add(1,std::memory_order_seq_cst);e.measureDsp(total,std::chrono::duration<double>(std::chrono::steady_clock::now()-begin).count());return noErr;
         },context.get(),&session.proc),"Cannot create Core Audio callback");

@@ -75,6 +75,7 @@
         case PlaylistStretch:return help(L"Stretch audio",L"Растягивать аудио",L"Stretch audio clip edges without changing pitch.",L"Растягивать аудиоклип за край без изменения высоты тона.");
         case ClickMenu:return help(L"Metronome",L"Метроном",L"Right-click for five sounds and a one- or two-bar count-in.",L"ПКМ — пять звуков и предсчёт в один или два такта.",L"Ctrl+M");
         case Volume:return help(L"Channel volume",L"Громкость канала",L"Drag to adjust. Double-click / right-click for an exact value.",L"Перетащить для изменения. Двойной щелчок / ПКМ — точное значение.");
+        case MixerRoutePort:return help(L"Route from selected channel",L"Маршрут выбранного канала",L"Click to toggle an audio send. Right-click for sidechain routing. Drag an active knob to set the amount.",L"ЛКМ — аудиопосыл. ПКМ — сайдчейн. Ручка активного маршрута регулирует уровень.");
         case SidechainGain:return help(L"Send / sidechain amount",L"Уровень посыла / сайдчейна",L"Drag to adjust. Ctrl: fine; double-click: exact value.",L"Перетащить для изменения. Ctrl: точно; двойной щелчок: ввод значения.");
         case SidechainMode:return help(L"PRE / POST send",L"Посыл PRE / POST",L"Choose the signal before or after the source fader.",L"Выбрать сигнал до фейдера источника или после него.");
         case SidechainLinkMenu:return help(L"Route options",L"Настройки маршрута",L"Edit or remove this send / sidechain connection.",L"Изменить или удалить соединение посыла / сайдчейна.");

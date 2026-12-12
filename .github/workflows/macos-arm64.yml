@@ -20,6 +20,16 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           xcodebuild -version
+      - uses: actions/cache/restore@v6
+        id: encoder-cache
+        with:
+          path: packaging/macos/ffmpeg
+          key: pluto-arm64-encoder-v1-${{ hashFiles('packaging/macos/build-codecs.sh', 'packaging/dependencies.json') }}
+      - uses: actions/cache/restore@v6
+        id: worker-cache
+        with:
+          path: packaging/macos/runtime
+          key: pluto-arm64-runtime-v1-${{ hashFiles('packaging/macos/prepare-runtime.sh', 'packaging/macos/requirements-stems.txt', 'tools/stems/**', 'tools/project-import/*.py') }}
       - name: Configure
         run: cmake -S . -B build/macos-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DVAMP_BUILD_TESTS=ON
       - name: Compile
@@ -39,9 +49,21 @@ jobs:
             exit 1
           }
       - name: Audio encoders
+        if: steps.encoder-cache.outputs.cache-hit != 'true'
         run: bash packaging/macos/build-codecs.sh > build/macos-codecs.log 2>&1
       - name: Native worker runtime
+        if: steps.worker-cache.outputs.cache-hit != 'true'
         run: bash packaging/macos/prepare-runtime.sh > build/macos-runtime.log 2>&1
+      - uses: actions/cache/save@v6
+        if: steps.encoder-cache.outputs.cache-hit != 'true'
+        with:
+          path: packaging/macos/ffmpeg
+          key: ${{ steps.encoder-cache.outputs.cache-primary-key }}
+      - uses: actions/cache/save@v6
+        if: steps.worker-cache.outputs.cache-hit != 'true'
+        with:
+          path: packaging/macos/runtime
+          key: ${{ steps.worker-cache.outputs.cache-primary-key }}
       - name: Package development app
         run: bash packaging/macos/package.sh build/macos-arm64/Pluto.app
       - uses: actions/upload-artifact@v6

@@ -50,6 +50,8 @@ Digitakt or Digitone VST3. Pluto activates the plugin's reported audio outputs
 and creates mixer return tracks for its additional outputs, grouped with the source.
 Output names and channel counts come from the plugin, rather than a fixed MKI map.
 Each return has its own fader and effects. Routing is saved in the project.
+The source starts at zero volume and the Main Mix return is muted to avoid
+doubling the device mix and its individual outputs. Solo Main Mix to audition it.
 
 The source provides host tempo, playback/loop position, continuous sample time and
 monotonic system time. Hardware sync, reconnect behavior and measured latency
@@ -64,6 +66,8 @@ https://www.elektron.se/support-downloads/overbridge
 1. Open the app, switch all main editors, resize panels and inspect controls on Retina.
 2. Select a Core Audio device. Test 44.1/48/96 kHz and supported small/large buffers.
 3. Allow microphone access, assign an input, arm one track and record into the playlist.
+   Input pairs belong to the selected Core Audio device. For separate input/output
+   devices, use the Audio MIDI Setup button to create a native Aggregate Device.
 4. Connect a USB MIDI controller; check notes, sustain, transport and reconnect.
 5. Load a native VST3 and VST2 instrument/effect. Open, resize and close their editors.
 6. Connect Digitakt MKI and Digitone MKI. Verify each separate output and transport sync.

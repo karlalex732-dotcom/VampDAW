@@ -1,4 +1,5 @@
 #include "plugin_brand.hpp"
+#include "brand_artwork.hpp"
 #include "native_window_style.hpp"
 #include "native_popup.hpp"
 #define TrackPopupMenu vamp::ui::trackPopupMenu
@@ -75,8 +76,8 @@ void NativeEffect::paint(){
 #endif
     fillFx(dc,{0,0,layout.w,layout.h},background);fillFx(dc,{0,0,layout.w,4},accent);
     auto font=CreateFontW((int)(16*zoom),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto titleFont=CreateFontW((int)(27*zoom),0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto oldFont=SelectObject(dc,titleFont);
-    textFx(dc,wide(spec().name),{22,14,layout.w-255,56});SelectObject(dc,font);
-    textFx(dc,L"KARSEI  /  VAMP PLUGINS",{23,57,layout.w-30,80},mutedInk);
+    {Gdiplus::Graphics artwork(dc);ui::drawBrandArtwork(artwork,{18,15,37,37});}textFx(dc,wide(spec().name),{62,14,layout.w-255,56});SelectObject(dc,font);
+    textFx(dc,L"KARSEI  /  PLUTO PLUGINS",{23,57,layout.w-30,80},mutedInk);
     const wchar_t*buttons[]={activeB?L"B ▾":L"A ▾",L"Copy A/B",L"Preset ▾"};int widths[]={53,88,100};int x=layout.w-255;for(int i=0;i<3;i++){RECT r{x,20,x+widths[i]-5,53};auto color=buttonFx(*this,dc,r,i==0);buttonTextFx(dc,buttons[i],r,color);x+=widths[i];}
     double input=20*std::log10(std::max(1e-7f,inputPeak.load())),output=20*std::log10(std::max(1e-7f,outputPeak.load()));
     textFx(dc,L"IN "+numberFx(input)+L" dBFS   OUT "+numberFx(output)+L" dBFS   GR "+numberFx(reduction.load())+L" dB",{22,87,layout.w-22,110});

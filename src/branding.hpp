@@ -29,6 +29,7 @@ inline std::string plutoEffectName(std::string name){for(auto&item:plutoEffectNa
 inline void replaceBrandText(std::wstring&text,const std::wstring&from,const std::wstring&to){size_t at=0;while((at=text.find(from,at))!=text.npos){text.replace(at,from.size(),to);at+=to.size();}}
 inline std::wstring plutoDisplayText(std::wstring text){
     replaceBrandText(text,L"VampDAW",L"Pluto");replaceBrandText(text,L"VAMPDAW",L"PLUTO");
+    replaceBrandText(text,L"VAMP PLUGINS",L"PLUTO PLUGINS");replaceBrandText(text,L"BLOOD STEMS",L"NOVA STEMS");replaceBrandText(text,L"ORACLE ASSIST",L"QUASAR ASSIST");
     replaceBrandText(text,L"Vamp Plugins",L"Pluto Plugins");replaceBrandText(text,L"Vamp плагин",L"Pluto плагин");
     replaceBrandText(text,L"Vamp",L"Pluto");replaceBrandText(text,L"THE NIGHT IS YOURS",L"MAKE SPACE FOR YOUR SOUND");
     replaceBrandText(text,L"THE CRYPT",L"EXPLORER");replaceBrandText(text,L"СКЛЕП",L"БИБЛИОТЕКА");
@@ -37,6 +38,10 @@ inline std::wstring plutoDisplayText(std::wstring text){
     replaceBrandText(text,L"Blood Stems",L"Nova Stems");replaceBrandText(text,L"Blood Beat",L"Orbit Beat");
     replaceBrandText(text,L"Палитры ночи",L"Космические палитры");replaceBrandText(text,L"Welcome to the night",L"Welcome to Pluto");
     for(auto&item:plutoEffectNames()){std::string a=item.first,b=item.second;replaceBrandText(text,std::wstring(a.begin(),a.end()),std::wstring(b.begin(),b.end()));}
+#ifdef __APPLE__
+    replaceBrandText(text,L"WASAPI audio input / microphone, interface, USB Audio",L"Separate input: use an Aggregate Device in Audio MIDI Setup");replaceBrandText(text,L"Аудиовход WASAPI  /  микрофон, интерфейс, USB Audio",L"Отдельный вход: Aggregate Device в Audio MIDI Setup");
+    replaceBrandText(text,L"WASAPI or ASIO",L"Core Audio");replaceBrandText(text,L"WASAPI или ASIO",L"Core Audio");replaceBrandText(text,L"WASAPI",L"Core Audio");replaceBrandText(text,L"ASIO",L"Core Audio");
+#endif
     return text;
 }
 }

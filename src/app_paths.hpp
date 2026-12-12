@@ -61,3 +61,11 @@ return state/"stem-models";
 return engineRoot/L"models";
 #endif
 }}
+
+namespace vamp {inline fs::path workerToolsDirectory(const fs::path&binary){
+#ifdef __APPLE__
+return binary.parent_path()/"Resources/tools";
+#else
+return binary/L"tools";
+#endif
+}}

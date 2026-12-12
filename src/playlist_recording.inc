@@ -1,4 +1,10 @@
-    bool usingAsio()const{return desiredAudio.rfind(L"asio:",0)==0;}
+    bool usingAsio()const{
+#ifdef __APPLE__
+return true; // Core Audio exposes the active device channel array directly.
+#else
+return desiredAudio.rfind(L"asio:",0)==0;
+#endif
+}
     int inputTrack()const{if(audioRecordTrack>=0)return audioRecordTrack;for(int i=0;i<(int)project.tracks.size();i++)if(project.tracks[i].armed)return i;for(int i=0;i<(int)project.tracks.size();i++)if(project.tracks[i].monitor)return i;if(engine.recall.enabled&&recallTrack>=0&&recallTrack<(int)project.tracks.size())return recallTrack;return -1;}
     std::wstring inputLabel(const Track&t)const{int base=usingAsio()?t.asioInputPair:t.inputPair*2;return t.inputMode==0?L"Input "+number(base+1)+L" / "+number(base+2)+L" · Stereo":L"Input "+number(base+t.inputMode)+L" · Mono";}
     AudioCapture&sourceCapture(int pair){return pair>0?engine.extraCapture[pair-1]:engine.capture;}

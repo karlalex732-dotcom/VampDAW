@@ -197,7 +197,11 @@ inline int IntersectClipRect(HDC h,int l,int t,int r,int b){CGContextClipToRect(
 #define _wcsicmp wcscasecmp
 #define _wcsnicmp wcsncasecmp
 #undef RGB
+#ifdef SWELL_USE_WIN32_RGB
 #define RGB(r,g,b) (COLORREF(((BYTE)(b)<<16)|((BYTE)(g)<<8)|BYTE(r)))
+#else
+#define RGB(r,g,b) (COLORREF(((BYTE)(r)<<16)|((BYTE)(g)<<8)|BYTE(b)))
+#endif
 #define WM_ENABLE 0x000A
 #define BM_SETSTATE 0x00F3
 #define WM_MEASUREITEM 0x002C

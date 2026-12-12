@@ -17,14 +17,22 @@ if [[ -f "$root/packaging/macos/ffmpeg" ]]; then
   chmod 755 "$app/Contents/MacOS/tools/ffmpeg/bin/ffmpeg"
 fi
 if [[ -d "$root/packaging/macos/runtime/tools" ]]; then
-  cp -R "$root/packaging/macos/runtime/tools" "$app/Contents/MacOS/"
+  cp -R "$root/packaging/macos/runtime/tools" "$resources/"
 fi
+identity="${VAMP_SIGN_IDENTITY:--}"
+# Sign actual Mach-O leaves explicitly. Python headers/data are resources, not code bundles.
+while IFS= read -r -d '' binary; do
+  if file -b "$binary" | grep -q 'Mach-O'; then
+    codesign --force --sign "$identity" "$binary"
+    codesign --verify --strict "$binary"
+  fi
+done < <(find "$app/Contents" -type f -print0)
 if [[ -n "${VAMP_SIGN_IDENTITY:-}" ]]; then
-  codesign --force --deep --options runtime --entitlements "$root/packaging/macos/entitlements.plist" --sign "$VAMP_SIGN_IDENTITY" "$app"
+  codesign --force --options runtime --entitlements "$root/packaging/macos/entitlements.plist" --sign "$VAMP_SIGN_IDENTITY" "$app"
 else
-  codesign --force --deep --sign - "$app"
+  codesign --force --sign - "$app"
 fi
-codesign --verify --deep --strict "$app"
+codesign --verify --strict "$app"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$root/dist/macos-arm64/Pluto-0.6.0-alpha-macos-arm64.zip"
 shasum -a 256 "$root/dist/macos-arm64/Pluto-0.6.0-alpha-macos-arm64.zip" > "$root/dist/macos-arm64/SHA256SUMS.txt"
 echo "$root/dist/macos-arm64/Pluto-0.6.0-alpha-macos-arm64.zip"
