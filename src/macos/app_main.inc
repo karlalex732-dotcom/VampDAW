@@ -3,7 +3,7 @@
 
 static void capturePlutoWindow(HWND handle,const fs::path& file){
     NSView* panel=(NSView*)handle;
-    if(!panel||!panel.window.visible||NSIsEmptyRect(panel.bounds))
+    if(!panel||panel.hiddenOrHasHiddenAncestor||!panel.window.visible||NSIsEmptyRect(panel.bounds))
         throw std::runtime_error("Window is hidden or empty: "+file.string());
     [panel setNeedsDisplay:YES];
     [panel displayIfNeeded];
@@ -23,7 +23,11 @@ int main(int argc,char**argv){@autoreleasepool{
         if(argc>1&&!strcmp(argv[1],"--platform-smoke")){auto project=demoProject();auto plan=compile(project);auto renderer=std::make_unique<Renderer>();std::array<float,512>buffer{};renderer->render(*plan,buffer.data(),256,true);std::cout<<Json{{"passed",true},{"architecture","arm64"},{"audio_backend","Core Audio"},{"midi_backend","CoreMIDI"},{"dsp_processors",availableDspProcessors()}}.dump()<<std::endl;return 0;}
         vamp::mac::initializeApplication();
         if(argc>2&&!strcmp(argv[1],"--ui-smoke")){auto directory=fs::absolute(fs::u8path(argv[2]));fs::create_directories(directory);auto app=std::make_unique<App>();auto*view=app.get();app->root=directory;app->stateRoot=directory/"state";app->paths.data=directory;app->paths.state=app->stateRoot;app->paths.installed=false;int status=1;int*result=&status;[NSTimer scheduledTimerWithTimeInterval:3 repeats:NO block:^(NSTimer*){try{
-        if(!view->paintCalls)throw std::runtime_error("AppKit did not paint the startup window");
+        if(!view->paintCalls){
+            NSView* panel=(NSView*)view->window;
+            NSLog(@"Pluto startup view: hidden=%d visible=%d bounds=%@", panel.hiddenOrHasHiddenAncestor, panel.window.visible, NSStringFromRect(panel.bounds));
+            throw std::runtime_error("AppKit did not paint the startup window");
+        }
         view->introDismissed=true;
         auto screenshot=[&](HWND window,const std::string& name){capturePlutoWindow(window,directory/(name+".png"));};
         screenshot(view->window,"startup");

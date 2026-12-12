@@ -64,6 +64,8 @@ void showMainWindow(HWND handle){
         frame.origin.y=NSMidY(available)-frame.size.height*.5;
         [window setFrame:frame display:NO];
     }
+    // The SWELL content view is hidden when it is first attached to the window.
+    [view setHidden:NO];
     [window makeKeyAndOrderFront:nil];
     [view setNeedsDisplay:YES];
     [window displayIfNeeded];
