@@ -75,7 +75,7 @@ void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
             textBounds.Width=std::max(0.f,width-29);
         }
         if (!iconOnly && textBounds.Width>0) {
-            auto font=makeInterfaceFont(12);
+            auto font=makeInterfaceFont(13);
             Gdiplus::RectF measured{};
             graphics.MeasureString(caption.c_str(),-1,font.get(),{0,0},&measured);
             if(!check&&!popup){
@@ -88,7 +88,7 @@ void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
                     textBounds={x+iconSize+gap,0,labelWidth,height};
                 }
             }
-            if(measured.Width>textBounds.Width)font=makeInterfaceFont(std::max(9.f,12*textBounds.Width/measured.Width));
+            if(measured.Width>textBounds.Width)font=makeInterfaceFont(std::max(10.f,13*textBounds.Width/measured.Width));
             Gdiplus::SolidBrush pen(buttonColor(ink));
             Gdiplus::StringFormat format;
             format.SetAlignment(popup||check?Gdiplus::StringAlignmentNear:Gdiplus::StringAlignmentCenter);

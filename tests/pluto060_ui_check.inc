@@ -14,6 +14,30 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         int sc=configureMixerSend(app->project,0,1,true);configureMixerSend(app->project,0,2,false);app->mode=3;
         auto paint=[&]{HDC dc=GetDC(app->window);app->paint(dc);ReleaseDC(app->window,dc);};
         auto capture=[&](const std::wstring&name){Bitmap image(app->paintBitmap,nullptr);UINT count=0,size=0;GetImageEncodersSize(&count,&size);std::vector<BYTE>data(size);auto encoders=(ImageCodecInfo*)data.data();GetImageEncoders(count,size,encoders);auto file=destination.parent_path()/L"pluto-previews"/(name+L".png");fs::create_directories(file.parent_path());for(UINT n=0;n<count;n++)if(!wcscmp(encoders[n].MimeType,L"image/png"))require(image.Save(file.c_str(),&encoders[n].Clsid,nullptr)==Ok,"Save UI preview");};
+        auto fontDC=GetDC(app->window);
+        auto oldFace=SelectObject(fontDC,ui::nativeFont());
+        wchar_t actual[LF_FACESIZE]{};
+        GetTextFaceW(fontDC,LF_FACESIZE,actual);
+        SelectObject(fontDC,oldFace);ReleaseDC(app->window,fontDC);
+        require(std::wstring(actual)==L"Jura","Native controls resolve to Jura");
+        for(const auto& item:ui::captions){
+            require(*item.en&&*item.ru&&ui::exactCaption(item.key)==&item,"Unique UI keys with both languages");
+            for(int language:{0,1}){
+                ui::language=language;
+                require(ui::translate(item.key)==(language?item.ru:item.en),"Display exact localized label");
+            }
+        }
+        report["captions"]=std::size(ui::captions);
+        report["native_font"]=utf8(actual);
+        require(ui::barCount(1)==L"1 такт"&&ui::barCount(2)==L"2 такта"&&ui::barCount(11)==L"11 тактов"&&
+            ui::barCount(21)==L"21 такт"&&ui::pluginCount(13)==L"13 плагинов","Plural forms");
+        app->readPanelWidths(Json{{"browserWidth",260},{"inspectorWidth",234}});
+        require(app->browserWidth==App::defaultBrowserWidth&&app->inspectorWidth==App::defaultInspectorWidth,"Compact defaults replace legacy defaults");
+        app->readPanelWidths(Json{{"browserWidth",279},{"inspectorWidth",250}});
+        require(app->browserWidth==279&&app->inspectorWidth==250,"Keep custom sizes");
+        app->readPanelWidths(Json{{"browserWidth",260},{"inspectorWidth",234},{"panelLayoutVersion",1}});
+        require(app->browserWidth==260&&app->inspectorWidth==234,"Keep a restored width after migration");
+        app->readPanelWidths(Json::object());
         paint();capture(L"mixer-sidechain");
         auto session=app->topMenuItem(0),help=app->topMenuItem(App::topMenuCount-1);
         require(std::abs(session.x+help.x+help.w-app->width)<.01f,"Top menu group is centered");
@@ -37,6 +61,28 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         require(app->project.tracks[0].output==MasterChannel,"Sidechain leaves source playback routed to Master");app->toggleMixerPort(1);require(mixerSendSlot(app->project,0,1)<0,"Destination arrow disconnects the route");
         report["sidechain_knob_and_arrow"]=true;report["real_logo_shared"]=true;report["icon_count"]=int(ui::ButtonIcon::Sparkles);
         for(int mode=0;mode<6;mode++){app->mode=mode;paint();capture(L"editor-"+std::to_wstring(mode));}
+        for(int lang:{0,1}){
+            ui::language=lang;
+            auto prefix=std::wstring(lang?L"ru-":L"en-");
+            for(int i:{0,1,2,3,4,7,9}){
+                app->mode=i;paint();capture(prefix+L"editor-"+std::to_wstring(i));
+            }
+            app->mode=0;
+            app->settingsOpen=true;
+            for(int i=0;i<5;i++){app->settingsTab=i;paint();capture(prefix+L"settings-"+std::to_wstring(i));}
+            app->settingsOpen=false;app->settingsTab=0;
+            app->exportSettingsOpen=true;paint();capture(prefix+L"export");app->exportSettingsOpen=false;
+            app->showTopMenu(4);paint();capture(prefix+L"menu");app->openMenu=-1;
+            app->readPanelWidths(Json{{"browserWidth",1},{"inspectorWidth",1}});
+            app->browserTab=1;app->refreshBrowser();paint();capture(prefix+L"minimum");
+            for(auto& hit:app->hits){
+                if(hit.action==Mute||hit.action==Solo||hit.action==MonitorAudio||hit.action==ArmAudio||
+                   hit.action==BrowserStar||hit.action==BrowserLoad||hit.action==InstrumentSlot||hit.action==ToggleFx)
+                    require(hit.rect.x>=0&&hit.rect.x+hit.rect.w<=app->width,"Narrow panel control fits window");
+            }
+            app->browserTab=0;app->refreshBrowser();
+            app->readPanelWidths(Json::object());
+        }
         const int designWidths[]={980,1280,1920},designHeights[]={640,720,1080};
         auto overlap=[](Rect a,Rect b){
             return a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;

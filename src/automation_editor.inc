@@ -21,7 +21,7 @@
         std::vector<PointF>curve;curve.reserve((size_t)(r.w/3+3));for(float x=0;x<r.w;x+=3)curve.emplace_back(r.x+x,automationValueY(r,points.empty()?baseline:automationAt(points,start+x/r.w*span)));curve.emplace_back(r.x+r.w,automationValueY(r,points.empty()?baseline:automationAt(points,start+span)));
         if(curve.size()>1){Pen pen(c,inlineView?2.f:2.2f);p.g.DrawLines(&pen,curve.data(),(INT)curve.size());}
         for(int i=0;i<(int)points.size();i++){auto&point=points[i];float xx=r.x+(float)((point.beat-start)/span)*r.w;if(xx<r.x||xx>r.x+r.w)continue;float yy=automationValueY(r,point.value);p.circle(xx,yy,i==automationPoint?5:3,c);if(i==automationPoint)p.circle(xx,yy,2,textColor);}
-        if(inlineView&&r.h>=38){Rect label{r.x+6,r.y+r.h-18,std::min(r.w-12,480.f),16};p.fill(label,alpha(panel,220),3);p.text(tempoAutomation?L"TEMPO / BPM":vamp::wide(t.automationName),label,8,c,false,0,false);}
+        if(inlineView&&r.h>=38){Rect label{r.x+6,r.y+r.h-18,std::min(r.w-12,480.f),16};p.fill(label,alpha(panel,220),3);p.text(tempoAutomation?d(L"Tempo (BPM)",L"Темп (BPM)"):t.automationTarget==2?vamp::wide(t.automationName):ui::translate(vamp::wide(t.automationName)),label,10,c,false,0,false);}
         p.g.Restore(state);
     }
     void automationEditor(Painter&p){
@@ -30,10 +30,10 @@
         button(p,L"Tempo",{x+w-302,y,70,24},AutoTempo,tempoAutomation);button(p,t.automationEnabled?L"Read":L"Off",{x+w-226,y,60,24},AutoEnable,t.automationEnabled);button(p,L"Clear",{x+w-160,y,64,24},ClearAuto);button(p,L"−",{x+w-90,y,38,24},AutomationZoom,false,-1);button(p,L"+",{x+w-46,y,38,24},AutomationZoom,false,1);
         automationToolbar(p,x,y+32,w);float laneRow=!tempoAutomation&&!t.automationLanes.empty()?29.f:0;if(laneRow){int count=std::min(3,(int)t.automationLanes.size());float cell=w/(count+1);button(p,vamp::wide(t.automationName),{x,y+65,cell-5,23},AutoTarget,true,selected);for(int i=0;i<count;i++)button(p,vamp::wide(t.automationLanes[i].name),{x+(i+1)*cell,y+65,cell-5,23},AutoLaneSelect,false,i);}
         automationPlot={x+46,work.y+111+laneRow,w-64,std::max(90.f,height-work.y-193-laneRow)};auto&r=automationPlot;p.fill(r,panel,5);paintSpaceBackdrop(p,r);automationReference(p,r,automationStart,automationSpan);
-        double grid=automationGrid;while(grid/automationSpan*r.w<14)grid*=2;for(double b=std::ceil(automationStart/grid)*grid;b<=automationStart+automationSpan+1e-8;b+=grid){float xx=r.x+(float)((b-automationStart)/automationSpan)*r.w;bool bar=std::abs(b/4-std::round(b/4))<1e-7;p.line(xx,r.y,xx,r.y+r.h,alpha(lineColor,bar?255:110));if(bar)p.text(number(b/4+1),{xx+4,r.y-23,44,19},9,muted);}
-        for(int i=0;i<=4;i++)p.text(tempoAutomation?number(tempoViewMax-(tempoViewMax-tempoViewMin)*i/4):number(100-i*25)+L"%",{x,automationValueY(r,1-i/4.f)-10,40,20},9,muted,false,2);
+        double grid=automationGrid;while(grid/automationSpan*r.w<14)grid*=2;for(double b=std::ceil(automationStart/grid)*grid;b<=automationStart+automationSpan+1e-8;b+=grid){float xx=r.x+(float)((b-automationStart)/automationSpan)*r.w;bool bar=std::abs(b/4-std::round(b/4))<1e-7;p.line(xx,r.y,xx,r.y+r.h,alpha(lineColor,bar?255:110));if(bar)p.text(number(b/4+1),{xx+4,r.y-23,44,19},11,muted);}
+        for(int i=0;i<=4;i++)p.text(tempoAutomation?number(tempoViewMax-(tempoViewMax-tempoViewMin)*i/4):number(100-i*25)+L"%",{x,automationValueY(r,1-i/4.f)-10,40,20},11,muted,false,2);
         automationCurve(p,r,automationStart,automationSpan,false);double b=engine.beat.load();if(b>=automationStart&&b<=automationStart+automationSpan){float xx=r.x+(float)((b-automationStart)/automationSpan)*r.w;p.line(xx,r.y-10,xx,r.y+r.h,textColor);}
-        p.text(L"Drag points · Draw freely, then Quantize · Line: drag endpoints · Right mouse: erase · Delete: selected point",{x,height-54,w,20},9,muted);
+        p.text(L"Drag points · Draw freely, then Quantize · Line: drag endpoints · Right mouse: erase · Delete: selected point",{x,height-54,w,20},11,muted);
     }
     bool automationInput(float x,float y,bool right){Rect r=mode==0?autoLane:automationPlot;if(!r.contains(x,y)||r.w<=0)return false;automationInlineGesture=mode==0;automationGesturePlot=r;automationGestureStart=mode==0?viewStart:automationStart;automationGestureSpan=mode==0?visibleBars*4:automationSpan;
         if(tempoAutomation){for(auto&t:project.tracks)if(t.frozen){notify(L"Unfreeze tracks before editing tempo");return true;}}

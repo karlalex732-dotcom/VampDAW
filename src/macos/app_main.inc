@@ -105,6 +105,8 @@ int main(int argc,char**argv){@autoreleasepool{
         NSButton* refresh=(NSButton*)GetDlgItem(view->deviceWindow,105);
         NSButton* reconnect=(NSButton*)GetDlgItem(view->deviceWindow,107);
         if(!refresh||!reconnect)throw std::runtime_error("Core Audio dialog controls are missing");
+        if(![refresh.font.familyName isEqualToString:@"Jura"]||![reconnect.font.familyName isEqualToString:@"Jura"])
+            throw std::runtime_error("MIDI controls do not use Jura");
         auto before=SendMessageW((HWND)reconnect,BM_GETCHECK,0,0);
         [reconnect performClick:nil];
         if(SendMessageW((HWND)reconnect,BM_GETCHECK,0,0)==before)
@@ -119,6 +121,9 @@ int main(int argc,char**argv){@autoreleasepool{
         view->openProjectPool();
         view->openThemeEditor();
 
+        auto* search=(NSTextField*)GetDlgItem(view->pluginPickerWindow,204);
+        if(![search.font.familyName isEqualToString:@"Jura"])
+            throw std::runtime_error("Plug-in search does not use Jura");
         screenshot(view->deviceWindow,"audio-midi");
         screenshot(view->controllerWindow,"controllers");
         screenshot(view->pluginPickerWindow,"plugin-browser");

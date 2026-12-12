@@ -52,10 +52,10 @@
         refreshProjectRows();button(p,L"+ Folder",{23,y,panelWidth-104,27},ProjectFolderNew,false,-1);button(p,L"Group…",{panelWidth-75,y,63,27},ProjectFolderGroup);y+=35;
         p.text(number(project.tracks.size())+L" / 512 · "+number(project.folders.size())+L" folders",{25,y,panelWidth-39,23},9,muted);y+=28;
         float bottom=height-112;int visible=std::max(1,(int)((bottom-y)/29));projectTreeScroll=(int)clamp(projectTreeScroll,0,std::max(0,(int)projectRows.size()-visible));projectTreeList={21,y,panelWidth-44,std::max(20.f,bottom-y)};
-        for(int row=0;row<visible;row++){int pos=projectTreeScroll+row;if(pos>=(int)projectRows.size())break;auto&e=projectRows[pos];Rect r{21,y+row*29,panelWidth-46,27};float indent=std::min(72.f,e.depth*12.f);
+        for(int row=0;row<visible;row++){int pos=projectTreeScroll+row;if(pos>=(int)projectRows.size())break;auto&e=projectRows[pos];Rect r{21,y+row*29,panelWidth-46,27};float indent=std::min({72.f,panelWidth*.23f,e.depth*12.f});
             bool active=e.folder?projectTreeFolder==e.id:mixerSelection.count(e.id);if(active)p.fill(r,alpha(crimson,35),4);
-            if(e.folder){auto*f=trackFolder(e.id);p.text(f->collapsed?L"▸":L"▾",{r.x+3+indent,r.y,20,r.h},12,crimson,true,1);p.text(vamp::wide(f->name),{r.x+26+indent,r.y,r.w-29-indent,r.h},10,textColor,true);addHit(ProjectFolderToggle,r,e.id);}
-            else{p.fill({r.x+8+indent,r.y+9,3,10},trackColor(e.id),1);p.text(number(e.id+1)+L" / "+vamp::wide(channel(e.id).name),{r.x+20+indent,r.y,r.w-23-indent,r.h},10,active?textColor:muted);addHit(ProjectTreeTrack,r,e.id);}
+            if(e.folder){auto*f=trackFolder(e.id);p.text(f->collapsed?L"▸":L"▾",{r.x+3+indent,r.y,20,r.h},12,crimson,true,1);p.text(vamp::wide(f->name),{r.x+26+indent,r.y,r.w-29-indent,r.h},11,textColor,true,0,false);addHit(ProjectFolderToggle,r,e.id);}
+            else{p.fill({r.x+8+indent,r.y+9,3,10},trackColor(e.id),1);p.text(number(e.id+1)+L" / "+vamp::wide(channel(e.id).name),{r.x+20+indent,r.y,r.w-23-indent,r.h},11,active?textColor:muted,false,0,false);addHit(ProjectTreeTrack,r,e.id);}
         }
         navBar(p,{panelWidth-23,y,12,std::max(20.f,bottom-y)},12,projectTreeScroll,std::max(visible,(int)projectRows.size()),visible,true);
         button(p,L"+ Track",{23,height-101,panelWidth-91,26},AddTrack);button(p,d(L"Add tracks",L"Добавить дорожки"),{panelWidth-60,height-101,48,26},AddTrackCount);

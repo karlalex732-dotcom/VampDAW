@@ -128,8 +128,10 @@ inline void styleNativeControl(HWND h){
         if(!GetWindowSubclass(h,nativeControlProc,0x56414d53,&data)){auto*s=new NativeControlState();s->ownerDraw=!_wcsicmp(kind,L"BUTTON")&&(GetWindowLongPtrW(h,GWL_STYLE)&BS_TYPEMASK)==BS_OWNERDRAW;if(!SetWindowSubclass(h,nativeControlProc,0x56414d53,(DWORD_PTR)s))delete s;else watchHoverWindow(h);}
     }
     if(!_wcsicmp(kind,L"EDIT")||!_wcsicmp(kind,L"LISTBOX")){auto style=GetWindowLongPtrW(h,GWL_STYLE),ex=GetWindowLongPtrW(h,GWL_EXSTYLE);if((style&WS_BORDER)||(ex&WS_EX_CLIENTEDGE)){SetWindowLongPtrW(h,GWL_STYLE,style&~WS_BORDER);SetWindowLongPtrW(h,GWL_EXSTYLE,ex&~WS_EX_CLIENTEDGE);SetWindowPos(h,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);}if(!_wcsicmp(kind,L"EDIT"))SendMessageW(h,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(9,9));}
-    if(!_wcsicmp(kind,WC_LISTVIEWW)){ListView_SetBkColor(h,nativePalette.panel);ListView_SetTextBkColor(h,nativePalette.panel);ListView_SetTextColor(h,nativePalette.text);auto header=ListView_GetHeader(h);if(header)SetWindowSubclass(header,nativeHeaderProc,0x56414d48,0);}
-    auto font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);if(!font||font==GetStockObject(DEFAULT_GUI_FONT))SendMessageW(h,WM_SETFONT,(WPARAM)nativeFont(),FALSE);
+    if(!_wcsicmp(kind,WC_LISTVIEWW)){ListView_SetBkColor(h,nativePalette.panel);ListView_SetTextBkColor(h,nativePalette.panel);ListView_SetTextColor(h,nativePalette.text);auto header=ListView_GetHeader(h);if(header){SendMessageW(header,WM_SETFONT,(WPARAM)nativeFont(),FALSE);SetWindowSubclass(header,nativeHeaderProc,0x56414d48,0);}}
+    auto font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);LOGFONTW info{};
+    if(!font||!GetObjectW(font,sizeof(info),&info)||_wcsicmp(info.lfFaceName,InterfaceFont))
+        SendMessageW(h,WM_SETFONT,(WPARAM)nativeFont(),FALSE);
 }
 inline void styleNativePanel(HWND h){
     if(!h)return;SetWindowSubclass(h,nativePanelProc,0x56414d50,0);BOOL dark=buttonLuminance(nativePalette.panel)<.35;DwmSetWindowAttribute(h,20,&dark,sizeof dark);DwmSetWindowAttribute(h,35,&nativePalette.panel,sizeof(COLORREF));DwmSetWindowAttribute(h,36,&nativePalette.text,sizeof(COLORREF));

@@ -43,7 +43,7 @@
         }pluginEditsPending=!dirtyPluginStates.empty();
     }
     void scalar(Painter&p,Rect r,int id,double value,const std::wstring& label){
-        p.text(label,{r.x,r.y,r.w,15},9,muted);
+        p.text(label,{r.x,r.y,r.w,15},11,muted);
         scalarRail(p,{r.x,r.y+14,r.w,17},id,value);
     }
     void scalarRail(Painter&p,Rect r,int id,double value){

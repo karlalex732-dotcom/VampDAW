@@ -8,11 +8,11 @@
 {L"Playlist tools…",L"Инструменты плейлиста…"},{L"Two tool rows",L"Две строки инструментов"},
 {L"Restore all tools",L"Вернуть все инструменты"},
 {L"Draw points · Freehand · Line · Erase",L"Точки · Карандаш · Линия · Ластик"},
-{L"Drag points · Draw freely, then Quantize · Line: drag endpoints · Right mouse: erase · Delete: selected point",L"Тяните точки · Рисуйте и квантуйте · Линия: потяните · ПКМ: стереть · Delete: удалить точку"},
+{L"Drag points · Draw freely, then Quantize · Line: drag endpoints · Right mouse: erase · Delete: selected point",L"Перетащи точку для изменения. Правый щелчок удаляет точку."},
 {L"Automation quantized · ",L"Автоматизация квантована · "},
 {L"Bus created · selected channels routed to it",L"Создана шина для выбранных каналов"},
-{L"Aux bus created · adjust its send level in Sends",L"Создана Aux-шина · уровень посыла настраивается в Sends"},
-{L"Tracks deleted · Undo restores the group",L"Дорожки удалены · Undo вернёт всю группу"},
+{L"Aux bus created · adjust its send level in Sends",L"Создана Aux-шина · уровень посыла настраивается в посылах"},
+{L"Tracks deleted · Undo restores the group",L"Дорожки удалены · команда «Отменить» вернёт всю группу"},
 {L"Finish processing or recording before deleting tracks",L"Завершите обработку или запись перед удалением дорожек"},
 {L"Ctrl / Shift: select · Drag pan · Double-click: exact",L"Ctrl / Shift: выделить · Панорама: потяните · Двойной щелчок: точно"},
 {L"TRANSPORT",L"ТРАНСПОРТ"},{L"POSITION / TEMPO",L"ПОЗИЦИЯ / ТЕМП"},{L"PLAYBACK",L"ВОСПРОИЗВЕДЕНИЕ"},
@@ -22,4 +22,4 @@
 
 {L"SENDS / SC",L"ПОСЫЛЫ / SC"},{L"AUX SEND",L"AUX ПОСЫЛ"},{L"Exact send level…",L"Точный уровень посыла…"},{L"Remove route",L"Удалить маршрут"},{L"Send level / 0–150%",L"Уровень посыла / 0–150%"},{L"Invalid send level",L"Неверный уровень посыла"},{L"Enter a send level from 0 to 150%",L"Введите уровень посыла от 0 до 150%"},
 
-{L"Remove source / instrument / sample",L"Удалить источник / инструмент / сэмпл"},{L"Source removed · notes and patterns kept · Undo to restore",L"Источник удалён · ноты и паттерны сохранены · Undo — вернуть"},{L"Finish processing or recording before removing the source",L"Завершите обработку или запись перед удалением источника"},
+{L"Remove source / instrument / sample",L"Удалить источник / инструмент / сэмпл"},{L"Source removed · notes and patterns kept · Undo to restore",L"Источник удалён · ноты и паттерны сохранены · Ctrl+Z для отмены"},{L"Finish processing or recording before removing the source",L"Завершите обработку или запись перед удалением источника"},

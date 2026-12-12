@@ -19,7 +19,19 @@
     bool exportSettingsOpen=false,exportBusy=false,exportResume=false;ExportOptions exportOptions;ExportControl exportControl;int exportRange=0;std::thread exportWorker;std::atomic<bool>exportDone{false};std::string exportError;fs::path exportPath;ULONGLONG exportStarted=0;
 
     double clipGestureDelta=0;int clipGestureTrackDelta=0;bool clipGestureCopy=false,timelineRangeDragged=false;
-    float browserWidth=260,inspectorWidth=234,mixerDockHeight=143,automationHeight=58,velocityHeight=77;
+    static constexpr float defaultBrowserWidth=212,defaultInspectorWidth=204;
+    static constexpr float minBrowserWidth=178,minInspectorWidth=178;
+    void readPanelWidths(const Json& settings){
+        auto panel=[&](const char* key,float initial,float oldDefault,float minimum,float maximum){
+            const double saved=settings.value(key,double(initial));
+            // Old settings wrote the original defaults even for untouched panels.
+            if(!settings.contains("panelLayoutVersion")&&saved==oldDefault)return initial;
+            return (float)clamp(saved,minimum,maximum);
+        };
+        browserWidth=panel("browserWidth",defaultBrowserWidth,260,minBrowserWidth,500);
+        inspectorWidth=panel("inspectorWidth",defaultInspectorWidth,234,minInspectorWidth,380);
+    }
+    float browserWidth=defaultBrowserWidth,inspectorWidth=defaultInspectorWidth,mixerDockHeight=143,automationHeight=58,velocityHeight=77;
     Rect tempoRect{};ULONGLONG tempoEditTime=0;
     Rect instrumentDrop{};fs::path browserDragPath;bool browserDragging=false;
     int hoverTool=-1;bool hoverVisible=false,tooltipsEnabled=true;ULONGLONG hoverStarted=0;Rect hoverRect{};Hit hoverHit{None,{}};std::wstring hoverTitle,hoverDetail,hoverShortcut;Rect tooltipBox{};

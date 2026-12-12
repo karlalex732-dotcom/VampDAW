@@ -26,7 +26,7 @@
     void drawPlaylistClipChrome(Painter&p,const Clip&c,Rect r,Color color,const std::string&label,bool audio,bool chosen){
         bool hover=hoverMouseInside&&r.contains(gestureX,gestureY)&&arrangement.contains(gestureX,gestureY);auto hit=hover?playlistClipHit(gestureX,gestureY):PlaylistClipHit{};
         float header=std::min(18.f,r.h);p.fill({r.x,r.y,r.w,header},alpha(bg,hover&&hit.edit==PlaylistClipEdit::Move?145:90),2);p.line(r.x,r.y+header,r.x+r.w,r.y+header,alpha(color,75));
-        if(r.w>=30){float pad=audio&&r.w>=40&&r.h>=22?20.f:7.f;p.text(vamp::wide(label)+(audio&&c.warp?L"  ↔":L""),{r.x+pad,r.y,r.w-pad-8,header},8+3*(float)playlistZoomY,color,true);}
+        if(r.w>=30){float pad=audio&&r.w>=40&&r.h>=22?20.f:7.f;p.text(vamp::wide(label)+(audio&&c.warp?L"  ↔":L""),{r.x+pad,r.y,r.w-pad-8,header},10+2*(float)playlistZoomY,color,true,0,false);}
         if(!audio)return;auto clock=songClock(project);float bottom=r.y+r.h-1,top=r.y+std::min(header,r.h*.3f);
         auto fade=[&](bool in){double seconds=in?c.fadeIn:c.fadeOut;if(seconds<=0||bottom<=top)return;double b=in?clock.beat(clock.seconds(c.beat)+seconds):clock.beat(clock.seconds(c.beat+c.length)-seconds);float at=r.x+(float)((b-c.beat)/c.length)*r.w,edge=in?r.x:r.x+r.w;
             PointF points[3]={{edge,top},{edge,bottom},{at,top}};SolidBrush shade(alpha(bg,165));p.g.FillPolygon(&shade,points,3);p.line(edge,bottom,at,top,alpha(textColor,220),1.5f);

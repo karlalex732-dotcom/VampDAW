@@ -47,13 +47,22 @@
         else if(action==SidechainLinkMenu||action==WorkflowTools||action==PianoToolbarMenu)icon=ui::ButtonIcon::Settings2;
         for(const auto&prefix:{std::wstring(L"↻ "),std::wstring(L"● "),std::wstring(L"↔ ")})if(text.rfind(prefix,0)==0)text.erase(0,prefix.size());
         if(action==Loop)text=L"Loop";
-        if(action==Route){auto arrow=text.find(L" → ");if(arrow!=std::wstring::npos)text.replace(arrow,3,L": ");}
+
         if(action==SidechainLinkMenu||action==WorkflowTools||action==PianoToolbarMenu)text.clear();
         if(action==PianoSnap&&text.rfind(L"Snap: ",0)==0)text.erase(0,6);
         if(action==BrowserSearch&&text.rfind(L"⌕ ",0)==0)text.erase(0,2);
-        const float font=r.h<=22?10.f:r.h<32?11.f:13.f;
-        const float pad=r.w>=100?12.f:r.w>=54?8.f:4.f;
-        const auto caption=ui::actionCaption(ui::translate(text));
+        const float font=r.h<=22?11.f:r.h<29?12.f:13.f;
+        const float pad=r.w>=120?9.f:r.w>=86?6.f:3.f;
+        const bool literal=(action==BrowserRoots&&!browserPath.filename().empty())||
+            (action==BrowserSearch&&!browserSearch.empty())||
+            (action==InstrumentSlot&&index!=MasterChannel&&pluginExists(index,0)&&
+             text==vamp::wide(plugins[index][0]->info.name))||
+            (action==AutoTarget&&!tempoAutomation&&channel(selected).automationTarget==2)||
+            (action==AutoLaneSelect&&index>=0&&index<(int)channel(selected).automationLanes.size()&&channel(selected).automationLanes[index].target==2)||
+            (action==ThemeChoice&&index==7);
+        auto caption=literal?text:ui::actionCaption(ui::translate(text));
+        if(action==Route&&index!=MasterChannel&&channel(index).output!=MasterChannel)
+            caption=d(L"Output",L"Выход")+L"  ·  "+vamp::wide(channel(channel(index).output).name);
         constexpr float gap=5,iconSize=15,caretSize=11;
         const float available=std::max(0.f,r.w-2*pad);
         const float measured=p.labelWidth(caption,font);

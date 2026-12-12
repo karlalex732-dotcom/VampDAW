@@ -17,7 +17,7 @@
         item(PianoTools,L"Tools ▾",70);item(PianoStamp,L"Stamp",62,chordStamp>=0);item(PianoGhost,ui::language?L"Гост":L"Ghost",43,ghosts);
         item(PianoChannel,L"MIDI "+number(noteChannel+1),56);item(PianoZoomOut,L"−",23);item(PianoZoomIn,L"+",23);
         
-        button(p,L"PAT "+number(t.activePattern+1)+L" ▾",{work.x+work.w-214,y,74,h},PatternMenu);button(p,L"+",{work.x+work.w-136,y,24,h},NewPattern);
+        button(p,ui::patternLabel(t.activePattern+1)+L" ▾",{work.x+work.w-214,y,74,h},PatternMenu);button(p,L"+",{work.x+work.w-136,y,24,h},NewPattern);
     }
     void showPianoToolbarMenu(Rect anchor){
         openMenu=9;menuSelection=0;openCommands.clear();
@@ -36,7 +36,7 @@
         button(p,L"Params",{work.x,y,std::min(54.f,piano.x-work.x-4),h},PianoExpressionToggle,pianoExpressionVisible);
         button(p,L"‹",{piano.x,y,22,h},PianoTimeStep,false,-1);
         navBar(p,{piano.x+26,y,piano.w-214,h},2,pianoStart,pianoTimelineLength(),pianoSpan);
-        p.text(L"Key size",{right-184,y,83,h},9,muted,false,2);
+        p.text(L"Key size",{right-184,y,83,h},11,muted,false,2);
         const double keySize=std::max(4.f,pianoKeyHeight>0?pianoKeyHeight:pianoRow);
         scalarRail(p,{right-97,y,71,h},0,(keySize-4)/32);
         button(p,L"›",{right-22,y,22,h},PianoTimeStep,false,1);
