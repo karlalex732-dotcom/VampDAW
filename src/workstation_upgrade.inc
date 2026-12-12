@@ -42,7 +42,18 @@
             auto state=plug->state();pluginStateReads++;auto&track=channel(trackId);if(!state.is_null()&&(slot>=(int)track.pluginStates.size()||track.pluginStates[slot]!=state)){if(first){history();first=false;}track.pluginStates.resize(plugins[trackId].size());track.pluginStates[slot]=std::move(state);}i=dirtyPluginStates.erase(i);if(!force)break;
         }pluginEditsPending=!dirtyPluginStates.empty();
     }
-    void scalar(Painter&p,Rect r,int id,double value,const std::wstring&label){p.text(label,{r.x,r.y,r.w,15},8,muted);Rect rail{r.x+5,r.y+21,std::max(8.f,r.w-10),3};p.fill(rail,lineColor,2);p.fill({rail.x,rail.y,rail.w*(float)clamp(value,0,1),3},crimson,2);p.circle(rail.x+rail.w*(float)clamp(value,0,1),rail.y+1.5f,4,textColor);addHit(ScalarSlider,{r.x,r.y+14,r.w,17},id);}
+    void scalar(Painter&p,Rect r,int id,double value,const std::wstring& label){
+        p.text(label,{r.x,r.y,r.w,15},9,muted);
+        scalarRail(p,{r.x,r.y+14,r.w,17},id,value);
+    }
+    void scalarRail(Painter&p,Rect r,int id,double value){
+        Rect rail{r.x+5,r.y+(r.h-3)*.5f,std::max(8.f,r.w-10),3};
+        const float filled=rail.w*float(clamp(value,0,1));
+        p.fill(rail,lineColor,2);
+        p.fill({rail.x,rail.y,filled,3},crimson,2);
+        p.circle(rail.x+filled,rail.y+rail.h*.5f,4,textColor);
+        addHit(ScalarSlider,r,id);
+    }
     void beginScalar(Hit h,float x,float y){drag=h;editGesture=true;SetCapture(window);moveScalar(x,y);}
     void moveScalar(float x,float y){double value=clamp((x-drag.rect.x-5)/std::max(1.f,drag.rect.w-10),0,1);switch(drag.index){case 0:pianoKeyHeight=(float)(4+32*value);break;case 1:playlistZoomX=value;visibleBars=std::pow(2.,8-10*value);break;case 2:playlistZoomY=value;break;case 3:waveformZoom=std::pow(16.,value);break;case 4:automationStrength=value;break;}InvalidateRect(window,nullptr,FALSE);}
     float automationBaseline()const{auto&t=channelConst(selected);if(t.automationTarget==1)return (float)clamp((t.pan+1)*.5,0,1);if(t.automationTarget==2){int slot=t.automationSlot;if(pluginExists(selected,slot)){double value=plugins[selected][slot]->parameterValue(t.automationParam);if(std::isfinite(value))return (float)clamp(value,0,1);}return .5f;}return 1;}

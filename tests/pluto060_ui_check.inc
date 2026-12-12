@@ -56,7 +56,9 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
                 ui::language=locale;app->transportCompact=compact;app->mode=1;
                 paint();
                 std::vector<Rect> controls;
+                const float toolbarCenter=108;
                 for(const auto&hit:app->hits)if(hit.rect.y<144&&transportHit(hit.action)){
+                    if(hit.rect.y>=91)require(std::abs(hit.rect.y+hit.rect.h*.5f-toolbarCenter)<.01f,"Workspace tab and icon centers align");
                     require(hit.rect.x>=0&&hit.rect.x+hit.rect.w<=app->width,"Toolbar control fits window");
                     for(Rect other:controls)require(!overlap(hit.rect,other),"Toolbar controls do not overlap");
                     controls.push_back(hit.rect);
@@ -66,7 +68,21 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
                 require(rail!=app->navBars.end(),"Piano horizontal scroll remains visible");
                 const auto thumb=App::scrollThumb(*rail);
                 require(thumb.length>0&&thumb.travel>=0&&thumb.offset<=thumb.travel,"Scroll thumb fits horizontal rail");
+                std::vector<Rect> pianoControls{rail->rail};
+                for(const auto&hit:app->hits){
+                    if(hit.action!=PianoExpressionToggle&&hit.action!=PianoTimeStep&&
+                       !(hit.action==ScalarSlider&&hit.index==0))continue;
+                    require(std::abs(hit.rect.y+hit.rect.h*.5f-rail->rail.y-rail->rail.h*.5f)<.01f,"Piano navigation controls align");
+                    for(Rect other:pianoControls)require(!overlap(hit.rect,other),"Piano navigation controls do not overlap");
+                    pianoControls.push_back(hit.rect);
+                }
+                require(pianoControls.size()==5,"Piano navigation row has all controls");
                 if(size<2&&compact)capture(L"compact-piano-"+std::to_wstring(designWidths[size])+L"-"+std::to_wstring(locale));
+                for(bool settings:{true,false}){
+                    app->settingsOpen=settings;app->exportSettingsOpen=!settings;paint();
+                    for(const auto&hit:app->hits)require(hit.rect.x>=0&&hit.rect.x+hit.rect.w<=app->width&&hit.rect.y>=0&&hit.rect.y+hit.rect.h<=app->height,"Modal control fits the workspace");
+                }
+                app->settingsOpen=false;app->exportSettingsOpen=false;
             }
         }
         ui::language=language;

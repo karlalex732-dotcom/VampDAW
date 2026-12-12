@@ -333,7 +333,7 @@
 {L"THEMES",L"ТЕМЫ"},
 {L"BROWSER",L"БРАУЗЕР"},
 {L"KEYBOARD",L"КЛАВИШИ"},
-{L"PLUTO / SETTINGS",L"VAMPDAW / НАСТРОЙКИ"},
+{L"PLUTO / SETTINGS",L"PLUTO / НАСТРОЙКИ"},
 {L"THE CRYPT",L"СКЛЕП"},
 {L"WORKSPACE",L"РАБОЧАЯ ОБЛАСТЬ"},
 {L"SOUNDS · INSTRUMENTS · EFFECTS",L"ЗВУКИ · ИНСТРУМЕНТЫ · ЭФФЕКТЫ"},

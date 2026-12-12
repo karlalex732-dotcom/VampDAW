@@ -271,20 +271,21 @@ struct App{
 #endif
         phase(6);
     }
+    Rect transportPlayButton()const{return {218,transportCompact?5.f:13.f,37,transportCompact?29.f:36.f};}
     void header(Painter&p){
         const float lift=headerLift(),barHeight=81-lift;
-        const float y=transportCompact?5.f:13.f,h=transportCompact?29.f:36.f;
+        const auto play=transportPlayButton();
+        const float y=play.y,h=play.h,center=y+h*.5f;
         headerHitOffset=lift;
         p.fill({0,0,width,barHeight},panel);
         p.line(0,barHeight,width,barHeight,lineColor);
 
-        p.bat(36,transportCompact?16.f:28.f,.55f,crimson);
-        p.text(L"PLUTO",{59,transportCompact?2.f:10.f,132,30},19,textColor,true);
-        if(!transportCompact)p.text(L"0.6.0",{60,40,142,16},9,muted);
-        constexpr float transportX=218,lcdX=351,lcdWidth=320;
-        button(p,engine.playing?L"Ⅱ":L"▶",{transportX,y,37,h},Play,engine.playing);
-        button(p,L"■",{transportX+42,y,35,h},Stop);
-        button(p,L"●",{transportX+82,y,35,h},Record,recording);
+        p.bat(36,center,.55f,crimson);
+        p.text(L"PLUTO",{59,y,132,h},19,textColor,true);
+        constexpr float lcdX=351,lcdWidth=320;
+        button(p,engine.playing?L"Ⅱ":L"▶",play,Play,engine.playing);
+        button(p,L"■",{play.x+42,y,35,h},Stop);
+        button(p,L"●",{play.x+82,y,35,h},Record,recording);
 
         const float readoutHeight=transportCompact?36.f:52.f;
         const float labelY=transportCompact?y+21:y+30;
@@ -330,9 +331,11 @@ struct App{
         button(p,L"Open",{width-93,y,36,h},Open);
         button(p,L"Save",{width-50,y,36,h},Save);
 
-        button(p,L"Browser",{17,94-lift,153,28},BrowserToggle,leftPanelVisible);
-        button(p,L"↶",{186,94-lift,30,28},Undo);
-        button(p,L"↷",{222,94-lift,30,28},Redo);
+        constexpr float toolsHeight=30;
+        const float toolsY=93-lift;
+        button(p,L"Browser",{17,toolsY,153,toolsHeight},BrowserToggle,leftPanelVisible);
+        button(p,L"↶",{186,toolsY,30,toolsHeight},Undo);
+        button(p,L"↷",{222,toolsY,30,toolsHeight},Redo);
         const wchar_t* tabs[]={L"Playlist",L"Piano roll",L"Sequencer",L"Mixer",L"Automation"};
         const int panes[]={0,1,2,3,7};
         constexpr std::array<float,5> desired={98,108,116,88,124};
@@ -341,13 +344,13 @@ struct App{
         float tabX=tabStart;
         for(size_t i=0;i<desired.size();i++){
             float tabWidth=desired[i]*factor;
-            button(p,tabs[i],{tabX,91-lift,tabWidth,34},Tab,editorVisible&&mode==panes[i],panes[i]);
+            button(p,tabs[i],{tabX,toolsY,tabWidth,toolsHeight},Tab,editorVisible&&mode==panes[i],panes[i]);
             tabX+=tabWidth+tabGap;
         }
-        button(p,L"Studio ▾",{tabX+2,91-lift,96,34},StudioMenu,deskOpen||(editorVisible&&(mode==4||mode==9)));
-        button(p,L"☾",{tabX+104,94-lift,31,28},Motion,motion);
-        button(p,L"Audio / MIDI",{width-248,91-lift,112,34},Devices);
-        button(p,L"Plugins",{width-128,91-lift,112,34},Plugins);
+        button(p,L"Studio ▾",{tabX+2,toolsY,96,toolsHeight},StudioMenu,deskOpen||(editorVisible&&(mode==4||mode==9)));
+        button(p,L"☾",{tabX+104,toolsY,31,toolsHeight},Motion,motion);
+        button(p,L"Audio / MIDI",{width-248,toolsY,112,toolsHeight},Devices);
+        button(p,L"Plugins",{width-128,toolsY,112,toolsHeight},Plugins);
         headerHitOffset=0;
     }
     void sidebar(Painter&p,float width){

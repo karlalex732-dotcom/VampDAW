@@ -31,7 +31,13 @@
         switch(id){case 120:pianoToolsMenu();break;case 121:stampMenu();break;case 122:scaleMenu();break;case 123:ghosts=!ghosts;saveSettings();break;case 124:action({PianoChannel,{}});break;case 125:pianoSpan=std::max(1.,pianoSpan*.5);break;case 126:pianoSpan=std::min(256.,pianoSpan*2);break;case 127:pianoOctavesMenu();break;case 128:openGenerator(1);break;case 129:openGenerator(2);break;case 130:octave=std::max(0,octave-12);break;case 131:octave=std::min(128-pianoKeys,octave+12);break;case 132:snapMenu();break;case 133:pianoExpressionVisible=!pianoExpressionVisible;saveSettings();break;default:return false;}InvalidateRect(window,nullptr,FALSE);return true;
     }
     void pianoHorizontalNav(Painter&p){
-        float y=piano.y+piano.h+3;button(p,L"Params",{work.x,y,58,20},PianoExpressionToggle,pianoExpressionVisible);button(p,L"‹",{piano.x,y,22,20},PianoTimeStep,false,-1);
-        scalar(p,{piano.x+piano.w-123,y-8,97,30},0,(std::max(4.f,pianoKeyHeight>0?pianoKeyHeight:pianoRow)-4)/32,L"Key size");navBar(p,{piano.x+26,y,piano.w-178,20},2,pianoStart,pianoTimelineLength(),pianoSpan);
-        button(p,L"›",{piano.x+piano.w-22,y,22,20},PianoTimeStep,false,1);
+        const float y=piano.y+piano.h+3,right=piano.x+piano.w;
+        constexpr float h=20;
+        button(p,L"Params",{work.x,y,std::min(54.f,piano.x-work.x-4),h},PianoExpressionToggle,pianoExpressionVisible);
+        button(p,L"‹",{piano.x,y,22,h},PianoTimeStep,false,-1);
+        navBar(p,{piano.x+26,y,piano.w-214,h},2,pianoStart,pianoTimelineLength(),pianoSpan);
+        p.text(L"Key size",{right-184,y,83,h},9,muted,false,2);
+        const double keySize=std::max(4.f,pianoKeyHeight>0?pianoKeyHeight:pianoRow);
+        scalarRail(p,{right-97,y,71,h},0,(keySize-4)/32);
+        button(p,L"›",{right-22,y,22,h},PianoTimeStep,false,1);
     }
