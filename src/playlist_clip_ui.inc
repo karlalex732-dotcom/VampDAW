@@ -29,7 +29,13 @@
         if(r.w>=30){float pad=audio&&r.w>=40&&r.h>=22?20.f:7.f;p.text(vamp::wide(label)+(audio&&c.warp?L"  ↔":L""),{r.x+pad,r.y,r.w-pad-8,header},10+2*(float)playlistZoomY,color,true,0,false);}
         if(!audio)return;auto clock=songClock(project);float bottom=r.y+r.h-1,top=r.y+std::min(header,r.h*.3f);
         auto fade=[&](bool in){double seconds=in?c.fadeIn:c.fadeOut;if(seconds<=0||bottom<=top)return;double b=in?clock.beat(clock.seconds(c.beat)+seconds):clock.beat(clock.seconds(c.beat+c.length)-seconds);float at=r.x+(float)((b-c.beat)/c.length)*r.w,edge=in?r.x:r.x+r.w;
-            PointF points[3]={{edge,top},{edge,bottom},{at,top}};SolidBrush shade(alpha(bg,165));p.g.FillPolygon(&shade,points,3);p.line(edge,bottom,at,top,alpha(textColor,220),1.5f);
+            float px=edge,py=bottom;
+            int shape=std::max(0,c.fadeShape);
+            for(int j=1;j<=20;j++){
+                float xx=edge+(at-edge)*j/20,yy=bottom-(bottom-top)*fadeValue(j/20.,shape);
+                PointF points[4]={{px,top},{px,py},{xx,yy},{xx,top}};SolidBrush shade(alpha(bg,155));p.g.FillPolygon(&shade,points,4);
+                p.line(px,py,xx,yy,alpha(textColor,220),1.4f);px=xx;py=yy;
+            }
         };fade(true);fade(false);
         if((chosen||hover)&&r.w>=40&&r.h>=16){for(bool in:{true,false}){float x=playlistFadeX(c,r,in);bool active=hover&&hit.edit==(in?PlaylistClipEdit::FadeIn:PlaylistClipEdit::FadeOut);p.fill({x-4,r.y+2,8,8},active?textColor:color,2);p.line(x-2,r.y+6,x+2,r.y+6,bg,1);}p.line(r.x+2,r.y+std::min(header+3,r.h*.6f),r.x+2,bottom-2,alpha(color,210),2);p.line(r.x+r.w-2,r.y+std::min(header+3,r.h*.6f),r.x+r.w-2,bottom-2,alpha(color,210),2);}
     }

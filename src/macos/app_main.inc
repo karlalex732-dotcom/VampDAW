@@ -96,7 +96,17 @@ int main(int argc,char**argv){@autoreleasepool{
         if(!correctFont)throw std::runtime_error("Embedded Inter font is unavailable");
         view->uiTheme=0;view->applyTheme();view->project=demoProject();configureMixerSend(view->project,0,1,true);configureMixerSend(view->project,0,2,false);view->publish();for(int mode=0;mode<6;mode++){view->mode=mode;screenshot(view->window,"editor-"+std::to_string(mode));}
         view->runCommand(108);view->selectTool(4);screenshot(view->window,"production");
-        view->selectTool(15);screenshot(view->window,"audio-units");view->closeDesk();view->selectTool(1);
+        view->selectTool(15);screenshot(view->window,"audio-units");
+        for(auto&choice:audioUnits())if(choice.code=="61756678-6c706173-6170706c.plutoau"){
+            Plugin unitTest;std::string reason;
+            if(!unitTest.load(fs::u8path(choice.code),48000,reason))throw std::runtime_error("Apple AU low pass: "+reason);
+            auto preset=unitTest.state();unitTest.restore(preset);
+            float left[128]{},right[128]{};left[0]=right[0]=.5f;
+            unitTest.process(left,right,128,nullptr,0,0,120,true);
+            if(!std::isfinite(left[0])||!std::isfinite(right[0]))throw std::runtime_error("Invalid Audio Unit signal");
+            std::cout<<"Audio Unit low pass processed and restored"<<std::endl;break;
+        }
+        view->closeDesk();view->selectTool(1);
 
         // Open real app dialogs. The buttons retain AppKit behavior and are
         // exercised both as controls and as part of the window hierarchy.

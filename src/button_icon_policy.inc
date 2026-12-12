@@ -41,7 +41,7 @@
                 case 701:case 904:case 1201:return I::PlusCircle;case 702:case 905:case 1204:return I::Trash2;
                 case 703:return I::Music2;case 704:return I::Magnet;case 804:return I::Stamp;case 805:return I::RefreshCw;
                 case 1002:return I::Circle;case 1105:case 1203:return I::Eraser;case 1202:return I::Stamp;
-                case 1301:return I::Play;case 1302:return I::Square;case 1303:return I::ListMusic;
+                case 1301:return I::Play;case 1302:return I::Square;case 1303:return I::ListMusic;case 1304:return sceneCapture?I::Square:I::Circle;case 1808:return I::Trash2;
                 case 1402:return I::Play;case 1501:return I::Piano;case 1502:return I::Equalizer;case 1503:return I::PlusCircle;
                 case 1601:return I::Download;case 1602:return I::Upload;case 1702:return I::Plus;case 1703:return I::Minus;
                 case 1901:return I::BoxSelect;case 1902:return I::X;default:break;}}}return I::None;

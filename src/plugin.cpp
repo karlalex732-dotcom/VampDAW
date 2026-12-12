@@ -216,8 +216,8 @@ bool Plugin::load(const fs::path&source,double rate,std::string&error,const AraT
         pluginTrace("setActive");if(h.component->setActive(true)!=0)throw std::runtime_error("VST3 activation failed");h.active=true;auto processing=h.processor->setProcessing(true);pluginTrace("setProcessing result: "+std::to_string(processing));if(!processingNotificationAccepted(processing))throw std::runtime_error("VST3 processing activation failed (result "+std::to_string(processing)+")");if(h.ara)info.name+=" [ARA]";pluginTrace("loaded");return true;
     }catch(const std::exception&e){error=e.what();pluginTrace("error: "+error);impl.reset();return false;}}
 void Plugin::process(float*l,float*r,int frames,const PluginNote*notes,int count,double beat,double tempo,bool playing,const std::vector<Point>*automation,uint32_t parameter,const float*sideL,const float*sideR,const std::vector<AutomationLane>*lanes,double loopLength,double loopStart,double timelineSeconds){
-    if(bridge){bridge->process(l,r,frames,notes,count,beat,tempo,playing,sideL,sideR);return;}
-    if(unit){if(lanes)for(auto&lane:*lanes)if(!lane.points.empty())unit->set(lane.parameter,automationAt(lane.points,beat));unit->render(l,r,frames,notes,count);return;}
+    if(bridge){bridge->process(l,r,frames,notes,count,beat,tempo,playing,sideL,sideR,automation,parameter,lanes,loopLength,loopStart,timelineSeconds);return;}
+    if(unit){if(automation)unit->automate(parameter,*automation,beat,playing?tempo:0,frames,loopLength,loopStart);if(lanes)for(auto&lane:*lanes)if(lane.enabled)unit->automate(lane.parameter,lane.points,beat,playing?tempo:0,frames,loopLength,loopStart);unit->render(l,r,frames,notes,count);return;}
     if(vst2){vst2->process(l,r,frames,notes,count,beat,tempo,playing,automation,parameter,sideL,sideR,lanes,loopLength,loopStart,timelineSeconds);return;}
     if(native){native->process(l,r,frames,beat,tempo,playing,automation,parameter,sideL,sideR,lanes,loopLength,loopStart);return;}
     if(!impl||!impl->active)return;auto&h=*impl;h.events.count=0;h.outEvents.count=0;h.params.count=h.outParams.count=0;ParamEdit edit;

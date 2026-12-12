@@ -5,6 +5,7 @@ struct UnitChoice{std::string code,name;bool instrument=false;};
 class HostedUnit{
 public:
     virtual ~HostedUnit()=default;
+    virtual void automate(uint32_t,const std::vector<Point>&,double,double,int,double,double)=0;
     virtual void render(float*,float*,int,const PluginNote*,int)=0;
     virtual Json state()=0;
     virtual void restore(const Json&)=0;

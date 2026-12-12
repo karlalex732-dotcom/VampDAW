@@ -29,7 +29,7 @@ std::unique_ptr<RenderPlan>compile(const Project&p,const PluginRack&plugins,cons
         for(size_t slot=0;slot<plugins[channel].size();slot++)if(plugins[channel][slot]->araActive()&&(channel==MasterChannel||slot!=0||t.sampler||t.audioInput||t.external))throw std::runtime_error("ARA requires the first slot of a dedicated Playlist audio track");
         out.pluginSourceTrack=t.frozen?-1:t.pluginSourceTrack;out.pluginSourceSlot=t.pluginSourceSlot;out.pluginSourceBus=t.pluginSourceBus;out.pluginSourceChannel=t.pluginSourceChannel;out.frozen=t.frozen;out.volume=t.volume;out.pan=t.pan;out.audible=!t.mute;out.sound=t.sound;out.external=t.external;out.midiChannel=t.midiChannel;
         if(t.vca>=1&&t.vca<=8)out.volume*=std::pow(10.f,p.vcaDb[t.vca-1]/20.f);
-        out.zones=t.zones;out.dynamics=t.dynamics;out.transpose=t.transpose;out.mpe=t.mpe;
+        out.zones=t.zones;out.arp=t.arp;out.arpGate=t.arpGate;out.arpOrder=t.arpOrder;out.dynamics=t.dynamics;out.transpose=t.transpose;out.mpe=t.mpe;
         float center=channel==MasterChannel?1.41421356237f:1;out.gainL=out.volume*center*(float)cos((t.pan+1)*.7853981633974483);out.gainR=out.volume*center*(float)sin((t.pan+1)*.7853981633974483);
         out.automation=t.automation;out.autoEnabled=t.automationEnabled;out.autoTarget=t.automationTarget;out.autoSlot=t.automationSlot;out.autoParam=t.automationParam;
         auto envelope=[&](const AutomationLane&lane){if(!t.automationRead||!lane.enabled||lane.points.empty())return;if(lane.target==0){out.volumeEnvelope=lane.points;out.volumeAutomation=true;}else if(lane.target==1){out.panEnvelope=lane.points;out.panAutomation=true;}else if(lane.slot>=0&&lane.slot<(int)out.pluginEnvelopes.size()){auto&lines=out.pluginEnvelopes[lane.slot];auto found=std::find_if(lines.begin(),lines.end(),[&](auto&line){return line.parameter==lane.parameter;});if(found==lines.end())lines.push_back(lane);else *found=lane;}};for(auto&lane:t.automationLanes)envelope(lane);envelope({t.automationTarget,t.automationSlot,t.automationParam,t.automationName,t.automationEnabled,t.automation});
@@ -45,26 +45,26 @@ std::unique_ptr<RenderPlan>compile(const Project&p,const PluginRack&plugins,cons
         edge(t.output,1,false,false);for(auto&s:t.sends)edge(s.target,s.gain,s.sidechain,s.preFader);
         auto araTarget=[&](int target){return target!=MasterChannel&&target>=0&&target<count&&!plugins[target].empty()&&plugins[target][0]->araActive();};if(araTarget(t.output))throw std::runtime_error("Route to a bus after ARA, not into an ARA source track");for(auto&s:t.sends)if(!s.sidechain&&araTarget(s.target))throw std::runtime_error("An ARA source track cannot receive audio sends");
         std::vector<Clip>cached;if(t.frozen){Clip c;c.length=audioBeatLength(p,0,t.freezeAudio->left.size()/double(t.freezeAudio->rate));c.audio=t.freezeAudio;cached.push_back(c);}
-        if(p.crossfades&&!t.frozen){Track copy;copy.clips=t.clips;copy.sample=t.sample;copy.audioInput=t.audioInput;copy.sampler=t.sampler;autoCrossfade(copy,plan->clock);cached.swap(copy.clips);}
+        if(p.crossfades&&!t.frozen){Track copy;copy.clips=t.clips;copy.sample=t.sample;copy.audioInput=t.audioInput;copy.sampler=t.sampler;autoCrossfade(copy,plan->clock,p.crossfadeShape,p.crossfadeLimit);cached.swap(copy.clips);}
         std::map<int,std::vector<Note>> transformed;
         auto playbackNotes=[&](int pat)->const std::vector<Note>&{
             if(!t.transpose&&!t.arp&&t.dynamics==1)return patternNotes(t,pat);
             auto it=transformed.find(pat);if(it!=transformed.end())return it->second;
             return transformed.emplace(pat,midiChain(t,patternNotes(t,pat),patternLength(t,pat))).first->second;
         };
-        for(auto&clip:t.frozen||p.crossfades?cached:t.clips){if(clip.muted)continue;auto audio=clipAudio(t,clip);if(audio){if(audio->missing||(clip.warp&&clip.warpReference&&clip.warpReference->missing))continue;out.clipSamples.push_back(audio);double offset=clip.offset;if(clip.warp){audio=renderWarp(*audio,clip,plan->clock);out.clipSamples.push_back(audio);offset=0;}double seconds=std::min(plan->clock.duration(clip.beat,clip.beat+clip.length),std::max(0.,audio->left.size()/double(audio->rate)-offset));if(seconds<=0)continue;int id=++noteId;plan->events.push_back({clip.beat,i,60,id,1,true,offset,seconds,clip.fadeIn,clip.fadeOut,clip.gain});plan->events.back().audio=audio.get();plan->events.back().equalPower=p.crossfades;plan->events.push_back({plan->clock.beat(plan->clock.seconds(clip.beat)+seconds),i,60,id,0,false});plan->events.back().audio=audio.get();}
+        for(auto&clip:t.frozen||p.crossfades?cached:t.clips){if(clip.muted)continue;auto audio=clipAudio(t,clip);if(audio){if(audio->missing||(clip.warp&&clip.warpReference&&clip.warpReference->missing))continue;out.clipSamples.push_back(audio);double offset=clip.offset;if(clip.warp){audio=renderWarp(*audio,clip,plan->clock);out.clipSamples.push_back(audio);offset=0;}double seconds=std::min(plan->clock.duration(clip.beat,clip.beat+clip.length),std::max(0.,audio->left.size()/double(audio->rate)-offset));if(seconds<=0)continue;int id=++noteId;plan->events.push_back({clip.beat,i,60,id,1,true,offset,seconds,clip.fadeIn,clip.fadeOut,clip.gain});plan->events.back().audio=audio.get();plan->events.back().fadeShape=clip.fadeShape>=0?clip.fadeShape:0;plan->events.push_back({plan->clock.beat(plan->clock.seconds(clip.beat)+seconds),i,60,id,0,false});plan->events.back().audio=audio.get();}
             else if(!t.audioInput){double length=patternLength(t,clip.pattern);for(double start=clip.beat-std::fmod(clip.patternOffset,length);start<clip.beat+clip.length-.00001;start+=length)for(auto&n:playbackNotes(clip.pattern)){if(n.muted)continue;double beat=start+n.beat,end=std::min(beat+n.length,clip.beat+clip.length);if(beat>=clip.beat+clip.length-.00001||beat>=plan->length||end<=clip.beat)continue;int id=++noteId;
                     double begin=std::max(beat,clip.beat);
-                    int pitch=t.followChords&&!n.fixedPitch?harmonizedPitch(n.pitch,p.chords,begin):n.pitch;
+                    int pitch=t.followChords&&!n.fixedPitch?harmonizedPitch(n.pitch,p.chords,begin,t.chordRoot):n.pitch;
                     int ch=t.mpe&&n.channel==0?1+(id-1)%15:n.channel;
                     if(n.articulation>=0){
                         auto keyId=++noteId;double at=std::max(0.,begin-.02);
-                        plan->events.push_back({at,i,n.articulation,keyId,.8f,true});
-                        plan->events.push_back({at+.015,i,n.articulation,keyId,0,false});
+                        plan->events.push_back({at,i,n.articulation,keyId,.8f,true});plan->events.back().switchOnly=true;
+                        plan->events.push_back({at+.015,i,n.articulation,keyId,0,false});plan->events.back().switchOnly=true;
                     }
                     plan->events.push_back({begin,i,pitch,id,n.velocity,true,0,plan->clock.duration(begin,end),0,0,1,0,n.pan,n.fine,ch});
-                    if(t.mpe)for(auto&pt:n.expression)if(begin+pt.beat<end){
-                        Event ex{};ex.beat=begin+pt.beat;ex.track=i;ex.id=id;ex.channel=ch;ex.expression=(pt.message&~15u)|ch;
+                    if(t.mpe)for(auto&pt:n.expression)if(beat+pt.beat<end){
+                        Event ex{};ex.beat=std::max(begin,beat+pt.beat);ex.track=i;ex.id=id;ex.channel=ch;ex.expression=(pt.message&~15u)|ch;
                         plan->events.push_back(ex);
                     }
                     plan->events.push_back({end,i,pitch,id,0,false,0,0,0,0,1,0,0,0,ch});
@@ -92,7 +92,7 @@ std::unique_ptr<RenderPlan>compile(const Project&p,const PluginRack&plugins,cons
         for(size_t edgeIndex=0;edgeIndex<track.edges.size();edgeIndex++){auto&edge=track.edges[edgeIndex];int targetLatency=edge.target==MasterChannel?plan->master.inputLatency:plan->tracks[edge.target].inputLatency;int delay=targetLatency-track.outputLatency;
             if(old&&edgeIndex<old->edges.size()){auto&prior=old->edges[edgeIndex];if(prior.target==edge.target&&prior.sidechain==edge.sidechain&&prior.preFader==edge.preFader&&prior.delay&&prior.delay->samples==delay)edge.delay=prior.delay;}
             if(!edge.delay)edge.delay=std::make_shared<StereoDelay>(delay);}}
-    std::stable_sort(plan->events.begin(),plan->events.end(),[](const Event&a,const Event&b){return a.beat==b.beat?a.on<b.on:a.beat<b.beat;});uint64_t signature=1469598103934665603ull;auto hash=[&](uint64_t value){signature^=value;signature*=1099511628211ull;};auto real=[&](double value){uint64_t bits;memcpy(&bits,&value,8);hash(bits);};real(plan->length);real(plan->bpm);for(auto&t:p.tempoMap){real(t.beat);real(t.bpm);hash(t.ramp);}for(auto&m:p.meterMap){real(m.beat);hash(m.numerator);hash(m.denominator);}real(plan->loopStart);real(plan->loopEnd);for(auto&track:plan->tracks){hash(track.audible);hash(track.sound);hash(track.external);hash(track.audioInput);hash(track.sampler);hash(track.chromatic);hash(track.rootNote);hash(track.mpe);for(auto&zone:track.zones){hash((uintptr_t)zone.sample.get());hash(zone.low);hash(zone.high);hash(zone.root);}for(auto&slice:track.slices){real(slice.start);real(slice.end);real(slice.semitones);real(slice.gain);hash(slice.reverse);}hash((uintptr_t)track.sample.get());}for(auto&event:plan->events){uint64_t eventHash=1469598103934665603ull;auto add=[&](uint64_t value){eventHash^=value;eventHash*=1099511628211ull;};auto addReal=[&](double value){uint64_t bits;memcpy(&bits,&value,8);add(bits);};addReal(event.beat);add(event.pitch);addReal(event.velocity);addReal(event.sampleOffset);addReal(event.duration);addReal(event.fadeIn);addReal(event.fadeOut);addReal(event.clipGain);addReal(event.pan);addReal(event.fine);add(event.channel);add((uintptr_t)event.audio);add(event.equalPower);hash(event.equalPower);hash(event.expression);event.signature=eventHash;if(event.on&&!event.expression){auto&signatures=plan->tracks[event.track].eventSignatures;if(signatures.size()<(size_t)event.id)signatures.resize(event.id);signatures[event.id-1]=eventHash;}real(event.beat);hash(event.track);hash(event.pitch);hash(event.on);real(event.velocity);real(event.sampleOffset);real(event.duration);real(event.fadeIn);real(event.fadeOut);real(event.clipGain);real(event.pan);real(event.fine);hash(event.channel);hash((uintptr_t)event.audio);plan->maxDuration=std::max(plan->maxDuration,plan->clock.beat(plan->clock.seconds(event.beat)+event.duration)-event.beat);}plan->contentSignature=signature;return plan;
+    std::stable_sort(plan->events.begin(),plan->events.end(),[](const Event&a,const Event&b){return a.beat==b.beat?a.on<b.on:a.beat<b.beat;});uint64_t signature=1469598103934665603ull;auto hash=[&](uint64_t value){signature^=value;signature*=1099511628211ull;};auto real=[&](double value){uint64_t bits;memcpy(&bits,&value,8);hash(bits);};real(plan->length);real(plan->bpm);for(auto&t:p.tempoMap){real(t.beat);real(t.bpm);hash(t.ramp);}for(auto&m:p.meterMap){real(m.beat);hash(m.numerator);hash(m.denominator);}real(plan->loopStart);real(plan->loopEnd);for(auto&track:plan->tracks){hash(track.audible);hash(track.sound);hash(track.external);hash(track.audioInput);hash(track.sampler);hash(track.chromatic);hash(track.rootNote);hash(track.mpe);for(auto&zone:track.zones){hash((uintptr_t)zone.sample.get());hash(zone.low);hash(zone.high);hash(zone.root);}for(auto&slice:track.slices){real(slice.start);real(slice.end);real(slice.semitones);real(slice.gain);hash(slice.reverse);}hash((uintptr_t)track.sample.get());}for(auto&event:plan->events){uint64_t eventHash=1469598103934665603ull;auto add=[&](uint64_t value){eventHash^=value;eventHash*=1099511628211ull;};auto addReal=[&](double value){uint64_t bits;memcpy(&bits,&value,8);add(bits);};addReal(event.beat);add(event.pitch);addReal(event.velocity);addReal(event.sampleOffset);addReal(event.duration);addReal(event.fadeIn);addReal(event.fadeOut);addReal(event.clipGain);addReal(event.pan);addReal(event.fine);add(event.channel);add((uintptr_t)event.audio);add(event.fadeShape);hash(event.fadeShape);hash(event.expression);event.signature=eventHash;if(event.on&&!event.expression){auto&signatures=plan->tracks[event.track].eventSignatures;if(signatures.size()<(size_t)event.id)signatures.resize(event.id);signatures[event.id-1]=eventHash;}real(event.beat);hash(event.track);hash(event.pitch);hash(event.on);real(event.velocity);real(event.sampleOffset);real(event.duration);real(event.fadeIn);real(event.fadeOut);real(event.clipGain);real(event.pan);real(event.fine);hash(event.channel);hash((uintptr_t)event.audio);plan->maxDuration=std::max(plan->maxDuration,plan->clock.beat(plan->clock.seconds(event.beat)+event.duration)-event.beat);}plan->contentSignature=signature;return plan;
 }
 Renderer::Renderer(){for(auto&channel:bend)channel.fill(1);for(int i=0;i<2048;i++){double phase=i/2048.;waves[0][i]=(float)sin(phase*6.283185307179586);waves[1][i]=(float)(4*std::abs(phase-.5)-1);waves[2][i]=(float)(sin(phase*6.283185307179586)*.8+sin(phase*12.566370614359172)*.2);}}
 void Renderer::reset(){countIn(0);position=0;resetVoices=true;lastPlan=nullptr;wasPlaying=false;finished=false;chaseRequested=true;lastContent=~uint64_t(0);}
@@ -115,25 +115,49 @@ void Renderer::expression(const RenderPlan&p,int track,uint32_t m){
 }
 void Renderer::event(const RenderPlan&p,const Event&e,int offset){
     if(e.track<0||e.track>=(int)p.tracks.size())return;auto&t=p.tracks[e.track];if(t.frozen&&!e.audio)return;activate(p,e.track);auto&d=*t.dsp;
-    if(e.expression){expression(p,e.track,e.expression);return;}
+    if(e.expression){if(t.audible)expression(p,e.track,e.expression);return;}
     if(!e.audio&&!t.audioInput&&t.external&&midiOut&&(!e.on||t.audible)){DWORD message=(e.on?0x90:0x80)|(t.mpe?e.channel:t.midiChannel-1)|(e.pitch<<8)|(int(clamp(e.velocity,0,1)*127)<<16);midiOutShortMsg(midiOut,message);}
     if(!e.audio&&!t.audioInput&&d.noteCount<(int)d.notes.size())d.notes[d.noteCount++]={offset,e.pitch,e.id,e.velocity,e.on,e.channel};
+    if(e.switchOnly)return;
     if(!e.on){if(!e.audio&&t.sampler&&t.zones.empty()&&t.oneShot)return;for(int i=0;i<voiceCount;i++)if(voices[i].active&&voices[i].id==e.id&&voices[i].track==e.track){auto&v=voices[i];if(v.instrumentNote&&sustain[e.track][e.channel])v.sustainPending=true;else v.releasing=true;}return;}
     if(!t.audible||(t.audioInput&&!e.audio)||(e.audio&&e.audio->missing)||(!e.audio&&t.sample&&t.sample->missing))return;Voice*voice=nullptr;if(voiceCount<MaxVoices)voice=&voices[voiceCount++];else voice=&*std::min_element(voices.begin(),voices.end(),[](auto&a,auto&b){return a.env<b.env;});
     *voice={};voice->signature=e.signature;voice->active=true;voice->id=e.id;voice->track=e.track;voice->pitch=e.pitch;voice->channel=e.channel;voice->gain=e.velocity*.3f;if(e.audio)voice->env=1;
-    voice->audio=e.audio?e.audio:t.sample.get();if(voice->audio)voice->position=(e.sampleOffset+e.elapsed)*voice->audio->rate;voice->audioAge=e.elapsed;voice->duration=e.duration;voice->fadeIn=e.fadeIn;voice->fadeOut=e.fadeOut;voice->clipGain=e.clipGain;voice->equalPower=e.equalPower;
+    voice->audio=e.audio?e.audio:t.sample.get();if(voice->audio)voice->position=(e.sampleOffset+e.elapsed)*voice->audio->rate;voice->audioAge=e.elapsed;voice->duration=e.duration;voice->fadeIn=e.fadeIn;voice->fadeOut=e.fadeOut;voice->clipGain=e.clipGain;voice->fadeShape=e.fadeShape;
     voice->noteL=e.pan>0?1-e.pan:1;voice->noteR=e.pan<0?1+e.pan:1;
     voice->sampleEnd=voice->audio?voice->audio->left.size():0;
     voice->step=voice->audio?voice->audio->rate/rate*std::pow(2.,(e.pitch-60)/12.):440.*std::pow(2.,(e.pitch-69)/12.)/rate;voice->step*=std::pow(2.,e.fine/1200.);if(!e.audio&&t.sampler&&t.sample&&t.zones.empty()){int pad=t.chromatic?0:e.pitch-t.rootNote;if(pad<0||pad>=(int)t.slices.size()){voice->active=false;return;}auto&slice=t.slices[pad];voice->sampleBegin=clamp(slice.start*t.sample->rate,0,t.sample->left.size());voice->sampleEnd=clamp(slice.end*t.sample->rate,voice->sampleBegin,t.sample->left.size());if(voice->sampleEnd<=voice->sampleBegin+1){voice->active=false;return;}voice->reverse=slice.reverse;voice->step=t.sample->rate/rate*std::pow(2.,(slice.semitones+(t.chromatic?e.pitch-t.rootNote:0)+e.fine/100.)/12);voice->position=voice->reverse?voice->sampleEnd-2:voice->sampleBegin;voice->position+=(voice->reverse?-1:1)*e.elapsed*rate*voice->step;voice->clipGain*=slice.gain;voice->duration=(slice.end-slice.start)/std::pow(2.,(slice.semitones+(t.chromatic?e.pitch-t.rootNote:0)+e.fine/100.)/12.);}
     if(!e.audio&&!t.zones.empty()){
-        auto*z=chooseZone(t.zones,e.pitch,std::max(1,(int)std::lround(127*e.velocity)),roundRobin[e.track]++);
+        auto*z=chooseZone(t.zones,e.pitch,std::max(1,(int)std::lround(127*e.velocity)),roundRobin[e.track][e.pitch]++);
         if(!z){voice->active=false;return;}
-        voice->layer=true;voice->audio=z->sample.get();voice->sampleBegin=0;voice->sampleEnd=voice->audio->left.size();
+        voice->layer=true;voice->gain*=z->gain;voice->audio=z->sample.get();voice->sampleBegin=0;voice->sampleEnd=voice->audio->left.size();
         voice->step=voice->audio->rate/rate*std::pow(2.,(e.pitch-z->root+e.fine/100.)/12.);
         voice->position=e.elapsed*rate*voice->step;voice->duration=0;
     }
     voice->instrumentNote=!e.audio;if(t.mpe&&e.id>0)bend[e.track][e.channel]=1;if(voice->instrumentNote)voice->step*=bend[e.track][e.channel];
     voice->noise=(uint32_t)(e.id*2654435761u+1);
+}
+void Renderer::releaseArp(const RenderPlan&p,int track,int offset){
+    auto&a=arps[track];
+    if(a.pitch>=0)event(p,{0,track,a.pitch,-2000000-track,0,false,0,0,0,0,1,0,0,0,a.ch},offset);
+    a.pitch=-1;
+}
+void Renderer::playArps(const RenderPlan&p,int offset,double step){
+    for(int j=0;j<arpCount;j++){
+        int i=arpTracks[j];
+        auto&live=p.tracks[i];auto&a=arps[i];a.mode=live.arp;
+        if(a.pitch>=0&&a.gate<=1e-10)releaseArp(p,i,offset);
+        if(a.next<=1e-10){
+            releaseArp(p,i,offset);
+            std::array<int,128>which;int n=0;
+            for(int k=0;k<heldCount;k++)if(heldKeys[k].track==i)which[n++]=k;
+            std::sort(which.begin(),which.begin()+n,[&](int l,int r){return heldKeys[l].note<heldKeys[r].note;});
+            auto key=heldKeys[which[arpPosition((unsigned)a.sequence++,n,live.arpOrder)]];
+            a.ch=key.channel;a.pitch=(int)clamp(key.note+live.transpose,0,127);
+            a.next+=arpPeriod(live.arp);a.gate=live.arpGate*arpPeriod(live.arp);
+            event(p,{0,i,a.pitch,-2000000-i,(float)clamp(key.velocity*live.dynamics,0,1),true,0,0,0,0,1,0,0,0,a.ch},offset);
+        }
+        a.gate-=step;a.next-=step;
+    }
 }
 void Renderer::renderSlice(const RenderPlan&p,float*out,int frames,bool playing,const float*inputL,const float*inputR,const float*const*extraInputs,const float*const*deviceInputs,int deviceInputCount){
     const bool blockPlaying=playing;
@@ -143,9 +167,13 @@ void Renderer::renderSlice(const RenderPlan&p,float*out,int frames,bool playing,
     auto&master=*p.master.dsp;master.noteCount=0;for(auto*buffer:{&master.left,&master.right,&master.sideL,&master.sideR})std::fill_n(buffer->data(),frames,0.f);
     auto allOff=[&](int offset,bool includeLive=true){int previousCount=voiceCount,remaining=0;for(int i=0;i<previousCount;i++)if(voices[i].active){auto&v=voices[i];if(!includeLive&&v.id<0){voices[remaining++]=v;continue;}event(p,{0,v.track,v.pitch,v.id,0,false,0,0,0,0,1,0,0,0,v.channel},offset);v.active=false;}voiceCount=remaining;if(midiOut&&includeLive)for(int c=0;c<16;c++)midiOutShortMsg(midiOut,0xB0|c|(123<<8));};
     bool contentChanged=p.contentSignature!=lastContent;if(contentChanged){lastContent=p.contentSignature;chaseRequested=true;}
-    if(lastPlan!=&p&&!resetVoices)for(int i=0;i<voiceCount;i++)if(voices[i].layer)voices[i].active=false;
-    if(contentChanged&&!resetVoices&&!(!playing&&wasPlaying)){for(int i=0;i<voiceCount;i++){auto&v=voices[i];if(v.active&&v.layer){v.active=false;continue;}if(!v.active||v.id<0)continue;bool exists=v.track<(int)p.tracks.size()&&v.id>0&&v.id<=(int)p.tracks[v.track].eventSignatures.size()&&p.tracks[v.track].eventSignatures[v.id-1]==v.signature;if(!exists){event(p,{0,v.track,v.pitch,v.id,0,false,0,0,0,0,1,0,0,0,v.channel},0);v.active=false;}}}
-    if(resetVoices||(!playing&&wasPlaying)){roundRobin.fill(0);for(int track=0;track<(int)p.tracks.size();track++){sustain[track].fill(false);bend[track].fill(1);for(auto&plug:p.tracks[track].plugins)if(plug->acceptsNotes())for(int ch=0;ch<16;ch++){plug->midiMessage((0xb0|ch)|(64<<8));plug->midiMessage((0xb0|ch)|(123<<8));plug->midiMessage((0xe0|ch)|(64<<16));}}allOff(0);resetVoices=false;for(auto&t:p.tracks){if(t.sourceDelay)t.sourceDelay->clear();for(auto&e:t.edges)e.delay->clear();}}
+    if(lastPlan!=&p&&!resetVoices)for(int i=0;i<voiceCount;i++)if(voices[i].active&&voices[i].layer){
+        auto&v=voices[i];bool present=false;
+        if(v.track<(int)p.tracks.size())for(auto&z:p.tracks[v.track].zones)if(z.sample.get()==v.audio){present=true;break;}
+        if(!present)v.active=false;
+    }
+    if(contentChanged&&!resetVoices&&!(!playing&&wasPlaying)){for(int i=0;i<voiceCount;i++){auto&v=voices[i];if(!v.active||v.id<0)continue;bool exists=v.track<(int)p.tracks.size()&&v.id>0&&v.id<=(int)p.tracks[v.track].eventSignatures.size()&&p.tracks[v.track].eventSignatures[v.id-1]==v.signature;if(!exists){event(p,{0,v.track,v.pitch,v.id,0,false,0,0,0,0,1,0,0,0,v.channel},0);v.active=false;}}}
+    if(resetVoices||(!playing&&wasPlaying)){heldCount=0;arps.fill(LiveArp{});for(auto&rr:roundRobin)rr.fill(0);for(int track=0;track<(int)p.tracks.size();track++){sustain[track].fill(false);bend[track].fill(1);for(auto&plug:p.tracks[track].plugins)if(plug->acceptsNotes())for(int ch=0;ch<16;ch++){plug->midiMessage((0xb0|ch)|(64<<8));plug->midiMessage((0xb0|ch)|(123<<8));plug->midiMessage((0xe0|ch)|(64<<16));}}allOff(0);resetVoices=false;for(auto&t:p.tracks){if(t.sourceDelay)t.sourceDelay->clear();for(auto&e:t.edges)e.delay->clear();}}
     if(!wasPlaying&&playing){finished=false;chaseRequested=true;}
     if(lastPlan!=&p||(!wasPlaying&&playing)||contentChanged){double beat=p.clock.beat(position/rate);eventIndex=std::lower_bound(p.events.begin(),p.events.end(),beat,[](const Event&e,double b){return e.beat<b;})-p.events.begin();lastPlan=&p;
         for(int i=0;i<voiceCount;i++)if(voices[i].track>=(int)p.tracks.size()||!p.tracks[voices[i].track].audible){auto&v=voices[i];event(p,{0,v.track,v.pitch,v.id,0,false,0,0,0,0,1,0,0,0,v.channel},0);v.active=false;}}
@@ -154,15 +182,34 @@ void Renderer::renderSlice(const RenderPlan&p,float*out,int frames,bool playing,
     for(int i=0;i<pendingCount;i++){auto&m=pendingMidi[i];if(m.track<0||m.track>=(int)p.tracks.size())continue;int status=m.message&0xf0,pitch=(m.message>>8)&127,velocity=(m.message>>16)&127;
         auto& live=p.tracks[m.track];
         if(live.mpe&&(status==224||status==208||(status==176&&pitch==74))){expression(p,m.track,m.message);continue;}
+        if(live.arp&&(status==0x90||status==0x80)){
+            int ch=m.message&15,j=0;
+            for(;j<heldCount;j++)if(heldKeys[j].track==m.track&&heldKeys[j].channel==ch&&heldKeys[j].note==pitch)break;
+            if(j<heldCount)heldKeys[j]=heldKeys[--heldCount];
+            if(status==0x90&&velocity>0&&heldCount<int(heldKeys.size())){
+                heldKeys[heldCount++]={m.track,pitch,ch,velocity/127.f};
+            }
+            continue;
+        }
         if(status==0x90||status==0x80)event(p,{0,m.track,(int)clamp(pitch+live.transpose,0,127),-1-m.track*2048-int(m.message&15)*128-pitch,(float)clamp(velocity/127.f*live.dynamics,0,1),status==0x90&&velocity>0,0,0,0,0,1,0,0,0,(int)(m.message&15)},0);
-        else if(status==0xB0&&pitch==123){for(int j=0;j<voiceCount;j++)if(voices[j].active&&voices[j].track==m.track){auto&v=voices[j];event(p,{0,v.track,v.pitch,v.id,0,false,0,0,0,0,1,0,0,0,v.channel},0);v.active=false;}}
+        else if(status==0xB0&&(pitch==123||pitch==120)){for(int k=heldCount;k-->0;)if(heldKeys[k].track==m.track)heldKeys[k]=heldKeys[--heldCount];releaseArp(p,m.track,0);for(int j=0;j<voiceCount;j++)if(voices[j].active&&voices[j].track==m.track){auto&v=voices[j];event(p,{0,v.track,v.pitch,v.id,0,false,0,0,0,0,1,0,0,0,v.channel},0);v.active=false;}}
         else if(midiOut&&p.tracks[m.track].external)midiOutShortMsg(midiOut,(m.message&~15)|(p.tracks[m.track].midiChannel-1));
         if(status==0xb0&&pitch==64){int channel=m.message&15;bool held=velocity>=64;sustain[m.track][channel]=held;if(!held)for(int j=0;j<voiceCount;j++){auto&v=voices[j];if(v.active&&v.instrumentNote&&v.track==m.track&&v.channel==channel&&v.sustainPending){v.sustainPending=false;v.releasing=true;}}}
         if(status==0xe0){int channel=m.message&15;double factor=std::pow(2.,(((pitch+(velocity<<7))-8192)/8192.)*2/12.),previous=bend[m.track][channel];bend[m.track][channel]=factor;for(int j=0;j<voiceCount;j++){auto&v=voices[j];if(v.active&&v.instrumentNote&&v.track==m.track&&v.channel==channel)v.step*=factor/previous;}}
         if(status!=0x90&&status!=0x80)for(auto&plug:p.tracks[m.track].plugins)if(plug->acceptsNotes())plug->midiMessage(m.message);}pendingCount=0;
     double startBeat=p.loop&&prerollBeats<=1e-9&&position>=p.clock.seconds(p.loopEnd)*rate?p.loopStart:p.clock.beat(position/rate),bpm=p.clock.bpmAt(startBeat),step=bpm/(60.*rate),songFrames=p.clock.seconds(p.length)*rate;
     if(!playing){clickBeat=-1;clickAge=1;}
-    for(int sample=0;sample<frames&&(playing||voiceCount>0);sample++){
+    if(heldCount)for(int k=heldCount;k-->0;){
+        int i=heldKeys[k].track;
+        if(i>=(int)p.tracks.size()||!p.tracks[i].arp||!p.tracks[i].audible)heldKeys[k]=heldKeys[--heldCount];
+    }
+    arpCount=0;for(int k=0;k<heldCount;k++){int i=heldKeys[k].track;if(std::find(arpTracks.begin(),arpTracks.begin()+arpCount,i)==arpTracks.begin()+arpCount)arpTracks[arpCount++]=i;}
+    for(int i=0;i<TrackCount;i++)if(arps[i].mode){
+        bool held=false;for(int j=0;j<heldCount;j++)if(heldKeys[j].track==i){held=true;break;}
+        if(!held){releaseArp(p,i,0);arps[i]={};}
+    }
+    for(int sample=0;sample<frames&&(playing||voiceCount>0||heldCount);sample++){
+        if(heldCount)playArps(p,sample,step);
         bool counting=playing&&prerollBeats>1e-9;double clickPosition=counting?prerollTotal-prerollBeats:p.clock.beat(position/rate);clicks[sample]=0;
         if(playing&&(metronome||counting)){auto meter=p.clock.meterAt(counting?startBeat:clickPosition);double pulseLength=4./meter.denominator;int pulseIndex=(int)std::floor((clickPosition-(counting?0:meter.beat))/pulseLength+1e-9),pulse=pulseIndex+(counting?100000:0);if(pulse!=clickBeat){clickBeat=pulse;clickAge=0;clickAccent=counting?pulseIndex%meter.numerator==0:p.clock.musical(clickPosition).beat==1;clickNoise=0x762439u+(uint32_t)pulse;}if(clickAge<.075)clicks[sample]=metronomeSample(metronomeSound,clickAge,clickAccent,clickNoise);clickAge+=1/rate;}else{clickBeat=-1;clickAge=1;}
         if(playing&&!counting&&position>=(p.loop?p.clock.seconds(p.loopEnd)*rate:songFrames)){allOff(sample);if(p.loop){position=p.clock.seconds(p.loopStart)*rate+std::fmod(position-p.clock.seconds(p.loopEnd)*rate,p.clock.duration(p.loopStart,p.loopEnd)*rate);double loopBeat=p.clock.beat(position/rate);eventIndex=std::lower_bound(p.events.begin(),p.events.end(),loopBeat,[](const Event&e,double b){return e.beat<b;})-p.events.begin();chaseRequested=true;}else{playing=false;finished=true;}}
@@ -173,7 +220,7 @@ void Renderer::renderSlice(const RenderPlan&p,float*out,int frames,bool playing,
             bool instrument=!track.plugins.empty()&&track.plugins[0]->instrument();
             if(voice.audio||(!track.external&&!instrument&&!track.audioInput)){if(voice.audio){size_t index=(size_t)voice.position;if(voice.position<voice.sampleBegin||voice.position+1>=voice.sampleEnd||(voice.duration>0&&voice.audioAge>=voice.duration)){voice=voices[--voiceCount];continue;}float fraction=(float)(voice.position-index);
                     l=voice.audio->left[index]+(voice.audio->left[index+1]-voice.audio->left[index])*fraction;r=voice.audio->right[index]+(voice.audio->right[index+1]-voice.audio->right[index])*fraction;
-                    voice.position+=voice.reverse?-voice.step:voice.step;float fade=voice.clipGain;auto curve=[&](double x){x=clamp(x,0,1);return (float)(voice.equalPower?std::sin(x*1.57079632679):x);};
+                    voice.position+=voice.reverse?-voice.step:voice.step;float fade=voice.clipGain;auto curve=[&](double x){x=clamp(x,0,1);return fadeValue(x,voice.fadeShape);};
                     if(voice.fadeIn>0)fade*=curve(voice.audioAge/voice.fadeIn);
                     if(voice.fadeOut>0&&voice.duration>0)fade*=curve((voice.duration-voice.audioAge)/voice.fadeOut);voice.audioAge+=1/rate;l*=voice.gain*3.333333f*voice.env*fade;r*=voice.gain*3.333333f*voice.env*fade;
                 }else if(track.sound>=0){int index=((int)(voice.phase*2048))&2047;float value=waves[track.sound==1?1:track.sound==5?0:2][index];if(track.sound>=2&&track.sound<=4){voice.noise^=voice.noise<<13;voice.noise^=voice.noise>>17;voice.noise^=voice.noise<<5;float noise=(int32_t)voice.noise/2147483648.f;
@@ -241,7 +288,28 @@ void Engine::recordAudioBlock(const float*l,const float*r,const float*const*extr
     }
     int pair=recordPair.load();if(pair<0||pair>3)return;auto channels=inputChannels(recordInputMode.load(),pair==0?l:extra?extra[(pair-1)*2]:nullptr,pair==0?r:extra?extra[(pair-1)*2+1]:nullptr);if(multiRecorders.empty())playlistRecorder.ingest(channels.first?channels.first+skip:nullptr,channels.second?channels.second+skip:nullptr,frames-skip);else for(auto&take:multiRecorders){const float*left=take->pair==0?l:extra?extra[(take->pair-1)*2]:nullptr,*right=take->pair==0?r:extra?extra[(take->pair-1)*2+1]:nullptr;if(device){left=take->asio<inputCount?device[take->asio]:nullptr;right=take->asio+1<inputCount?device[take->asio+1]:left;}auto c=inputChannels(take->mode,left,right);take->capture->ingest(c.first?c.first+skip:nullptr,c.second?c.second+skip:nullptr,frames-skip);}}
 void Engine::renderBlock(const RenderPlan&p,float*out,int frames,const float*l,const float*r,const float*const*device,int inputCount){double request=countInRequest.exchange(0);if(request){renderer.countIn(std::max(0.,request));if(request>0)playing=true;}if(!playing)renderer.countIn(0);renderer.metronome=metronome.load();renderer.metronomeSound=metronomeSound.load();const float*extra[6]{};if(aggregateEnabled)for(int pair=0;pair<3;pair++)if(!aggregateInputIds[pair].empty()){extraCapture[pair].read(aggregateInputBuffer[pair*2].data(),aggregateInputBuffer[pair*2+1].data(),frames);extra[pair*2]=aggregateInputBuffer[pair*2].data();extra[pair*2+1]=aggregateInputBuffer[pair*2+1].data();}if(recall.enabled&&recall.rate()!=(int)renderer.rate)recall.enabled=false;if(recall.enabled){int pair=recall.pair.load(),a=recall.asioPair.load();const float*rl=pair==0?l:extra[(pair-1)*2],*rr=pair==0?r:extra[(pair-1)*2+1];if(device){rl=a<inputCount?device[a]:nullptr;rr=a+1<inputCount?device[a+1]:rl;}auto channels=inputChannels(recall.mode,rl,rr);recall.push(channels.first,channels.second,frames);}recordAudioBlock(l,r,extra,frames,p.clock.bpmAt(p.clock.beat(renderer.position/renderer.rate)),device,inputCount);renderer.render(p,out,frames,playing.load(),l,r,extra,device,inputCount);countInRemaining=renderer.prerollBeats;if(renderer.finished)playing=false;const auto*preview=previewPlan.load(std::memory_order_seq_cst);if(preview&&previewPlaying){previewRenderer.rate=renderer.rate;if(previewRestart.exchange(false))previewRenderer.reset();previewRenderer.render(*preview,previewBuffer.data(),frames,true);for(int i=0;i<frames*2;i++)out[i]=(float)clamp(out[i]+previewBuffer[i],-1,1);if(previewRenderer.finished)previewPlaying=false;}
-    if(referenceOn&&reference&&playing&&!recordInput){auto&s=*reference;float g=referenceGain;for(int i=0;i<frames;i++){if(referenceFrame>=s.left.size())referenceFrame=0;size_t n=(size_t)referenceFrame;out[2*i]=(float)clamp(g*s.left[n],-1,1);out[2*i+1]=(float)clamp(g*s.right[n],-1,1);referenceFrame+=s.rate/renderer.rate;}}
+    if(reference){
+        auto&s=*reference;bool enabled=referenceOn&&playing&&!recordInput;
+        double seekSeconds=referenceSeek.exchange(-1);
+        if(seekSeconds>=0)referenceFrame=seekSeconds*s.rate;
+        if(!playing||recordInput)referenceBlend=0;
+        if((enabled||referenceBlend>0)&&!s.left.empty()){
+            float level=referenceGain;
+            double stride=s.rate/renderer.rate,fadeStep=1./(.008*renderer.rate);
+            for(int i=0;i<frames;i++){
+                if(referenceFrame>=s.left.size())referenceFrame=std::fmod(referenceFrame,double(s.left.size()));
+                size_t n=size_t(referenceFrame),q=(n+1)%s.left.size();float f=float(referenceFrame-n);
+                referenceBlend=clamp(referenceBlend+(enabled?fadeStep:-fadeStep),0,1);
+                auto blendRef=[&](float v,const std::vector<float>&wave){
+                    double ref=(wave[n]+(wave[q]-wave[n])*f)*level;
+                    return (float)clamp(v+(ref-v)*referenceBlend,-1,1);
+                };
+                out[2*i]=blendRef(out[2*i],s.left);out[2*i+1]=blendRef(out[2*i+1],s.right);
+                referenceFrame+=stride;
+            }
+            referenceElapsed=referenceFrame/s.rate;
+        }
+    }
     if(aggregateEnabled)for(int pair=0;pair<3;pair++)if(!aggregateOutputIds[pair].empty()&&aggregateOutput[pair].state==1){int source=aggregateSources[pair];if(source==MasterChannel)aggregateOutput[pair].buffer.push(out,frames);else if(source>=0&&source<(int)p.tracks.size())aggregateOutput[pair].buffer.push(p.tracks[source].dsp->postL.data(),p.tracks[source].dsp->postR.data(),frames);}}
 void Engine::audition(std::unique_ptr<RenderPlan>p){auto*old=previewPlan.exchange(p.release(),std::memory_order_seq_cst);if(!worker.joinable())delete old;else if(old)retired.push_back({old,epoch.load(std::memory_order_seq_cst)});previewRestart=true;previewPlaying=true;}
 #ifdef _WIN32

@@ -85,6 +85,13 @@ struct MacUnit final:HostedUnit{
         return AudioUnitSetParameter(au,id,kAudioUnitScope_Global,0,i->second.first+clamp(value,0,1)*(i->second.second-i->second.first),0)==noErr;
     }
     void midi(uint32_t msg)override{if(instrument)MusicDeviceMIDIEvent(au,msg&255,(msg>>8)&127,(msg>>16)&127,0);}
+    void automate(uint32_t id,const std::vector<Point>&points,double beat,double bpm,int frames,double loopEnd,double loopStart)override{
+        auto i=bounds.find(id);if(points.empty()||i==bounds.end()||rate<=0)return;
+        visitAutomationBlock(points,beat,bpm/(60.*rate),frames,loopEnd,[&](int offset,double value){
+            auto [lo,hi]=i->second;
+            AudioUnitSetParameter(au,id,kAudioUnitScope_Global,0,lo+(hi-lo)*clamp(value,0,1),(UInt32)offset);
+        },loopStart);
+    }
     void render(float*l,float*r,int frames,const PluginNote*notes,int count)override{
         if(!ready||frames<=0||frames>MaxBlock)return;
         if(instrument){
@@ -110,13 +117,16 @@ struct MacUnit final:HostedUnit{
         auto buffer=decodePluginStateBytes(j.at("au"));auto data=CFDataCreate(nullptr,buffer.data(),buffer.size());
         if(!data)return;
         auto value=CFPropertyListCreateWithData(nullptr,data,kCFPropertyListImmutable,nullptr,nullptr);CFRelease(data);
-        if(value){AudioUnitSetProperty(au,kAudioUnitProperty_ClassInfo,kAudioUnitScope_Global,0,&value,sizeof value);CFRelease(value);}
+        if(!value)throw std::runtime_error("Invalid Audio Unit preset");
+        auto status=AudioUnitSetProperty(au,kAudioUnitProperty_ClassInfo,kAudioUnitScope_Global,0,&value,sizeof value);CFRelease(value);
+        if(status!=noErr)throw std::runtime_error("This Audio Unit could not restore its preset");
+        bounds.clear();names.clear();readParams();
     }
     void editor()override{
         if(!window){
             AUGenericView*view=[[AUGenericView alloc]initWithAudioUnit:au];if(!view)return;
             window=[[NSWindow alloc]initWithContentRect:view.frame styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
-            window.releasedWhenClosed=NO;window.title=@"Pluto · Audio Unit";window.contentView=view;[view release];[window center];
+            window.releasedWhenClosed=NO;window.title=[NSString stringWithFormat:@"Pluto · %@",[NSString stringWithUTF8String:unitName(AudioComponentInstanceGetComponent(au)).c_str()]];window.contentView=view;[view release];[window center];
         }
         [window makeKeyAndOrderFront:nil];
     }

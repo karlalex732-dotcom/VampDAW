@@ -22,7 +22,7 @@
         else if(sample)try{
             int target=job.target;bool occupied=target<0||target>=(int)project.tracks.size();if(!occupied){auto&t=project.tracks[target];occupied=t.frozen||t.sample||!t.notes.empty()||!t.clips.empty()||!plugins[target].empty()||t.audioInput;}
             if(occupied){if(project.tracks.size()>=TrackCount)throw std::runtime_error("No empty track available");target=(int)project.tracks.size();}
-            history();if(target==(int)project.tracks.size())appendTrack(project);auto&t=project.tracks[target];t.sample=sample;t.sampler=false;t.chromatic=false;t.slices.clear();t.external=false;t.audioInput=false;t.name=utf8(job.source.stem().wstring());t.notes.clear();t.patterns.clear();t.activePattern=0;
+            history();if(target==(int)project.tracks.size())appendTrack(project);auto&t=project.tracks[target];t.zones.clear();t.sample=sample;t.sampler=false;t.chromatic=false;t.slices.clear();t.external=false;t.audioInput=false;t.name=utf8(job.source.stem().wstring());t.notes.clear();t.patterns.clear();t.activePattern=0;
             double length=std::min(16384.,audioBeatLength(project,job.beat,sample->left.size()/double(sample->rate)));t.clips={{job.beat,length}};project.bars=std::max(project.bars,barsForEnd(job.beat+length));select(target);selectedClip=0;audioStart=audioSelectA=audioSelectB=0;audioSpan=sample->left.size()/double(sample->rate);audioAnalysisText.clear();changed();notify(L"Audio imported. Playback continued without restarting.");
         }catch(const std::exception&e){notify(L"Audio import failed: "+vamp::wide(e.what()));}
         startAudioImport();

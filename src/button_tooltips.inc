@@ -34,6 +34,12 @@
                 if(h.index==1190||h.index==1192)return help(L"Previous",L"Назад");
                 if(h.index==1191||h.index==1193)return help(L"Next",L"Далее");
                 if(h.index==7900)return {};
+                if(h.index>=6000&&h.index<6032)return help(L"Toggle pattern",L"Назначить или снять паттерн",L"Add the track's active pattern to this scene. Click it again to remove it.",L"Добавь текущий паттерн дорожки в сцену. Повторный щелчок убирает его.");
+                if(h.index>=2000&&h.index<2008){
+                    int k=h.index-2000;
+                    return {vamp::wide(project.sceneNames[k]),d(L"Select scene",L"Выбрать сцену"),number(k+1)};
+                }
+                if(productionTool==13&&h.index==1105)return help(L"Rename scene",L"Название сцены");
                 if(h.index>=1000&&!h.label.empty())return {h.label,L"",L""};
             }break;
         case Play:return help(L"Play or Pause",L"Воспроизведение и пауза",L"Start or pause the transport.",L"Запустить или приостановить воспроизведение.",L"Space");

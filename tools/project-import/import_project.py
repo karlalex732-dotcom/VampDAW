@@ -328,6 +328,29 @@ class Importer:
             for e in root.iter():e.tag=e.tag.rsplit('}',1)[-1]
             tempo=root.find('./Transport/Tempo')
             if tempo is not None:self.set_tempo(number(tempo.get('value'),120))
+            # Pluto stores beat positions. Keep transport events distinct from track automation.
+            def timeline(tag,kind):
+                node=root.find('./Arrangement/'+tag)
+                if node is None:return []
+                if node.get('timeUnit','beats')!='beats':
+                    self.warn('Unsupported timeline unit on '+tag);return []
+                return [(number(e.get('time')),e) for e in node.findall(kind) if 0<=number(e.get('time'))<=16384]
+            tempos={};meters={}
+            for at,e in timeline('TempoAutomation','RealPoint'):
+                v=number(e.get('value'))
+                if MIN_TEMPO<=v<=MAX_TEMPO:tempos[at]=[at,v,e.get('interpolation')=='linear']
+                else:self.warn('Skipped an invalid tempo point')
+            def meter(at,e):
+                n=int(number(e.get('numerator')));d=int(number(e.get('denominator')))
+                if 1<=n<=32 and d in (1,2,4,8,16,32):meters[at]=[at,n,d]
+                else:self.warn('Skipped an invalid time signature')
+            signature=root.find('./Transport/TimeSignature')
+            if signature is not None:meter(0,signature)
+            for at,e in timeline('TimeSignatureAutomation','TimeSignaturePoint'):meter(at,e)
+            marks=timeline('Markers','Marker')
+            if len(marks)>256 or len(tempos)>2048 or len(meters)>1024:raise ValueError('Too many transport events')
+            self.project.update(tempoMap=sorted(tempos.values()),meterMap=sorted(meters.values()),
+                                markers=[[at,e.get('name','Marker'),i%8] for i,(at,e) in enumerate(marks)])
             by_id={};params={};assets={}
             for item in root.findall('./Structure//Track'):
                 ch=item.find('Channel')
@@ -371,7 +394,11 @@ class Importer:
                             else:self.warn('External or missing media skipped: '+key)
                         if c.find('.//Warps') is not None:self.warn('Review warped audio timing')
                         if c.get('contentTimeUnit')!='seconds':offset*=60/self.project['bpm']
-                        t['clips'].append(clip(when,duration,offset=offset,name=name,audio=assets[key],muted=muted or not assets[key]))
+                        entry=clip(when,duration,offset=offset,name=name,audio=assets[key],muted=muted or not assets[key])
+                        seconds=1 if c.get('fadeTimeUnit')=='seconds' else 60/self.project['bpm']
+                        entry[5:7]=[max(0,number(c.get(prop))*seconds) for prop in ('fadeInTime','fadeOutTime')]
+                        if c.get('loopEnd') is not None:self.warn('Check looped audio on '+t['name'])
+                        t['clips'].append(entry)
                         continue
                     notes=c.find('.//Notes')
                     if notes is None:continue
@@ -379,9 +406,10 @@ class Importer:
                     for n in notes.findall('Note'):
                         parts.append([number(n.get('time')),number(n.get('duration'),.25),int(number(n.get('key'),60)),number(n.get('vel'),.8),0,0,int(number(n.get('channel')))])
                     length=number(c.get('loopEnd'),max(duration,offset+duration))
-                    if length>256:self.warn('MIDI clip truncated to 256 beats on '+t['name'])
+                    if number(c.get('loopStart'))!=0:self.warn('Review non-zero MIDI loop starts on '+t['name'])
+                    if length>1024:self.warn('MIDI clip truncated to 1024 beats on '+t['name'])
                     if len(t['patterns'])>=255:raise ValueError('Too many patterns in one track')
-                    t['patterns'].append(dict(name=name or 'MIDI',length=min(256,length),notes=parts))
+                    t['patterns'].append(dict(name=name or 'MIDI',length=max(.25,min(1024,length)),notes=parts))
                     entry=clip(when,duration,len(t['patterns']),name=name,muted=muted);entry[7]=offset
                     t['clips'].append(entry)
             self.warn('Review routing, tempo changes and device assignments after exchange.')
@@ -395,16 +423,48 @@ class Importer:
         doc=ET.Element('Project',version='1.0')
         el(doc,'Application',name='Pluto',version='0.6.0')
         tr=el(doc,'Transport');el(tr,'Tempo',unit='bpm',value=p['bpm'],id='tempo')
-        el(tr,'TimeSignature',numerator=4,denominator=4,id='meter')
+        meters=sorted(p.get('meterMap',[]))
+        signature=meters[0] if meters and meters[0][0]==0 else (0,4,4)
+        el(tr,'TimeSignature',numerator=signature[1],denominator=signature[2],id='meter')
         st=el(doc,'Structure');lanes=el(el(doc,'Arrangement',id='arr'),'Lanes',id='timeline',timeUnit='beats')
-        files={}
+        arr=doc.find('Arrangement')
+        if p.get('markers'):
+            marks=el(arr,'Markers',timeUnit='beats',id='markers')
+            for at,name,_ in p['markers']:el(marks,'Marker',time=at,name=name)
+        if p.get('tempoMap'):
+            curve=el(arr,'TempoAutomation',unit='bpm',timeUnit='beats',id='tempos')
+            el(curve,'Target',parameter='tempo')
+            for point in sorted(p['tempoMap']):
+                el(curve,'RealPoint',time=point[0],value=point[1],interpolation='linear' if len(point)>2 and point[2] else 'hold')
+        if meters:
+            curve=el(arr,'TimeSignatureAutomation',timeUnit='beats',id='meters')
+            el(curve,'Target',parameter='meter')
+            for at,n,d in meters:el(curve,'TimeSignaturePoint',time=at,numerator=n,denominator=d)
+        files={};media={}
         def export_asset(file):
             path=Path(file)
             if not path.is_absolute():path=self.source.parent/path
             path=path.resolve()
             if not path.is_file() or path.suffix.lower() not in ('.wav','.aiff','.flac','.mp3','.ogg','.m4a','.aif'):
                 self.warn('Audio file missing or unsupported: '+str(path));return ''
-            if path not in files:files[path]='Audio/Media-'+str(len(files)+1)+path.suffix.lower()
+            if path not in files:
+                # Decode to a known PCM layout for interoperable rate, duration and channel metadata.
+                converted=self.audio(path)
+                if not converted:return ''
+                with Path(converted).open('rb') as f:
+                    if f.read(4)!=b'RIFF':raise ValueError('Expected WAV audio')
+                    f.seek(12);rate=0
+                    while True:
+                        block=f.read(8)
+                        if len(block)<8:raise ValueError('Invalid WAV header')
+                        tag,size=struct.unpack('<4sI',block)
+                        if tag==b'fmt ':
+                            fmt=f.read(min(size,16));rate=struct.unpack_from('<I',fmt,4)[0]
+                            f.seek(size-len(fmt)+(size%2),1)
+                        elif tag==b'data' and rate:break
+                        else:f.seek(size+(size%2),1)
+                name='Audio/Media-'+str(len(files)+1)+'.wav'
+                files[path]=name;media[name]=(converted,rate,size/(8*rate))
             return files[path]
         for i,t in enumerate(p['tracks']+[p['master']]):
             self.status('DAWproject',.8*i/max(1,len(p['tracks'])))
@@ -425,7 +485,10 @@ class Importer:
                     path=export_asset(audio)
                     if not path:clips.remove(part);continue
                     part.set('contentTimeUnit','seconds');part.set('playStart',str(c[3]))
-                    wave=el(part,'Audio',id='a'+cid,algorithm='raw',channels=2,duration=c[3]+c[1]*60/p['bpm'])
+                    part.set('fadeTimeUnit','seconds');part.set('fadeInTime',str(c[5]));part.set('fadeOutTime',str(c[6]))
+                    if abs(c[4]-1)>.0001 or (len(c)>12 and c[12]):self.warn('Check clip gain and warp on '+t.get('name','Track'))
+                    _,rate,duration=media[path]
+                    wave=el(part,'Audio',id='a'+cid,algorithm='raw',channels=2,sampleRate=rate,duration=duration)
                     el(wave,'File',path=path,external=False)
                 else:
                     pat=t['patterns'][c[2]-1] if c[2] else t
@@ -444,12 +507,11 @@ class Importer:
                 el(ps,'Target',parameter=('pan' if a else 'vol')+s)
                 for x,y in curve['points']:el(ps,'RealPoint',time=x,value=y,interpolation='linear')
             if t.get('plugins') or t.get('sends') or t.get('zones'):self.warn('Devices, layered samples and sends omitted on '+t.get('name','Track'))
-        if p.get('tempoMap') or p.get('meterMap'):self.warn('Only initial tempo and 4/4 meter exported')
         meta=ET.Element('MetaData');el(meta,'Title').text=p.get('name','Pluto')
         with zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED) as z:
             z.writestr('project.xml',ET.tostring(doc,encoding='utf-8',xml_declaration=True))
             z.writestr('metadata.xml',ET.tostring(meta,encoding='utf-8',xml_declaration=True))
-            for path,key in files.items():z.write(path,key)
+            for key,(path,_,_) in media.items():z.write(path,key)
         result=dict(passed=True,exchange=str(target),warnings=self.warnings)
         (self.output/'report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
         return result
@@ -464,6 +526,8 @@ class Importer:
         if not self.project['tracks']:raise ValueError('No supported tracks or patterns were found in this project.')
         self.set_tempo(self.project['bpm'])
         end=max((c[0]+c[1] for t in self.project['tracks'] for c in t['clips']),default=32)
+        if self.source.suffix.lower()=='.dawproject':
+            end=max([end]+[x[0] for kind in ('markers','tempoMap','meterMap') for x in self.project.get(kind,[])])
         if end>16384:raise ValueError('Arrangement exceeds 4096 bars.')
         self.project['bars']=max(1,math.ceil(end/4));self.status('Writing editable project',.95)
         target=self.output/'Imported.vamp';target.write_text(json.dumps(self.project,ensure_ascii=False,allow_nan=False),encoding='utf-8')

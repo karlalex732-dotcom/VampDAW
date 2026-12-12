@@ -38,7 +38,7 @@ return desiredAudio.rfind(L"asio:",0)==0;
         if(!plugins[index].empty()&&plugins[index][0]->instrument())editPlugin({RemovePlugin,{},index,0});
         history();auto&track=channel(index);track.audioInput=true;track.external=false;
         if(track.sample&&!track.sampler)for(auto&clip:track.clips)if(!clip.audio)clip.audio=track.sample;
-        track.sampler=false;auto choice=choices[id-1001];track.inputPair=choice.pair;track.inputMode=choice.mode;track.asioInputPair=choice.asio;track.inputDevice=choice.device;
+        track.zones.clear();track.sampler=false;auto choice=choices[id-1001];track.inputPair=choice.pair;track.inputMode=choice.mode;track.asioInputPair=choice.asio;track.inputDevice=choice.device;
         
         select(index);changed();publish();restartInput();notify(L"Audio Input: "+inputLabel(track)+L". REC на дорожке → ● в Playlist. MON — слушать вход.");
     }
@@ -55,15 +55,16 @@ return desiredAudio.rfind(L"asio:",0)==0;
             engine.punchFirst=takeMode==1?time.seconds(recordFirst):-1;
             engine.punchLast=takeMode==1?time.seconds(recordLast):-1;engine.multiRecorders.clear();audioRecordTrack=tracks.front();patternPreview=false;mode=0;select(audioRecordTrack);
             fs::create_directories(root/L"projects/assets");for(int id:tracks){auto&t=project.tracks[id];auto take=std::make_unique<Engine::MultiRecording>();take->track=id;take->pair=t.inputPair;take->mode=t.inputMode;take->asio=t.asioInputPair;take->path=root/L"projects/assets"/(L"Take-"+number(GetCurrentProcessId())+L"-"+number(GetTickCount64())+L"-"+number(id+1)+L".wav");take->capture->startExternal(engine.rate.load(),take->path,t.inputMode==0?2:1);engine.multiRecorders.push_back(std::move(take));}
-            engine.recordPair=usingAsio()?0:project.tracks[audioRecordTrack].inputPair;audioRecording=recording=true;publish();engine.beat=takeMode==1?std::max(0.,recordFirst-4):audioRecordBeat;engine.start(desiredAudio);auto meter=songClock(project).meterAt(audioRecordBeat);double count=countInMidi&&!wasPlaying?countInBars*meter.numerator*4./meter.denominator:0;engine.countInRemaining=count;engine.countInRequest=count?count:-1;engine.recordInput=true;engine.playing=true;notify(L"Recording armed inputs to separate Playlist tracks");
+            engine.recordPair=usingAsio()?0:project.tracks[audioRecordTrack].inputPair;audioRecording=recording=true;publish();engine.beat=takeMode==1?std::max(0.,recordFirst-punchLead):audioRecordBeat;engine.seek=engine.beat.load();engine.start(desiredAudio);auto meter=songClock(project).meterAt(audioRecordBeat);double count=countInMidi&&!wasPlaying?countInBars*meter.numerator*4./meter.denominator:0;engine.countInRemaining=count;engine.countInRequest=count?count:-1;engine.recordInput=true;engine.playing=true;notify(L"Recording armed inputs to separate Playlist tracks");
         }catch(const std::exception&e){engine.recordInput=false;engine.stop();engine.punchFirst=engine.punchLast=-1;audioRecording=recording=false;for(auto&take:engine.multiRecorders)take->capture->stop();engine.multiRecorders.clear();audioRecordTrack=-1;publish();restartInput();error(e.what());}
     }
     void finishAudioRecording(){
-        if(!audioRecording)return;engine.recordInput=false;engine.stop();engine.punchFirst=engine.punchLast=-1;audioRecording=recording=false;for(auto&take:engine.multiRecorders)take->capture->stop();bool saved=false;int errors=0;unsigned gaps=0;
-        for(auto&take:engine.multiRecorders){gaps+=take->capture->droppedPackets.load();if(!take->capture->recordedFrames)continue;try{auto sample=readWav(take->path);if(take->track<0||take->track>=(int)project.tracks.size())continue;if(!saved){history();saved=true;}auto&t=project.tracks[take->track];double duration=sample->left.size()/double(sample->rate),latency=(engine.latencyMs.load()+(usingAsio()?engine.inputLatencyMs.load():sourceCapture(t.inputPair).latencyMs.load()+1000./30))/1000.;Clip clip;clip.beat=audioRecordBeat;clip.offset=takeMode==1?0:latency<duration*.5?latency:0;clip.length=songClock(project).beat(songClock(project).seconds(clip.beat)+duration-clip.offset)-clip.beat;clip.name=t.name+" / Take "+std::to_string(t.clips.size()+1);clip.audio=sample;
+        if(!audioRecording)return;stopSweepNote();engine.recordInput=false;engine.stop();engine.punchFirst=engine.punchLast=-1;audioRecording=recording=false;for(auto&take:engine.multiRecorders)take->capture->stop();bool saved=false;int errors=0;unsigned gaps=0;
+        for(auto&take:engine.multiRecorders){gaps+=take->capture->droppedPackets.load();if(!take->capture->recordedFrames)continue;try{auto sample=readWav(take->path);if(take->track<0||take->track>=(int)project.tracks.size())continue;if(!saved){history();saved=true;}auto&t=project.tracks[take->track];double duration=sample->left.size()/double(sample->rate),latency=(engine.latencyMs.load()+(usingAsio()?engine.inputLatencyMs.load():sourceCapture(t.inputPair).latencyMs.load()+1000./30))/1000.;Clip clip;clip.beat=audioRecordBeat;clip.offset=takeMode?0:latency<duration*.5?latency:0;clip.length=songClock(project).beat(songClock(project).seconds(clip.beat)+duration-clip.offset)-clip.beat;clip.name=t.name+" / Take "+std::to_string(t.clips.size()+1);clip.audio=sample;
             if(takeMode){
                 auto time=songClock(project);double lap=time.duration(recordFirst,recordLast);
                 if(lap<=0)continue;
+                if(duration/lap>1000)throw std::runtime_error("Too many takes. Original WAV retained.");
                 int id=0;for(auto&c:t.clips)id=std::max(id,c.take);
                 bool first=true;
                 for(double off=clip.offset;off<duration-.005&&t.clips.size()<10000;off+=lap){
@@ -72,7 +73,7 @@ return desiredAudio.rfind(L"asio:",0)==0;
                     if(part.length<.001)break;
                     part.name=t.name+" / Take "+std::to_string(id);
                     part.muted=!first&&duration-off<lap*.95;
-                    if(!part.muted)for(auto&prior:t.clips)if(prior.audio&&prior.beat<recordFirst+part.length&&prior.beat+prior.length>recordFirst&&!prior.warp&&!prior.take)prior.take=++id;
+                    if(!part.muted)for(auto&prior:t.clips)if(clipAudio(t,prior)&&prior.beat<recordFirst+part.length&&prior.beat+prior.length>recordFirst&&!prior.warp&&!prior.take)prior.take=++id;
                     t.clips.push_back(part);
                     if(!part.muted)setComp(t,part.take,recordFirst,recordFirst+part.length,time);
                     first=false;if(takeMode!=2)break;

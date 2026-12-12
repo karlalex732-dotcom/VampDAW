@@ -64,14 +64,14 @@ static Json trackJson(const Track&t,const fs::path&destination){
         {"folder",t.folder},{"automationEnabled",t.automationEnabled},{"automationTarget",t.automationTarget},{"automationSlot",t.automationSlot},{"automationParam",t.automationParam},{"automationName",t.automationName},
         {"pluginSourceTrack",t.pluginSourceTrack},{"pluginSourceSlot",t.pluginSourceSlot},{"pluginSourceBus",t.pluginSourceBus},{"pluginSourceChannel",t.pluginSourceChannel},{"plugins",t.pluginPaths},{"pluginStates",t.pluginStates},{"pluginBypass",t.pluginBypass},{"activePattern",t.activePattern},{"patternName",t.patternName},{"output",t.output},{"monitor",t.monitor},{"armed",t.armed},{"inputPair",t.inputPair},{"audioInput",t.audioInput},{"inputMode",t.inputMode},{"asioInputPair",t.asioInputPair},{"inputDevice",t.inputDevice},{"notes",notesJson(t.notes)},{"sampler",t.sampler},{"chromatic",t.chromatic},{"oneShot",t.oneShot},{"rootNote",t.rootNote},{"sampleBpm",t.sampleBpm},{"sampleKey",t.sampleKey}};
     a["vca"]=t.vca;a["transpose"]=t.transpose;a["arp"]=t.arp;a["dynamics"]=t.dynamics;
-    a["followChords"]=t.followChords;a["mpe"]=t.mpe;a["articulations"]=t.articulations;
+    a["arpOrder"]=t.arpOrder;a["arpGate"]=t.arpGate;a["chordRoot"]=t.chordRoot;a["followChords"]=t.followChords;a["mpe"]=t.mpe;a["articulations"]=t.articulations;
     a["scenes"]=t.scenes;a["isolated"]=t.isolated;
-    for(auto&z:t.zones)if(z.sample)a["zones"].push_back({z.root,z.low,z.high,projectMediaPath(z.sample->path,destination)});
+    for(auto&z:t.zones)if(z.sample)a["zones"].push_back({z.root,z.low,z.high,projectMediaPath(z.sample->path,destination),z.first,z.last,z.gain});
     for(auto&state:a["pluginStates"])compactPluginState(state);
     if(t.frozen&&t.freezeAudio){a["freeze"]={{"audio",projectMediaPath(t.freezeAudio->path,destination)},{"bpm",t.freezeBpm}};}
     a["slices"]=Json::array();for(auto&slice:t.slices)a["slices"].push_back({slice.start,slice.end,slice.semitones,slice.gain,slice.reverse});
     a["patterns"]=Json::array();for(auto&p:t.patterns)a["patterns"].push_back({{"name",p.name},{"length",p.length},{"notes",notesJson(p.notes)}});
-    a["clips"]=Json::array();for(auto&c:t.clips){std::string path;if(c.audio){path=projectMediaPath(c.audio->path,destination);}a["clips"].push_back({c.beat,c.length,c.pattern,c.offset,c.gain,c.fadeIn,c.fadeOut,c.patternOffset,c.name,c.color,c.muted,path,c.warp,c.warpBpm,Json::array(),"",c.warpReferenceOffset,c.araId,c.take});}
+    a["clips"]=Json::array();for(auto&c:t.clips){std::string path;if(c.audio){path=projectMediaPath(c.audio->path,destination);}a["clips"].push_back({c.beat,c.length,c.pattern,c.offset,c.gain,c.fadeIn,c.fadeOut,c.patternOffset,c.name,c.color,c.muted,path,c.warp,c.warpBpm,Json::array(),"",c.warpReferenceOffset,c.araId,c.take,c.fadeShape});}
     for(size_t i=0;i<t.clips.size();i++){for(auto&w:t.clips[i].warpPoints)a["clips"][i][14].push_back({w.beat,w.second});if(auto ref=t.clips[i].warpReference){a["clips"][i][15]=projectMediaPath(ref->path,destination);}}
     a["automation"]=Json::array();for(auto&v:t.automation)a["automation"].push_back({v.beat,v.value});
     a["automationLanes"]=Json::array();for(auto&lane:t.automationLanes){Json points=Json::array();for(auto&point:lane.points)points.push_back({point.beat,point.value});a["automationLanes"].push_back({{"target",lane.target},{"slot",lane.slot},{"parameter",lane.parameter},{"name",lane.name},{"enabled",lane.enabled},{"points",points}});}
@@ -86,8 +86,8 @@ static Track readTrack(const Json&a,const fs::path&source,int bars){
     t.external=a.value("external",false);t.midiChannel=(int)clamp(a.value("midiChannel",1),1,16);t.patternLength=clamp(a.value("patternLength",4.),.25,256);t.automationEnabled=a.value("automationEnabled",false);
     t.automationTarget=(int)clamp(a.value("automationTarget",0),0,2);t.automationSlot=(int)clamp(a.value("automationSlot",-1),-1,2147483646);t.automationParam=a.value("automationParam",uint32_t(0));t.automationName=a.value("automationName","Volume");
     t.vca=(int)clamp(a.value("vca",0),0,8);t.transpose=(int)clamp(a.value("transpose",0),-48,48);
-    t.arp=(int)clamp(a.value("arp",0),0,4);t.dynamics=(float)clamp(a.value("dynamics",1.),.05,3);
-    t.mpe=a.value("mpe",false);t.followChords=a.value("followChords",false);
+    t.arp=(int)clamp(a.value("arp",0),0,4);t.dynamics=(float)clamp(a.value("dynamics",1.),.01,3);
+    t.arpOrder=(int)clamp(a.value("arpOrder",0),0,2);t.arpGate=(float)clamp(a.value("arpGate",.88),.05,1);t.chordRoot=a.value("chordRoot",false);t.mpe=a.value("mpe",false);t.followChords=a.value("followChords",false);
     if(a.contains("articulations"))for(auto&k:a.at("articulations")){
         if(t.articulations.size()>=128)break;
         t.articulations.emplace_back(k.at(0).get<std::string>().substr(0,512),(int)clamp(k.at(1).get<int>(),0,127));
@@ -97,13 +97,16 @@ static Track readTrack(const Json&a,const fs::path&source,int bars){
         if(t.zones.size()>=128)throw std::runtime_error("Too many velocity layers");
         t.zones.push_back({(int)clamp(z.at(0).get<int>(),0,127),(int)clamp(z.at(1).get<int>(),1,127),
             (int)clamp(z.at(2).get<int>(),1,127),readProjectAudio(fs::path(wide(z.at(3).get<std::string>())),source)});
+        auto&layer=t.zones.back();if(layer.low>layer.high)std::swap(layer.low,layer.high);
+        if(z.size()>5){layer.first=(int)clamp(z[4].get<int>(),0,127);layer.last=(int)clamp(z[5].get<int>(),layer.first,127);}
+        if(z.size()>6)layer.gain=(float)clamp(z[6].get<double>(),0,4);
     }
     if(a.contains("notes"))t.notes=readNotes(a["notes"],t.patternLength);
     if(a.contains("patterns")){if(a["patterns"].size()>255)throw std::runtime_error("Maximum 256 patterns per track");for(auto&item:a["patterns"]){Pattern p;p.name=item.value("name","Pattern");p.length=clamp(item.value("length",4.),.25,256);p.notes=readNotes(item.value("notes",Json::array()),p.length);t.patterns.push_back(std::move(p));}}
     if(a.contains("scenes")&&a["scenes"].is_array())for(size_t i=0;i<std::min(t.scenes.size(),a["scenes"].size());i++)t.scenes[i]=(int)clamp(a["scenes"][i].get<int>(),0,t.patterns.size()+1);
     t.activePattern=(int)clamp(a.value("activePattern",0),0,t.patterns.size());t.patternName=a.value("patternName","Pattern 1");
     if(a.contains("clips")){if(a["clips"].size()>10000)throw std::runtime_error("Too many clips");for(auto&c:a["clips"])if(c.size()>=2)t.clips.push_back({clamp(c[0].get<double>(),0,bars*4.),clamp(c[1].get<double>(),.001,bars*4.),c.size()>2?(int)clamp(c[2].get<int>(),0,t.patterns.size()):0,c.size()>3?clamp(c[3].get<double>(),0,86400):0,c.size()>4?(float)clamp(c[4].get<double>(),0,4):1,c.size()>5?clamp(c[5].get<double>(),0,86400):0,c.size()>6?clamp(c[6].get<double>(),0,86400):0,c.size()>7?clamp(c[7].get<double>(),0,256):0,c.size()>8?c[8].get<std::string>():"",c.size()>9?(int)clamp(c[9].get<int>(),-1,0x1ffffff):-1,c.size()>10?c[10].get<bool>():false});if(a.contains("clips"))for(size_t i=0,n=0;i<a["clips"].size();i++){auto&c=a["clips"][i];if(c.size()<2)continue;if(c.size()>11&&!c[11].get<std::string>().empty()){t.clips[n].audio=readProjectAudio(fs::path(wide(c[11].get<std::string>())),source);}n++;}}
-    if(a.contains("clips")){for(size_t i=0,n=0;i<a["clips"].size();i++){auto&c=a["clips"][i];if(c.size()<2)continue;auto&clip=t.clips[n++];if(c.size()>18)clip.take=(int)clamp(c[18].get<int>(),0,1000000);if(c.size()>15&&!c[15].get<std::string>().empty()){clip.warpReference=readProjectAudio(fs::path(wide(c[15].get<std::string>())),source);}if(c.size()>16)clip.warpReferenceOffset=c[16].get<double>();if(c.size()>17){clip.araId=c[17].get<std::string>();if(clip.araId.size()>80)throw std::runtime_error("Invalid ARA clip ID");}if(c.size()>12)clip.warp=c[12].get<bool>();if(c.size()>13)clip.warpBpm=clamp(c[13].get<double>(),10,999);if(c.size()>14){auto&points=c[14];if(!points.is_array()||points.size()>256)throw std::runtime_error("Invalid Warp marker list");for(auto&w:points){if(!w.is_array()||w.size()!=2)throw std::runtime_error("Invalid Warp marker");clip.warpPoints.push_back({w[0].get<double>(),w[1].get<double>()});}}}}
+    if(a.contains("clips")){for(size_t i=0,n=0;i<a["clips"].size();i++){auto&c=a["clips"][i];if(c.size()<2)continue;auto&clip=t.clips[n++];if(c.size()>19)clip.fadeShape=(int)clamp(c[19].get<int>(),-1,2);if(c.size()>18)clip.take=(int)clamp(c[18].get<int>(),0,1000000);if(c.size()>15&&!c[15].get<std::string>().empty()){clip.warpReference=readProjectAudio(fs::path(wide(c[15].get<std::string>())),source);}if(c.size()>16)clip.warpReferenceOffset=c[16].get<double>();if(c.size()>17){clip.araId=c[17].get<std::string>();if(clip.araId.size()>80)throw std::runtime_error("Invalid ARA clip ID");}if(c.size()>12)clip.warp=c[12].get<bool>();if(c.size()>13)clip.warpBpm=clamp(c[13].get<double>(),10,999);if(c.size()>14){auto&points=c[14];if(!points.is_array()||points.size()>256)throw std::runtime_error("Invalid Warp marker list");for(auto&w:points){if(!w.is_array()||w.size()!=2)throw std::runtime_error("Invalid Warp marker");clip.warpPoints.push_back({w[0].get<double>(),w[1].get<double>()});}}}}
     if(a.contains("automation")){if(a["automation"].size()>100000)throw std::runtime_error("Too many automation points");for(auto&v:a["automation"])if(v.size()==2)t.automation.push_back({clamp(v[0].get<double>(),0,bars*4.),(float)clamp(v[1].get<double>(),0,1)});}
     std::stable_sort(t.automation.begin(),t.automation.end(),[](auto&a,auto&b){return a.beat<b.beat;});
     if(a.contains("automationLanes")){if(a["automationLanes"].size()>63)throw std::runtime_error("Maximum 64 automation lanes per channel");for(auto&item:a["automationLanes"]){AutomationLane lane;lane.target=(int)clamp(item.value("target",0),0,2);lane.slot=(int)clamp(item.value("slot",-1),-1,2147483646);lane.parameter=item.value("parameter",uint32_t(0));lane.name=item.value("name","Volume");lane.enabled=item.value("enabled",true);auto&points=item.at("points");if(!points.is_array()||points.size()>100000)throw std::runtime_error("Invalid automation lane");for(auto&point:points)if(point.size()==2)lane.points.push_back({clamp(point[0].get<double>(),0,bars*4.),(float)clamp(point[1].get<double>(),0,1)});std::stable_sort(lane.points.begin(),lane.points.end(),[](auto&a,auto&b){return a.beat<b.beat;});t.automationLanes.push_back(std::move(lane));}}
@@ -118,7 +121,7 @@ static Track readTrack(const Json&a,const fs::path&source,int bars){
     if(a.contains("sends")){if(a["sends"].size()>TrackCount)throw std::runtime_error("Too many sends");for(auto&s:a["sends"])t.sends.push_back({(int)clamp(s.value("target",MasterChannel),0,MasterChannel),(float)clamp(s.value("gain",.25),0,1.5),s.value("sidechain",false),s.value("preFader",false)});}return t;
 }
 Json projectJson(const Project&p,const fs::path&destination){bool ara=false;for(auto&t:p.tracks)for(auto&state:t.pluginStates)ara|=state.is_object()&&state.contains("ara");Json j={{"format","VampDAW"},{"version",10},{"name",p.name},{"bpm",p.bpm},{"bars",p.bars},{"loop",p.loop},{"rangeEnabled",p.rangeEnabled},{"loopStart",p.loopStart},{"loopEnd",p.loopEnd},{"master",trackJson(p.master,destination)},{"tracks",Json::array()}};
-    j["crossfades"]=p.crossfades;j["vcaDb"]=p.vcaDb;
+    j["crossfadeShape"]=p.crossfadeShape;j["crossfadeLimit"]=p.crossfadeLimit;j["sceneNames"]=p.sceneNames;j["vcaNames"]=p.vcaNames;j["crossfades"]=p.crossfades;j["vcaDb"]=p.vcaDb;
     for(auto&ch:p.chords)j["chords"].push_back({ch.beat,ch.root,ch.quality});
     j["folders"]=Json::array();for(auto&f:p.folders)j["folders"].push_back({{"id",f.id},{"parent",f.parent},{"name",f.name},{"collapsed",f.collapsed},{"playlistHeight",f.playlistHeight}});j["markers"]=Json::array();for(auto&m:p.markers)j["markers"].push_back({m.beat,m.name,m.color});for(auto&t:p.tracks)j["tracks"].push_back(trackJson(t,destination));
     j["tempoMap"]=Json::array();for(auto&t:p.tempoMap)j["tempoMap"].push_back({t.beat,t.bpm,t.ramp});j["meterMap"]=Json::array();for(auto&m:p.meterMap)j["meterMap"].push_back({m.beat,m.numerator,m.denominator});
@@ -128,7 +131,11 @@ Project projectFromJson(const Json&j,const fs::path&source){
     struct SamplesScope{std::map<fs::path,std::shared_ptr<Sample>>samples;bool owner;SamplesScope():owner(projectSamples==nullptr){if(owner)projectSamples=&samples;}~SamplesScope(){if(owner)projectSamples=nullptr;}}scope;
     int version=j.value("version",0);if(j.value("format","")!="VampDAW"||(version<1||version>10))throw std::runtime_error("Unsupported VampDAW project version");
     Project p;p.rangeEnabled=j.value("rangeEnabled",true);
-    p.crossfades=j.value("crossfades",false);
+    p.crossfades=j.value("crossfades",false);p.crossfadeShape=(int)clamp(j.value("crossfadeShape",1),0,2);p.crossfadeLimit=clamp(j.value("crossfadeLimit",0.),0,30);
+    for(auto key:{"sceneNames","vcaNames"})if(j.contains(key)&&j.at(key).is_array())
+        for(size_t i=0;i<std::min<size_t>(8,j.at(key).size());i++)if(j.at(key)[i].is_string()){
+            auto name=j.at(key)[i].get<std::string>();if(name.size()<=256)(key[0]=='s'?p.sceneNames:p.vcaNames)[i]=name;
+        }
     if(j.contains("vcaDb")&&j["vcaDb"].is_array())for(size_t i=0;i<std::min(p.vcaDb.size(),j["vcaDb"].size());i++)
         p.vcaDb[i]=(float)clamp(j["vcaDb"][i].get<double>(),-96,12);
     if(j.contains("chords")){

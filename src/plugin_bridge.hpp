@@ -20,6 +20,8 @@ struct BridgePage{
     int frames=0,n=0,m=0;double beat=0,bpm=120,rate=48000;bool playing=false;
     float l[MaxBlock],r[MaxBlock],sl[MaxBlock],sr[MaxBlock];
     PluginNote notes[MaxBlockEvents];uint32_t midi[1024];
+    struct Control{uint32_t id;float value;};Control automation[64];int automationCount=0;
+    double loopEnd=0,loopStart=0,seconds=-1;
 };
 struct BridgeMemory{
     BridgePage*page=nullptr;
@@ -63,7 +65,7 @@ class PluginBridge{
     BridgeMemory mem;
     fs::path directory;
 #ifdef _WIN32
-    HANDLE worker=nullptr;
+    HANDLE worker=nullptr,wake=nullptr;
 #else
     pid_t worker=0;
 #endif
@@ -81,6 +83,9 @@ public:
         mem.open(dir/"block",true);mem.page->rate=rate;
         {std::ofstream f(dir/"config.json",std::ios::binary);f<<Json{{"module",module.u8string()},{"state",state},{"parent",GetCurrentProcessId()}}.dump();if(!f)throw std::runtime_error("Cannot pass plugin settings");}
 #ifdef _WIN32
+        auto eventName=L"Local\\"+dir.filename().wstring();
+        wake=CreateEventW(nullptr,FALSE,FALSE,eventName.c_str());
+        if(!wake)throw std::runtime_error("Worker notification unavailable");
         std::wstring exe(32768,0);exe.resize(GetModuleFileNameW(nullptr,exe.data(),32768));
         auto cmd=L"\""+exe+L"\" --pluto-worker \""+dir.wstring()+L"\"";
         PROCESS_INFORMATION pi{};STARTUPINFOW si{};si.cb=sizeof(si);si.dwFlags=STARTF_USESHOWWINDOW;si.wShowWindow=SW_HIDE;
@@ -103,16 +108,23 @@ public:
         info={result.at("name"),result.at("vendor"),"",result.at("instrument")};delay=(int)clamp(result.at("latency").get<int>(),0,131071);
     }
     void midi(uint32_t msg){if(pending<1024)midiBuffer[pending++]=msg;}
-    void process(float*l,float*r,int n,const PluginNote*notes,int count,double beat,double bpm,bool playing,const float*sl,const float*sr){
+    void process(float*l,float*r,int n,const PluginNote*notes,int count,double beat,double bpm,bool playing,const float*sl,const float*sr,const std::vector<Point>*automation,uint32_t parameter,const std::vector<AutomationLane>*lanes,double loopEnd,double loopStart,double seconds){
         auto*p=mem.page;
         auto mute=[&](){failed=true;pending=0;std::fill_n(l,n,0.f);std::fill_n(r,n,0.f);};
         if(failed||!p||n<1||n>MaxBlock||p->phase!=1){mute();return;}
+        p->automationCount=0;p->loopEnd=loopEnd;p->loopStart=loopStart;p->seconds=seconds;
+        auto transfer=[&](uint32_t id,const auto&pts){if(!pts.empty()&&p->automationCount<64)p->automation[p->automationCount++]={id,automationAt(pts,beat)};};
+        if(lanes)for(auto&lane:*lanes)if(lane.enabled)transfer(lane.parameter,lane.points);
+        if(automation)transfer(parameter,*automation);
         p->frames=n;p->beat=beat;p->bpm=bpm;p->playing=playing;p->n=std::min(count,MaxBlockEvents);p->m=pending;
         if(p->n)std::copy_n(notes,p->n,p->notes);std::copy_n(midiBuffer,pending,p->midi);pending=0;
         std::copy_n(l,n,p->l);std::copy_n(r,n,p->r);
         if(sl&&sr){std::copy_n(sl,n,p->sl);std::copy_n(sr,n,p->sr);}else{std::fill_n(p->sl,n,0.f);std::fill_n(p->sr,n,0.f);}
         p->phase.store(2,std::memory_order_release);
-        auto deadline=std::chrono::steady_clock::now()+std::chrono::milliseconds(25+int(3000*n/rate));
+#ifdef _WIN32
+        SetEvent(wake);
+#endif
+        auto deadline=std::chrono::steady_clock::now()+std::chrono::milliseconds(5+int(1500*n/rate));
         while(p->phase.load(std::memory_order_acquire)==2){
             if(std::chrono::steady_clock::now()>deadline){mute();return;}
             std::this_thread::yield();
@@ -123,6 +135,7 @@ public:
     ~PluginBridge(){
         if(mem.page)mem.page->phase=3;
 #ifdef _WIN32
+        if(wake){SetEvent(wake);CloseHandle(wake);}
         if(worker){if(WaitForSingleObject(worker,500)==WAIT_TIMEOUT)TerminateProcess(worker,1);CloseHandle(worker);}
 #else
         if(worker>0){for(int i=0;i<100;i++){if(waitpid(worker,nullptr,WNOHANG)!=0){worker=0;break;}usleep(5000);}
@@ -140,6 +153,9 @@ inline int runBridgeWorker(const fs::path&dir){
         auto parent=cfg.at("parent").get<unsigned>();
 #ifdef _WIN32
         HANDLE host=OpenProcess(SYNCHRONIZE,FALSE,parent);if(!host)return 3;
+        auto eventName=L"Local\\"+dir.filename().wstring();
+        HANDLE wake=OpenEventW(SYNCHRONIZE,FALSE,eventName.c_str());if(!wake){CloseHandle(host);return 3;}
+        HANDLE signals[]={wake,host};
 #else
         if((unsigned)getppid()!=parent)return 3;
 #endif
@@ -153,21 +169,21 @@ inline int runBridgeWorker(const fs::path&dir){
             if(phase==2){
                 int frames=p->frames,count=p->n,m=p->m;if(frames<1||frames>MaxBlock||count<0||count>MaxBlockEvents||m<0||m>1024)break;
                 for(int i=0;i<m;i++)plug.midiMessage(p->midi[i]);
-                plug.process(p->l,p->r,frames,p->notes,count,p->beat,p->bpm,p->playing,nullptr,0,p->sl,p->sr);
+                int params=p->automationCount;if(params<0||params>64)break;
+                for(int k=0;k<params;k++)plug.setParameter(p->automation[k].id,p->automation[k].value);
+                plug.process(p->l,p->r,frames,p->notes,count,p->beat,p->bpm,p->playing,nullptr,0,p->sl,p->sr,nullptr,p->loopEnd,p->loopStart,p->seconds);
                 int busy=2;if(!p->phase.compare_exchange_strong(busy,1))break;
             }else{
-                if((++idle%400)==0){
 #ifdef _WIN32
-                    if(WaitForSingleObject(host,0)!=WAIT_TIMEOUT)break;
+                if(WaitForMultipleObjects(2,signals,FALSE,INFINITE)!=WAIT_OBJECT_0)break;
 #else
-                    if((unsigned)getppid()!=parent)break;
-#endif
-                }
+                if((++idle%400)==0&&(unsigned)getppid()!=parent)break;
                 std::this_thread::sleep_for(std::chrono::microseconds(80));
+#endif
             }
         }
 #ifdef _WIN32
-        CloseHandle(host);
+        CloseHandle(wake);CloseHandle(host);
 #endif
         return 0;
     }catch(...){if(mapping.page)mapping.page->phase=4;return 1;}
