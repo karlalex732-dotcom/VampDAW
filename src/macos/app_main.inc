@@ -31,6 +31,63 @@ int main(int argc,char**argv){@autoreleasepool{
         view->introDismissed=true;
         auto screenshot=[&](HWND window,const std::string& name){capturePlutoWindow(window,directory/(name+".png"));};
         screenshot(view->window,"startup");
+        const auto verifyMenu=[&](int language){
+            NSMenu* menu=NSApp.mainMenu;
+            if(menu.numberOfItems!=App::topMenuCount+1||!NSApp.helpMenu)
+                throw std::runtime_error("Missing native menu groups");
+            for(size_t group=0;group<App::topMenuCount;group++){
+                NSMenu* submenu=[menu itemAtIndex:group+1].submenu;
+                auto commands=view->commandsFor(int(group));
+                for(const auto& command:commands){
+                    auto expected=ui::actionCaption(ui::translate(command.text));
+                    auto* item=[submenu itemWithTag:command.id];
+                    if(!item||!item.target||vamp::wide(item.title.UTF8String)!=expected)
+                        throw std::runtime_error("Native menu differs from Pluto commands");
+                }
+            }
+            NSString* session=[menu itemAtIndex:1].title;
+            if(![session isEqualToString:(language?@"Сессия":@"Session")])
+                throw std::runtime_error("Native menu language was not updated");
+        };
+        int language=ui::language;
+        verifyMenu(language);
+        view->workstationAction({LanguageChoice,{},1-language});
+        verifyMenu(1-language);
+        view->workstationAction({LanguageChoice,{},language});
+        NSMenu* views=[NSApp.mainMenu itemAtIndex:5].submenu;
+        NSMenuItem* mixer=[views itemWithTag:43];
+        if(![NSApp sendAction:mixer.action to:mixer.target from:mixer]||view->mode!=3)
+            throw std::runtime_error("Native Views menu did not activate Mixer");
+        NSMenu* session=[NSApp.mainMenu itemAtIndex:1].submenu;
+        NSMenuItem* save=[session itemWithTag:3];
+        if(![save.keyEquivalent isEqualToString:@"s"]||save.keyEquivalentModifierMask!=NSEventModifierFlagCommand)
+            throw std::runtime_error("Native Save shortcut is missing");
+        auto* playlist=[views itemWithTag:40];
+        [NSApp sendAction:playlist.action to:playlist.target from:playlist];
+        for(bool compact:{false,true}){
+            view->transportCompact=compact;
+            screenshot(view->window,compact?"workspace-compact":"workspace");
+            RECT client{};
+            GetClientRect(view->window,&client);
+            if(view->menuBarHeight()!=0||view->workspaceTop()>=0||
+               std::abs((view->height+view->workspaceTop())*view->scale-client.bottom)>1)
+                throw std::runtime_error("Workspace does not use all available client height");
+            bool clicked=false;
+            for(const auto& hit:view->hits){
+                if(hit.action==MenuBar)throw std::runtime_error("An in-window menu duplicates the system menus");
+                if(hit.action==Tab&&hit.index==1){
+                    const float x=hit.rect.x+hit.rect.w/2,y=hit.rect.y+hit.rect.h/2;
+                    SendMessageW(view->window,WM_LBUTTONDOWN,0,
+                        MAKELPARAM(int(x*view->scale),int((y+view->workspaceTop())*view->scale)));
+                    SendMessageW(view->window,WM_LBUTTONUP,0,0);
+                    clicked=view->mode==1;
+                    break;
+                }
+            }
+            if(!clicked)throw std::runtime_error("Tab hit-testing failed after removing the in-window menu");
+            [NSApp sendAction:playlist.action to:playlist.target from:playlist];
+        }
+        view->transportCompact=false;
         if(!view->spaceBackdrop||view->spaceBackdrop->GetHeight()%7!=0)throw std::runtime_error("Milky Way theme atlas is missing");
         auto font=ui::makeInterfaceFont(13);
         auto family=CTFontCopyFamilyName(font->get());

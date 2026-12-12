@@ -168,7 +168,18 @@ struct App{
     AppPaths paths=AppPaths::current();fs::path root=paths.data,stateRoot=paths.state,projectPath,recoveryPath;std::deque<Project>undoStack,redoStack;bool modified=false,pendingPublish=false,recording=false,motion=true,snapping=true,patternPreview=false,countInMidi=true,boxSelectTool=false;
     int selected=0,mode=0,octave=48,selectedNote=-1,selectedClip=-1,trackOffset=0,slotOffset=0,mixerPageTracks=9;std::atomic<int>liveTrack{0};
     bool transportCompact=false;float headerHitOffset=0;
-    float headerLift()const{return transportCompact?36.f:0.f;}
+    static constexpr float menuBarHeight(){
+#ifdef __APPLE__
+        return 0.f;
+#else
+        return 26.f;
+#endif
+    }
+    float headerLift()const{
+        const float spacingSaved=menuBarHeight()==0.f?(transportCompact?5.f:10.f):0.f;
+        return (transportCompact?36.f:0.f)+spacingSaved;
+    }
+    float workspaceTop()const{return menuBarHeight()-headerLift();}
     std::vector<Hit>hits;std::map<int,std::unique_ptr<Font>>fonts;Rect work,arrangement,autoLane,piano,velocity;float trackHeight=38,pianoRow=18;
     double visibleBars=8,viewStart=0;Hit drag{};int dragIndex=-1;double dragStartBeat=0,oldBeat=0;float dragStartX=0,dragStartY=0,oldValue=0;Rect selectionBox{};std::set<int>selectionBase;int oldPitch=60;bool editGesture=false,resizeNote=false;
     std::set<int>noteSelection;std::vector<Note>noteClipboard;std::vector<std::pair<int,Note>>gestureNotes;std::vector<Clip>clipClipboard;std::optional<Pattern>clipPatternClipboard;std::shared_ptr<Sample>clipSampleClipboard;double editCursorBeat=0,seekPreview=-1;
@@ -236,7 +247,7 @@ struct App{
         RECT client{};
         if(!dc||!GetClientRect(window,&client)||client.right<=0||client.bottom<=0)return;
         ++paintCalls;
-        float minimumWidth=std::max(1180.f,browserWidth+inspectorWidth+686);scale=std::min({GetDpiForWindow(window)/96.f*float(uiZoom),client.right/minimumWidth,client.bottom/816.f});width=client.right/scale;height=client.bottom/scale-26+headerLift();mixerDockHeight=(float)clamp(mixerDockHeight,90,std::max(90.f,height-523));updateCanvasScroll(client);
+        float minimumWidth=std::max(1180.f,browserWidth+inspectorWidth+686);scale=std::min({GetDpiForWindow(window)/96.f*float(uiZoom),client.right/minimumWidth,client.bottom/(790.f+menuBarHeight())});width=client.right/scale;height=client.bottom/scale-workspaceTop();mixerDockHeight=(float)clamp(mixerDockHeight,90,std::max(90.f,height-523));updateCanvasScroll(client);
         paintResources.trim();
         {
 #ifdef __APPLE__
@@ -246,7 +257,7 @@ struct App{
             Bitmap surface(paintW,paintH,paintW*4,PixelFormat32bppPARGB,paintPixels);
             Graphics graphics(&surface);
 #endif
-            graphics.Clear(bg);graphics.ScaleTransform(scale,scale);graphics.TranslateTransform(-canvasScrollX/scale,26-canvasScrollY/scale);Painter p(graphics,fonts,&paintResources);hits.clear();navBars.clear();mixerStrips.fill(Rect{});mixerFxAreas.fill(Rect{});
+            graphics.Clear(bg);graphics.ScaleTransform(scale,scale);graphics.TranslateTransform(-canvasScrollX/scale,menuBarHeight()-canvasScrollY/scale);Painter p(graphics,fonts,&paintResources);hits.clear();navBars.clear();mixerStrips.fill(Rect{});mixerFxAreas.fill(Rect{});
             header(p);phase(0);graphics.TranslateTransform(0,-headerLift());float left=leftPanelVisible?(browserVisible?browserWidth:std::min(browserWidth,196.f)):4,right=inspectorVisible?inspectorWidth:0;arrangement=piano=velocity=autoLane=automationPlot=audioWave=instrumentDrop=browserList={};work=editorWorkArea();sizeEditorWork();
             if(maximizedPane<5||maximizedPane>6)paintSpaceBackdrop(p,work);
             if(maximizedPane==5)browserPanel(p,width-24);else if(maximizedPane==6)inspector(p,12,width-24);else{
@@ -650,14 +661,17 @@ if(a->desiredAudio.rfind(L"asio:",0)==0&&a->engine.state==1)a->engine.requestAsi
                 return 0;
             }
             case FramePulseMessage:{if(IsWindowVisible(h)&&!IsIconic(h))InvalidateRect(h,nullptr,FALSE);else a->framePacer.acknowledge();return 0;}
-            case WM_DROPFILES:{HDROP drop=(HDROP)w;POINT point{};DragQueryPoint(drop,&point);wchar_t path[32768]{};if(DragQueryFileW(drop,0,path,32768))a->dropFile(path,(point.x+a->canvasScrollX)/a->scale,(point.y+a->canvasScrollY)/a->scale-26+a->headerLift());DragFinish(drop);return 0;}case WM_HSCROLL:a->scrollCanvas(false,LOWORD(w));return 0;case WM_VSCROLL:a->scrollCanvas(true,LOWORD(w));return 0;case WM_SIZE:InvalidateRect(h,nullptr,FALSE);return 0;case WM_GETMINMAXINFO:{auto*m=(MINMAXINFO*)l;m->ptMinTrackSize={980,640};return 0;}
-            case WM_LBUTTONDOWN:a->mouseDown((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-26+a->headerLift());return 0;
-            case WM_LBUTTONDBLCLK:a->mouseDown((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-26+a->headerLift(),false,true);return 0;
-            case WM_RBUTTONDOWN:a->mouseDown((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-26+a->headerLift(),true);return 0;
-            case WM_MOUSEMOVE:a->mouseMove((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-26+a->headerLift());return 0;case WM_LBUTTONUP:case WM_RBUTTONUP:a->mouseUp();return 0;
-            case WM_MOUSEWHEEL:{POINT point{GET_X_LPARAM(l),GET_Y_LPARAM(l)};ScreenToClient(h,&point);a->wheel((point.x+a->canvasScrollX)/a->scale,(point.y+a->canvasScrollY)/a->scale-26+a->headerLift(),GET_WHEEL_DELTA_WPARAM(w));return 0;}
+            case WM_DROPFILES:{HDROP drop=(HDROP)w;POINT point{};DragQueryPoint(drop,&point);wchar_t path[32768]{};if(DragQueryFileW(drop,0,path,32768))a->dropFile(path,(point.x+a->canvasScrollX)/a->scale,(point.y+a->canvasScrollY)/a->scale-a->workspaceTop());DragFinish(drop);return 0;}case WM_HSCROLL:a->scrollCanvas(false,LOWORD(w));return 0;case WM_VSCROLL:a->scrollCanvas(true,LOWORD(w));return 0;case WM_SIZE:InvalidateRect(h,nullptr,FALSE);return 0;case WM_GETMINMAXINFO:{auto*m=(MINMAXINFO*)l;m->ptMinTrackSize={980,640};return 0;}
+            case WM_LBUTTONDOWN:a->mouseDown((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-a->workspaceTop());return 0;
+            case WM_LBUTTONDBLCLK:a->mouseDown((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-a->workspaceTop(),false,true);return 0;
+            case WM_RBUTTONDOWN:a->mouseDown((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-a->workspaceTop(),true);return 0;
+            case WM_MOUSEMOVE:a->mouseMove((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-a->workspaceTop());return 0;case WM_LBUTTONUP:case WM_RBUTTONUP:a->mouseUp();return 0;
+            case WM_MOUSEWHEEL:{POINT point{GET_X_LPARAM(l),GET_Y_LPARAM(l)};ScreenToClient(h,&point);a->wheel((point.x+a->canvasScrollX)/a->scale,(point.y+a->canvasScrollY)/a->scale-a->workspaceTop(),GET_WHEEL_DELTA_WPARAM(w));return 0;}
             case WM_SYSKEYDOWN:if(w==VK_F10||((l&(1<<29))&&((w>='A'&&w<='Z')||w==VK_DELETE||w==VK_RETURN||w==VK_F8||w==VK_LEFT||w==VK_RIGHT||w==VK_UP||w==VK_DOWN))){if(!(l&(1<<30)))a->key((UINT)w,true);return 0;}break;case WM_KEYDOWN:if(!(l&(1<<30))||(w>=VK_LEFT&&w<=VK_DOWN))a->key((UINT)w,true);return 0;case WM_KEYUP:a->key((UINT)w,false);return 0;
             case WM_CAPTURECHANGED:a->buttonPointerDown=false;InvalidateRect(h,nullptr,FALSE);if(a->editGesture)a->mouseUp();return 0;case WM_MOUSELEAVE:a->buttonPointerDown=false;a->hoverMouseInside=false;a->hoverTool=-1;a->hoverVisible=false;InvalidateRect(h,nullptr,FALSE);return 0;case WM_KILLFOCUS:a->buttonPointerDown=false;a->hoverMouseInside=false;a->hoverTool=-1;a->hoverVisible=false;for(int i=0;i<256;i++)if(a->keyPitch[i]>=0)a->key(i,false);return 0;
+            #ifdef __APPLE__
+            case mac::MenuCommandMessage:if(!a->editGesture)a->runCommand(int(w));return 0;
+            #endif
             case WM_APP+36:a->finishProjectLoad();return 0;case WM_TIMER:if(w==1)a->timer();else a->deviceTimer();return 0;case WM_APP+34:a->finishForeignProject();return 0;case WM_APP+32:a->receiveController();return 0;case WM_APP+19:a->showStemError();return 0;case WM_APP+7:a->receiveMidi();return 0;case WM_APP+8:a->drainCatalog();return 0;case WM_APP+9:if(!a->exportBusy)a->finishAudioImport();return 0;
             case WM_DEVICECHANGE:a->deviceTimer();if(a->deviceWindow)a->refreshDeviceControls();return 0;
             case WM_CLOSE:if(a->ensureSaved())DestroyWindow(h);return 0;case WM_DESTROY:a->framePacer.stop();a->engine.stop();PostQuitMessage(0);return 0;
@@ -671,6 +685,7 @@ if(a->desiredAudio.rfind(L"asio:",0)==0&&a->engine.state==1)a->engine.requestAsi
         engine.hostWindow=window;startupLoading=true;introTime=GetTickCount64();
 #ifdef __APPLE__
         ui::styleNativePanel(window);
+        installMacMenus();
         vamp::mac::showMainWindow(window);
 #else
         ShowWindow(window,SW_SHOWMAXIMIZED);UpdateWindow(window);

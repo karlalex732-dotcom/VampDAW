@@ -30,14 +30,14 @@
     }
     RECT loadingFooterRect(const RECT&client)const{
         return {std::max<LONG>(0,(LONG)std::floor(-canvasScrollX)),
-            std::max<LONG>(0,(LONG)std::floor((height-28+26-headerLift())*scale-canvasScrollY-1)),
+            std::max<LONG>(0,(LONG)std::floor((height-28+workspaceTop())*scale-canvasScrollY-1)),
             std::min(client.right,(LONG)std::ceil(width*scale-canvasScrollX)),
-            std::min(client.bottom,(LONG)std::ceil((height+26-headerLift())*scale-canvasScrollY))};
+            std::min(client.bottom,(LONG)std::ceil((height+workspaceTop())*scale-canvasScrollY))};
     }
     bool paintLoadingUpdate(HDC target){
         RECT client{};if(!GetClientRect(window,&client))return false;auto bounds=loadingFooterRect(client);
         WindowPaintRegion buffer(target,bounds);if(!buffer.valid())return false;
-        {Graphics g(buffer.dc);g.Clear(bg);Matrix transform(scale,0,0,scale,-canvasScrollX-bounds.left,(26-headerLift())*scale-canvasScrollY-bounds.top);g.SetTransform(&transform);Painter p(g,fonts);footer(p);}
+        {Graphics g(buffer.dc);g.Clear(bg);Matrix transform(scale,0,0,scale,-canvasScrollX-bounds.left,(workspaceTop())*scale-canvasScrollY-bounds.top);g.SetTransform(&transform);Painter p(g,fonts);footer(p);}
         return true;
     }
     void refreshLoading(){

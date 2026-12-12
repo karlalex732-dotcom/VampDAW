@@ -36,15 +36,111 @@ LRESULT CALLBACK windowBridge(HWND h,UINT m,WPARAM w,LPARAM l){
     auto i=subclasses.find(h);if(i!=subclasses.end()&&!i->second.empty()){auto oldWindow=subclassWindow;int oldIndex=subclassIndex;subclassWindow=h;subclassIndex=int(i->second.size())-1;auto c=i->second.back();auto result=c.proc(h,m,w,l,c.id,c.data);subclassWindow=oldWindow;subclassIndex=oldIndex;return result;}auto result=callBase(h,m,w,l);if(m==WM_DESTROY){releaseScrollers(h);records.erase(h);subclasses.erase(h);}return result;}
 }
 
-@interface PlutoApplicationDelegate:NSObject<NSApplicationDelegate>
+@interface PlutoApplicationDelegate:NSObject<NSApplicationDelegate,NSMenuItemValidation>
 @end
 @implementation PlutoApplicationDelegate
 SWELL_POSTMESSAGE_DELEGATE_IMPL
 -(BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)sender{return YES;}
 -(NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication*)sender{if(mainWindow&&IsWindow(mainWindow)){SendMessage(mainWindow,WM_CLOSE,0,0);return shouldQuit?NSTerminateNow:NSTerminateCancel;}return NSTerminateNow;}
+-(BOOL)validateMenuItem:(NSMenuItem*)item{
+    return mainWindow&&IsWindow(mainWindow)&&NSApp.modalWindow==nil;
+}
+-(void)runPlutoMenuCommand:(NSMenuItem*)item{
+    if(!mainWindow||!IsWindow(mainWindow)||NSApp.modalWindow)return;
+    const NSInteger command=item.tag;
+    NSResponder* responder=NSApp.keyWindow.firstResponder;
+    if([responder isKindOfClass:[NSTextView class]]){
+        SEL edit=nullptr;
+        switch(command){
+            case 10: [[(NSTextView*)responder undoManager] undo];return;
+            case 11: [[(NSTextView*)responder undoManager] redo];return;
+            case 12: edit=@selector(cut:);break;
+            case 13: edit=@selector(copy:);break;
+            case 14: edit=@selector(paste:);break;
+            case 15: edit=@selector(selectAll:);break;
+            case 17: edit=@selector(delete:);break;
+        }
+        if(edit){[NSApp sendAction:edit to:responder from:item];return;}
+    }
+    SendMessage(mainWindow,vamp::mac::MenuCommandMessage,command,0);
+}
 @end
 
+namespace {
+void applyKeyEquivalent(NSMenuItem* item,std::wstring shortcut){
+    // Leave unmodified editor keys to the focused control.
+    if(shortcut.find(L" / ")!=std::wstring::npos)return;
+    NSEventModifierFlags modifiers=0;
+    for(const auto& part:{std::pair{L"Ctrl+",NSEventModifierFlagCommand},
+                          std::pair{L"Alt+",NSEventModifierFlagOption},
+                          std::pair{L"Shift+",NSEventModifierFlagShift}}){
+        const auto start=shortcut.find(part.first);
+        if(start!=std::wstring::npos){
+            modifiers|=part.second;
+            shortcut.erase(start,wcslen(part.first));
+        }
+    }
+    if(shortcut.size()>=2&&shortcut.size()<=3&&shortcut.front()==L'F'&&
+       shortcut.find_first_not_of(L"0123456789",1)==std::wstring::npos){
+        const int fn=std::stoi(shortcut.substr(1));
+        if(fn>=1&&fn<=12){
+            const unichar key=NSF1FunctionKey+fn-1;
+            item.keyEquivalent=[NSString stringWithCharacters:&key length:1];
+        }
+    }else if(modifiers&&shortcut.size()==1)
+        item.keyEquivalent=[ns(shortcut.c_str()) lowercaseString];
+    else if(modifiers&&shortcut==L"Delete")
+        item.keyEquivalent=@"\x7f";
+    item.keyEquivalentModifierMask=modifiers;
+}
+}
+
 namespace vamp::mac {
+void setApplicationMenus(const std::vector<MenuGroup>& groups,bool russian){
+    NSMenu* menu=[[NSMenu alloc] initWithTitle:@""];
+    auto addGroup=[&](NSString* title){
+        NSMenuItem* entry=[menu addItemWithTitle:title action:nil keyEquivalent:@""];
+        NSMenu* group=[[NSMenu alloc] initWithTitle:title];
+        entry.submenu=group;
+        [group release];
+        return group;
+    };
+    auto addCommand=[](NSMenu* group,NSString* title,NSInteger id){
+        NSMenuItem* item=[group addItemWithTitle:title action:@selector(runPlutoMenuCommand:) keyEquivalent:@""];
+        item.target=NSApp.delegate;
+        item.tag=id;
+        return item;
+    };
+    NSMenu* app=addGroup(@"Pluto");
+    addCommand(app,russian?@"О Pluto":@"About Pluto",71);
+    [app addItem:[NSMenuItem separatorItem]];
+    NSMenuItem* preferences=addCommand(app,russian?@"Настройки":@"Settings",50);
+    preferences.keyEquivalent=@",";
+    preferences.keyEquivalentModifierMask=NSEventModifierFlagCommand;
+    [app addItem:[NSMenuItem separatorItem]];
+    [app addItemWithTitle:russian?@"Скрыть Pluto":@"Hide Pluto" action:@selector(hide:) keyEquivalent:@"h"];
+    NSMenuItem* hideOthers=[app addItemWithTitle:russian?@"Скрыть остальные":@"Hide Others" action:@selector(hideOtherApplications:) keyEquivalent:@"h"];
+    hideOthers.keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagOption;
+    [app addItemWithTitle:russian?@"Показать все":@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
+    [app addItem:[NSMenuItem separatorItem]];
+    [app addItemWithTitle:russian?@"Завершить Pluto":@"Quit Pluto" action:@selector(terminate:) keyEquivalent:@"q"];
+    NSMenu* help=nil;
+    for(const auto& [title,commands]:groups){
+        NSMenu* group=addGroup(ns(title.c_str()));
+        for(const auto& command:commands){
+            auto* item=addCommand(group,ns(command.title.c_str()),command.id);
+            if(command.id==10)applyKeyEquivalent(item,L"Ctrl+Z");
+            else if(command.id==11)applyKeyEquivalent(item,L"Ctrl+Shift+Z");
+            else applyKeyEquivalent(item,command.shortcut);
+        }
+        help=group;
+    }
+    SWELL_SetDefaultWindowMenu((HMENU)menu);
+    NSApp.mainMenu=menu;
+    NSApp.helpMenu=help;
+    [menu release];
+}
+
 void initializeApplication(){
     for(NSString* weight in @[@"Regular",@"Bold"]){
         NSString* font=[@"Jura-" stringByAppendingString:weight];
