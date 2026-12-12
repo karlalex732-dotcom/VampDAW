@@ -9,7 +9,7 @@ void paintAssistant(NativeEffect&fx){
     PAINTSTRUCT ps;HDC target=BeginPaint(fx.window,&ps);RECT r;GetClientRect(fx.window,&r);int w=r.right,h=r.bottom;
     HDC dc=CreateCompatibleDC(target);auto bmp=CreateCompatibleBitmap(target,std::max(1,w),std::max(1,h));auto oldBmp=SelectObject(dc,bmp);
     fillFx(dc,{0,0,w,h},background);fillFx(dc,{0,0,w,4},accent);
-    auto font=CreateFontW(16,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto title=CreateFontW(28,0,0,0,FW_SEMIBOLD,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto oldFont=SelectObject(dc,title);
+    auto font=CreateFontW(16,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);auto title=CreateFontW(28,0,0,0,FW_SEMIBOLD,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);auto oldFont=SelectObject(dc,title);
     textFx(dc,L"ORACLE ASSIST",{22,15,w-22,56});SelectObject(dc,font);
     textFx(dc,L"Local sound analysis · 30 scenarios · Vamp effect chains",{23,58,w-22,84},mutedInk);
     textFx(dc,L"Analyzes the signal at this slot. Set the listening time below.",{22,92,w-22,120});

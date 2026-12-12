@@ -97,7 +97,7 @@
     void refreshToolHint(){updateToolHint(gestureX,gestureY);if(tooltipsEnabled&&hoverTool>=0&&!hoverVisible&&GetTickCount64()-hoverStarted>=550){hoverVisible=true;InvalidateRect(window,nullptr,FALSE);}}
     void toolHint(Painter&p){
         tooltipBox={};if(!tooltipsEnabled||!hoverMouseInside||!hoverVisible||hoverTool<0||hoverTitle.empty()||editGesture||buttonPointerDown||exportBusy)return;
-        int key=222;auto&font=fonts[key];if(!font)font=std::make_unique<Font>(L"Segoe UI",11,FontStyleRegular,UnitPixel);StringFormat wrap;RectF measured;float w=std::min(370.f,width-24);float detailH=0;if(!hoverDetail.empty()){p.g.MeasureString(hoverDetail.c_str(),-1,font.get(),RectF(0,0,w-24,160),&wrap,&measured);detailH=std::max(16.f,measured.Height)+5;}
+        int key=222;auto&font=fonts[key];if(!font)font=ui::makeInterfaceFont(11);StringFormat wrap;RectF measured;float w=std::min(370.f,width-24);float detailH=0;if(!hoverDetail.empty()){p.g.MeasureString(hoverDetail.c_str(),-1,font.get(),RectF(0,0,w-24,160),&wrap,&measured);detailH=std::max(16.f,measured.Height)+5;}
         float h=36+detailH,x=(float)clamp(hoverRect.x,8,width-w-8),y=hoverRect.y+hoverRect.h+8;if(y+h>height-30)y=hoverRect.y-h-8;y=(float)clamp(y,headerLift()-18,std::max(headerLift()-18,height-h-30));tooltipBox={x,y,w,h};
         p.fill({x+2,y+3,w,h},Color(95,0,0,0),6);p.fill(tooltipBox,raised,6);p.line(x+8,y,x+w-8,y,alpha(lineColor,180));
         float shortcut=hoverShortcut.empty()?0:std::min(115.f,(float)hoverShortcut.size()*6.8f+10);buttonLabel(p,hoverTitle,{x+12,y+4,w-24-shortcut,27},12,textColor,0,false);if(shortcut)p.text(hoverShortcut,{x+w-shortcut-12,y+4,shortcut,27},10,muted,false,2,false);

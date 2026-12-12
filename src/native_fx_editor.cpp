@@ -75,7 +75,7 @@ void NativeEffect::paint(){
     HDC dc=CreateCompatibleDC(target);auto bitmap=createPaintBitmap(target,layout.w,layout.h);auto oldBitmap=SelectObject(dc,bitmap);
 #endif
     fillFx(dc,{0,0,layout.w,layout.h},background);fillFx(dc,{0,0,layout.w,4},accent);
-    auto font=CreateFontW((int)(16*zoom),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto titleFont=CreateFontW((int)(27*zoom),0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");auto oldFont=SelectObject(dc,titleFont);
+    auto font=CreateFontW((int)(16*zoom),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);auto titleFont=CreateFontW((int)(27*zoom),0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);auto oldFont=SelectObject(dc,titleFont);
     {Gdiplus::Graphics artwork(dc);ui::drawBrandArtwork(artwork,{18,15,37,37});}textFx(dc,wide(spec().name),{62,14,layout.w-255,56});SelectObject(dc,font);
     textFx(dc,L"KARSEI  /  PLUTO PLUGINS",{23,57,layout.w-30,80},mutedInk);
     const wchar_t*buttons[]={activeB?L"B ▾":L"A ▾",L"Copy A/B",L"Preset ▾"};int widths[]={53,88,100};int x=layout.w-255;for(int i=0;i<3;i++){RECT r{x,20,x+widths[i]-5,53};auto color=buttonFx(*this,dc,r,i==0);buttonTextFx(dc,buttons[i],r,color);x+=widths[i];}

@@ -1,6 +1,7 @@
 #pragma once
 #include "model.hpp"
 #include "branding.hpp"
+#include "ui_typography.hpp"
 #include <map>
 #include <cwctype>
 #include <unordered_map>
@@ -50,9 +51,9 @@ inline std::wstring translate(const std::wstring&value){
     }
     if(value.size()<=512){if(cache.values.size()>=4096)cache.values.clear();cache.values.emplace(value,result);}return result;
 }
-inline BOOL appendMenu(HMENU h,UINT flags,UINT_PTR id,LPCWSTR text){if(!text||(flags&MF_BITMAP)||(flags&MF_OWNERDRAW))return ::AppendMenuW(h,flags,id,text);auto value=translate(text);return ::AppendMenuW(h,flags,id,value.c_str());}
+inline BOOL appendMenu(HMENU h,UINT flags,UINT_PTR id,LPCWSTR text){if(!text||(flags&MF_BITMAP)||(flags&MF_OWNERDRAW))return ::AppendMenuW(h,flags,id,text);auto value=actionCaption(translate(text));return ::AppendMenuW(h,flags,id,value.c_str());}
 inline int messageBox(HWND h,LPCWSTR text,LPCWSTR title,UINT flags){auto a=translate(text?text:L""),b=translate(title?title:L"");return ::MessageBoxW(h,a.c_str(),b.c_str(),flags);}
-inline HWND createWindow(DWORD ex,LPCWSTR cls,LPCWSTR title,DWORD style,int x,int y,int w,int h,HWND parent,HMENU menu,HINSTANCE instance,LPVOID param){bool raw=(ULONG_PTR)cls<=65535||!wcscmp(cls,L"EDIT")||!wcscmp(cls,L"COMBOBOX");auto value=raw?std::wstring(title?title:L""):translate(title?title:L"");return ::CreateWindowExW(ex,cls,title?value.c_str():nullptr,style,x,y,w,h,parent,menu,instance,param);}
+inline HWND createWindow(DWORD ex,LPCWSTR cls,LPCWSTR title,DWORD style,int x,int y,int w,int h,HWND parent,HMENU menu,HINSTANCE instance,LPVOID param){bool raw=(ULONG_PTR)cls<=65535||!wcscmp(cls,L"EDIT")||!wcscmp(cls,L"COMBOBOX");auto value=raw?std::wstring(title?title:L""):actionCaption(translate(title?title:L""));return ::CreateWindowExW(ex,cls,title?value.c_str():nullptr,style,x,y,w,h,parent,menu,instance,param);}
 inline BOOL setText(HWND h,LPCWSTR text){auto value=translate(text?text:L"");return ::SetWindowTextW(h,value.c_str());}
 inline BOOL setItemText(HWND h,int id,LPCWSTR text){auto value=translate(text?text:L"");return ::SetDlgItemTextW(h,id,value.c_str());}
 inline LRESULT sendRaw(HWND h,UINT msg,WPARAM w,LPARAM l){return ::SendMessageW(h,msg,w,l);}

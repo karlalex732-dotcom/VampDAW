@@ -4,7 +4,7 @@
     void layoutDeviceControls(){
         if(!deviceWindow||deviceWidgets.empty())return;RECT client;GetClientRect(deviceWindow,&client);
         deviceZoom=std::max(.25,std::min(client.right/582.,client.bottom/730.));
-        auto font=CreateFontW(-(int)std::round(13*deviceZoom),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+        auto font=CreateFontW(-(int)std::round(13*deviceZoom),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,ui::InterfaceFont);
         for(auto&r:deviceWidgets){auto child=GetDlgItem(deviceWindow,r.id);MoveWindow(child,(int)std::round(r.x*deviceZoom),(int)std::round(r.y*deviceZoom),(int)std::round(r.w*deviceZoom),(int)std::round(r.h*deviceZoom),FALSE);SendMessageW(child,WM_SETFONT,(WPARAM)font,FALSE);}
         for(auto old:deviceFonts)DeleteObject(old);deviceFonts={font};RedrawWindow(deviceWindow,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
     }

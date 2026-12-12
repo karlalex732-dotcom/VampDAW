@@ -51,14 +51,61 @@
         else if(settingsTab==3){folderSettings(p,x,y,w);}
         else{p.text(L"Горячие клавиши VampDAW",{x,y,w,28},17,textColor,true);const wchar_t*lines[]={L"F5 Playlist  ·  F6 Sequencer  ·  F7 Piano roll  ·  F8 Plugins",L"F9 Mixer · F10 Settings · F11 Project info · Ctrl+E Sample Lab",L"P Draw · B Paint · D Delete · E Select · C Slice · T Mute · Z Zoom",L"Ctrl+B Duplicate  ·  Ctrl+D Deselect  ·  Ctrl+L Legato  ·  Ctrl+U Chop",L"Alt+A Arp  ·  Alt+Q Quantize  ·  Alt+R Randomize  ·  Alt+S Strum",L"Ctrl+↑/↓ Octave · Ctrl+G Glue · Alt+Y Flip · Shift+I Invert",L"Ctrl+M Click  ·  Ctrl+P Count-in  ·  Ctrl+T Typing piano",L"Ctrl+Shift+S Save As  ·  Ctrl+R Export  ·  Ctrl+Shift+M MIDI",L"Esc Close · F12 Close all · Enter Expand · Tab Next panel",L"Shift+wheel: time scroll · Ctrl+Shift+H: restore panels · Ctrl+T: typing piano"};for(int i=0;i<10;i++)p.text(lines[i],{x,y+43+i*31,w,27},i==9?10:12,i==9?muted:textColor);}
     }
-    std::unique_ptr<Bitmap>draculaPortrait;bool draculaLoaded=false,startupLoading=false;
-    void loadDracula(){if(draculaLoaded){ui::brandArtwork=draculaPortrait.get();return;}draculaLoaded=true;
+    std::unique_ptr<Bitmap>draculaPortrait,spaceBackdrop,customBackdrop;
+    std::string loadedBackdrop;
+    bool draculaLoaded=false,startupLoading=false;
+    std::unique_ptr<Bitmap> loadUiBitmap(int id,const wchar_t* name){
 #ifdef __APPLE__
-        auto file=paths.binaries.parent_path()/"Resources/pluto-realistic.png";auto bitmap=std::make_unique<Bitmap>(file.wstring().c_str());if(bitmap->GetLastStatus()==Ok)draculaPortrait=std::move(bitmap);
+        auto file=(paths.binaries.parent_path()/L"Resources"/name).wstring();
+        auto image=std::make_unique<Bitmap>(file.c_str());
+        return image->GetLastStatus()==Ok?std::move(image):nullptr;
 #else
-        auto resource=FindResourceW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(220),RT_RCDATA);if(!resource)return;auto loaded=LoadResource(GetModuleHandleW(nullptr),resource);auto bytes=SizeofResource(GetModuleHandleW(nullptr),resource);auto memory=GlobalAlloc(GMEM_MOVEABLE,bytes);if(!memory)return;auto data=GlobalLock(memory);if(!data){GlobalFree(memory);return;}memcpy(data,LockResource(loaded),bytes);GlobalUnlock(memory);IStream*stream=nullptr;if(SUCCEEDED(CreateStreamOnHGlobal(memory,TRUE,&stream))){Bitmap source(stream);if(source.GetLastStatus()==Ok)draculaPortrait.reset(source.Clone(0,0,source.GetWidth(),source.GetHeight(),PixelFormat32bppARGB));stream->Release();}else GlobalFree(memory);
+        auto module=GetModuleHandleW(nullptr);
+        auto resource=FindResourceW(module,MAKEINTRESOURCEW(id),RT_RCDATA);
+        if(!resource)return {};
+        auto bytes=SizeofResource(module,resource);
+        auto source=LockResource(LoadResource(module,resource));
+        if(!source||!bytes)return {};
+        auto memory=GlobalAlloc(GMEM_MOVEABLE,bytes);
+        if(!memory)return {};
+        auto data=GlobalLock(memory);
+        if(!data){GlobalFree(memory);return {};}
+        memcpy(data,source,bytes);
+        GlobalUnlock(memory);
+        IStream*stream=nullptr;
+        if(FAILED(CreateStreamOnHGlobal(memory,TRUE,&stream))){GlobalFree(memory);return {};}
+        std::unique_ptr<Bitmap> result;
+        {
+            Bitmap image(stream);
+            if(image.GetLastStatus()==Ok)
+                result.reset(image.Clone(0,0,image.GetWidth(),image.GetHeight(),PixelFormat32bppARGB));
+        }
+        stream->Release();
+        return result;
 #endif
+    }
+    void loadDracula(){
+        if(!draculaLoaded){
+            draculaLoaded=true;
+            draculaPortrait=loadUiBitmap(220,L"pluto-realistic.png");
+            spaceBackdrop=loadUiBitmap(223,L"pluto-milky-way.png");
+        }
         ui::brandArtwork=draculaPortrait.get();
+    }
+    void paintSpaceBackdrop(Painter& p,Rect area) {
+        auto*image=uiTheme==7&&customBackdrop?customBackdrop.get():spaceBackdrop.get();
+        if(!image || area.w<=0 || area.h<=0)return;
+        Gdiplus::ImageAttributes blend;
+        ColorMatrix matrix{};
+        for(int i=0;i<5;i++)matrix.m[i][i]=1;
+        matrix.m[3][3]=.16f;
+        blend.SetColorMatrix(&matrix);
+        float imageWidth=image->GetWidth(),imageHeight=image->GetHeight();
+        float cover=std::max(area.w/imageWidth,area.h/imageHeight);
+        float cropW=area.w/cover,cropH=area.h/cover;
+        p.g.DrawImage(image,area.f(),(imageWidth-cropW)*.5f,(imageHeight-cropH)*.5f,
+            cropW,cropH,UnitPixel,&blend);
+        if(image==spaceBackdrop.get())p.fill(area,alpha(crimson,8));
     }
     void drawLaunchOrbit(Painter&p){
         if(!introEnabled||animationLevel==0||introDismissed||!introTime)return;

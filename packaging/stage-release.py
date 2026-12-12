@@ -69,7 +69,9 @@ def main():
       'Demucs-MIT.txt':'tools/stems/python/Lib/site-packages/demucs-4.0.1.dist-info/licenses/LICENSE',
       'MSST-MIT.txt':'tools/stems/vendor/LICENSE'}
     licenses['Lucide-ISC-MIT.txt']='assets/Lucide-LICENSE.txt'
-    if args.pluto:licenses['Tabler-MIT.txt']='assets/tabler/LICENSE.txt'
+    if args.pluto:
+        licenses['Tabler-MIT.txt']='assets/tabler/LICENSE.txt'
+        licenses['Exo2-OFL.txt']='assets/fonts/Exo2-OFL.txt'
     for path in (ROOT/'work/codec-src/ffmpeg-8.1.3').glob('COPYING.*'):licenses['FFmpeg-'+path.name]=path.relative_to(ROOT).as_posix()
     licenses['FFmpeg-LICENSE.md']='work/codec-src/ffmpeg-8.1.3/LICENSE.md'
     for name,path in licenses.items():copy(path,'licenses/'+name)

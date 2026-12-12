@@ -20,7 +20,7 @@
         if(tasks.size()>1)label=number(index+1)+L"/"+number(tasks.size())+L"  "+label;
         float percentWidth=t.progress<0?24:47;
         p.text(label,{area.x+6,area.y,area.w-percentWidth-13,21},9,textColor,false,1,false);
-        p.text(t.progress<0?L"…":number(clamp(t.progress,0,1)*100)+L"%",{area.x+area.w-percentWidth,area.y,percentWidth-3,21},9,crimson,true,2);
+        p.text(t.progress<0?L"":number(clamp(t.progress,0,1)*100)+L"%",{area.x+area.w-percentWidth,area.y,percentWidth-3,21},9,crimson,true,2);
         Rect rail{area.x+6,area.y+23,std::max(1.f,area.w-12),2};p.fill(rail,lineColor,1);
         float length=t.progress<0?rail.w*.18f:rail.w*(float)clamp(t.progress,0,1),x=rail.x;
         if(t.progress<0){double phase=animationLevel?GetTickCount64()%1800/1800.:.35;x+=(rail.w-length)*(float)(1-std::abs(2*phase-1));}

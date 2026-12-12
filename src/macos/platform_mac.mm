@@ -4,6 +4,7 @@
 #include "native_style_mac.hpp"
 #include <Cocoa/Cocoa.h>
 #include <AVFoundation/AVFoundation.h>
+#include <CoreText/CoreText.h>
 #include <mach-o/dyld.h>
 #include <map>
 #include <mutex>
@@ -44,9 +45,15 @@ SWELL_POSTMESSAGE_DELEGATE_IMPL
 @end
 
 namespace vamp::mac {
-void initializeApplication(){[NSApplication sharedApplication];[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];static PlutoApplicationDelegate*delegate=[[PlutoApplicationDelegate alloc]init];[NSApp setDelegate:delegate];SWELL_POSTMESSAGE_INIT;[NSApp finishLaunching];[NSApp activateIgnoringOtherApps:YES];}
+void initializeApplication(){
+    for(NSString* weight in @[@"Regular",@"Bold"]){
+        NSString* font=[@"Exo2-" stringByAppendingString:weight];
+        NSURL* url=[[NSBundle mainBundle] URLForResource:font withExtension:@"ttf" subdirectory:@"fonts"];
+        if(url)CTFontManagerRegisterFontsForURL((CFURLRef)url,kCTFontManagerScopeProcess,nullptr);
+    }
+    [NSApplication sharedApplication];[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];static PlutoApplicationDelegate*delegate=[[PlutoApplicationDelegate alloc]init];[NSApp setDelegate:delegate];SWELL_POSTMESSAGE_INIT;[NSApp finishLaunching];[NSApp activateIgnoringOtherApps:YES];}
 fs::path chooseFolder(HWND){auto panel=[NSOpenPanel openPanel];panel.canChooseFiles=NO;panel.canChooseDirectories=YES;panel.allowsMultipleSelection=NO;panel.title=@"Pluto Library Folder";if([panel runModal]!=NSModalResponseOK)return{};return fs::u8path(panel.URL.fileSystemRepresentation);}
-void setNativeAppearance(HWND h,COLORREF panel,COLORREF text,COLORREF accent){id object=(id)h;NSView*view=[object isKindOfClass:[NSWindow class]]?[(NSWindow*)object contentView]:[object isKindOfClass:[NSView class]]?object:nil;if(!view)return;view.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];NSWindow*window=view.window;if(window){window.backgroundColor=[NSColor colorWithRed:GetRValue(panel)/255. green:GetGValue(panel)/255. blue:GetBValue(panel)/255. alpha:1];window.titlebarAppearsTransparent=YES;}if([view isKindOfClass:[NSTableView class]])[(NSTableView*)view setBackgroundColor:themeColor(vamp::ui::nativePalette.field)];if([view isKindOfClass:[NSControl class]]){NSControl*control=(NSControl*)view;control.font=[NSFont systemFontOfSize:12 weight:NSFontWeightMedium];if([control isKindOfClass:[NSTextField class]]){NSTextField* field=(NSTextField*)control;field.textColor=themeColor(text);if(field.drawsBackground)field.backgroundColor=themeColor(vamp::ui::nativePalette.field);}if([control isKindOfClass:[NSButton class]]&&![control isKindOfClass:[NSPopUpButton class]]&&[[control cell]isKindOfClass:[PlutoButtonCell class]]){auto caption=vampWide([(NSButton*)control title].UTF8String ?: "");control.toolTip=vamp::ui::nativeTipsEnabled?ns(vamp::ui::nativeButtonHelp(caption,vamp::ui::nativeTipsRussian).c_str()):nil;}}view.needsDisplay=YES;for(NSView*child in view.subviews)setNativeAppearance((HWND)child,panel,text,accent);}
+void setNativeAppearance(HWND h,COLORREF panel,COLORREF text,COLORREF accent){id object=(id)h;NSView*view=[object isKindOfClass:[NSWindow class]]?[(NSWindow*)object contentView]:[object isKindOfClass:[NSView class]]?object:nil;if(!view)return;view.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];NSWindow*window=view.window;if(window){window.backgroundColor=[NSColor colorWithRed:GetRValue(panel)/255. green:GetGValue(panel)/255. blue:GetBValue(panel)/255. alpha:1];window.titlebarAppearsTransparent=YES;}if([view isKindOfClass:[NSTableView class]])[(NSTableView*)view setBackgroundColor:themeColor(vamp::ui::nativePalette.field)];if([view isKindOfClass:[NSControl class]]){NSControl*control=(NSControl*)view;control.font=[NSFont fontWithName:@"Exo2-Regular" size:12] ?: [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];if([control isKindOfClass:[NSTextField class]]){NSTextField* field=(NSTextField*)control;field.textColor=themeColor(text);if(field.drawsBackground)field.backgroundColor=themeColor(vamp::ui::nativePalette.field);}if([control isKindOfClass:[NSButton class]]&&![control isKindOfClass:[NSPopUpButton class]]&&[[control cell]isKindOfClass:[PlutoButtonCell class]]){auto caption=vampWide([(NSButton*)control title].UTF8String ?: "");control.toolTip=vamp::ui::nativeTipsEnabled?ns(vamp::ui::nativeButtonHelp(caption,vamp::ui::nativeTipsRussian).c_str()):nil;}}view.needsDisplay=YES;for(NSView*child in view.subviews)setNativeAppearance((HWND)child,panel,text,accent);}
 void setControlTooltip(HWND h,const std::wstring&t,bool enabled){id object=(id)h;if([object isKindOfClass:[NSView class]])[(NSView*)object setToolTip:enabled?ns(t.c_str()):nil];}
 }
 
@@ -124,7 +131,7 @@ HMONITOR MonitorFromWindow(HWND h,DWORD){id o=(id)h;NSWindow*w=[o isKindOfClass:
 BOOL GetMonitorInfoW(HMONITOR monitor,MONITORINFO*out){NSScreen*s=(NSScreen*)monitor;auto r=s.frame,v=s.visibleFrame;out->rcMonitor={int(r.origin.x),int(r.origin.y),int(NSMaxX(r)),int(NSMaxY(r))};out->rcWork={int(v.origin.x),int(v.origin.y),int(NSMaxX(v)),int(NSMaxY(v))};return TRUE;}
 BOOL DrawTextW(HDC dc,LPCWSTR s,int n,RECT*r,UINT flags){auto t=vampUtf8(std::wstring(s,n<0?wcslen(s):n));return DrawText(dc,t.c_str(),t.size(),r,flags);}
 BOOL GetTextExtentPoint32W(HDC dc,LPCWSTR s,int n,SIZE*out){RECT r{};DrawTextW(dc,s,n,&r,DT_CALCRECT|DT_SINGLELINE);out->cx=r.right-r.left;out->cy=r.bottom-r.top;return TRUE;}
-HFONT CreateFontW(int a,int b,int c,int d,int e,DWORD f,DWORD g,DWORD h,DWORD i,DWORD j,DWORD k,DWORD l,DWORD m,LPCWSTR name){auto n=vampUtf8(name?name:L"Helvetica Neue");return CreateFont(a,b,c,d,e,f,g,h,i,j,k,l,m,n.c_str());}
+HFONT CreateFontW(int a,int b,int c,int d,int e,DWORD f,DWORD g,DWORD h,DWORD i,DWORD j,DWORD k,DWORD l,DWORD m,LPCWSTR name){auto n=vampUtf8(name?name:vamp::ui::InterfaceFont);return CreateFont(a,b,c,d,e,f,g,h,i,j,k,l,m,n.c_str());}
 void GetSystemTime(SYSTEMTIME*out){auto now=std::time(nullptr);std::tm t{};gmtime_r(&now,&t);out->wYear=t.tm_year+1900;out->wMonth=t.tm_mon+1;out->wDay=t.tm_mday;out->wHour=t.tm_hour;out->wMinute=t.tm_min;out->wSecond=t.tm_sec;}
 HANDLE PlutoSetClipboardData(UINT format,HANDLE memory){if(format==CF_UNICODETEXT&&memory){auto*text=static_cast<wchar_t*>(GlobalLock(memory));[[NSPasteboard generalPasteboard]setString:ns(text) forType:NSPasteboardTypeString];GlobalUnlock(memory);GlobalFree(memory);return memory;}return nullptr;}
 void*ShellExecuteW(HWND,LPCWSTR,LPCWSTR file,LPCWSTR,LPCWSTR,int){auto text=ns(file);NSURL*url=[text hasPrefix:@"https:"]||[text hasPrefix:@"http:"]?[NSURL URLWithString:text]:[NSURL fileURLWithPath:text];return reinterpret_cast<void*>([[NSWorkspace sharedWorkspace]openURL:url]?33:0);}

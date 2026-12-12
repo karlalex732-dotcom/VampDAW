@@ -57,6 +57,7 @@
 #include <map>
 #include <set>
 #include "localization.hpp"
+#include "ui_typography.hpp"
 // Translate presentation only; files, MIDI, VST parameters and project data stay unchanged.
 #define AppendMenuW vamp::ui::appendMenu
 #define MessageBoxW vamp::ui::messageBox
@@ -87,7 +88,7 @@ struct PaintResources{
     SolidBrush*brush(Color c){auto&b=brushes[c.GetValue()];if(!b)b=std::make_unique<SolidBrush>(c);return b.get();}
     Pen*pen(Color c,float width){auto&p=pens[{c.GetValue(),width}];if(!p)p=std::make_unique<Pen>(c,width);return p.get();}
     std::array<std::unique_ptr<StringFormat>,7>formats;
-    StringFormat*format(int align,bool typographic=false,bool mono=false){int key=mono?6:align+(typographic?3:0);auto&f=formats[key];if(!f){f=typographic?std::make_unique<StringFormat>(StringFormat::GenericTypographic()):std::make_unique<StringFormat>();f->SetAlignment(align==1?StringAlignmentCenter:align==2?StringAlignmentFar:StringAlignmentNear);f->SetLineAlignment(StringAlignmentCenter);f->SetFormatFlags(StringFormatFlagsNoWrap);if(!mono)f->SetTrimming(StringTrimmingEllipsisCharacter);}return f.get();}
+    StringFormat*format(int align,bool typographic=false,bool mono=false){int key=mono?6:align+(typographic?3:0);auto&f=formats[key];if(!f){f=typographic?std::make_unique<StringFormat>(StringFormat::GenericTypographic()):std::make_unique<StringFormat>();f->SetAlignment(align==1?StringAlignmentCenter:align==2?StringAlignmentFar:StringAlignmentNear);f->SetLineAlignment(StringAlignmentCenter);f->SetFormatFlags(StringFormatFlagsNoWrap);f->SetTrimming(StringTrimmingNone);}return f.get();}
     void trim(){if(brushes.size()>512)brushes.clear();if(pens.size()>512)pens.clear();}
 };
 struct Painter{
@@ -96,9 +97,52 @@ struct Painter{
     void fill(Rect r,Color color,float radius=0){auto draw=[&](SolidBrush*brush){if(radius<=0){g.FillRectangle(brush,r.f());return;}float d=std::min(radius*2,std::min(r.w,r.h));GraphicsPath path;
         path.AddArc(r.x,r.y,d,d,180,90);path.AddArc(r.x+r.w-d,r.y,d,d,270,90);path.AddArc(r.x+r.w-d,r.y+r.h-d,d,d,0,90);path.AddArc(r.x,r.y+r.h-d,d,d,90,90);path.CloseFigure();g.FillPath(brush,&path);};if(resources)draw(resources->brush(color));else{SolidBrush fallback(color);draw(&fallback);}}
     void line(float x,float y,float xx,float yy,Color c,float width=1){if(resources){g.DrawLine(resources->pen(c,width),x,y,xx,yy);return;}Pen pen(c,width);g.DrawLine(&pen,x,y,xx,yy);}
-    void text(const std::wstring&s,Rect r,float size=12,Color color=textColor,bool bold=false,int align=0,bool localize=true){int key=(int)(size*10)*2+bold;auto&font=fonts[key];if(!font)font=std::make_unique<Font>(L"Segoe UI",size,bold?FontStyleBold:FontStyleRegular,UnitPixel);
-        auto localized=localize?ui::translate(s):s;if(resources){auto box=r.f();g.DrawString(localized.c_str(),-1,font.get(),box,resources->format(align),resources->brush(color));return;}SolidBrush brush(color);StringFormat format;format.SetAlignment(align==1?StringAlignmentCenter:align==2?StringAlignmentFar:StringAlignmentNear);format.SetLineAlignment(StringAlignmentCenter);format.SetFormatFlags(StringFormatFlagsNoWrap);format.SetTrimming(StringTrimmingEllipsisCharacter);auto rect=r.f();g.DrawString(localized.c_str(),-1,font.get(),rect,resources?resources->format(align):&format,resources?resources->brush(color):&brush);}
-    void mono(const std::wstring&value,Rect r,float size=21,Color color=textColor){int key=100000+(int)(size*10);auto&font=fonts[key];if(!font)font=std::make_unique<Font>(L"Consolas",size,FontStyleRegular,UnitPixel);if(resources){auto box=r.f();g.DrawString(value.c_str(),-1,font.get(),box,resources->format(1,false,true),resources->brush(color));return;}SolidBrush brush(color);StringFormat format;format.SetAlignment(StringAlignmentCenter);format.SetLineAlignment(StringAlignmentCenter);format.SetFormatFlags(StringFormatFlagsNoWrap);auto rect=r.f();g.DrawString(value.c_str(),-1,font.get(),rect,&format,&brush);}
+    Font* face(float size,bool bold=false){
+        int key=int(std::round(size*10))*2+bold;
+        auto& current=fonts[key];
+        if(!current)current=ui::makeInterfaceFont(key/2/10.f,bold);
+        return current.get();
+    }
+    float labelWidth(const std::wstring& label,float size,bool bold=false){
+        struct Extent { std::wstring label;float size,width;bool bold; };
+        thread_local std::unordered_multimap<size_t,Extent> widths;
+        auto hash=std::hash<std::wstring>{}(label) ^ (size_t(std::round(size*10))<<3) ^ size_t(bold);
+        auto items=widths.equal_range(hash);
+        for(auto item=items.first;item!=items.second;++item){
+            auto& e=item->second;
+            if(e.label==label&&e.size==size&&e.bold==bold)return e.width;
+        }
+        Gdiplus::RectF bounds{};
+        auto* format=Gdiplus::StringFormat::GenericTypographic();
+        g.MeasureString(label.c_str(),-1,face(size,bold),PointF(0,0),format,&bounds);
+        if(widths.size()>=4096)widths.clear();
+        widths.emplace(hash,Extent{label,size,bounds.Width,bold});
+        return bounds.Width;
+    }
+    void text(const std::wstring& value,Rect r,float size=12,Color color=textColor,bool bold=false,int align=0,bool localize=true){
+        if(r.w<=0||r.h<=0||value.empty())return;
+        auto label=localize?ui::actionCaption(ui::translate(value)):value;
+        float measured=labelWidth(label,size,bold);
+        float fit=measured>r.w-2?std::max(size*.76f,size*(r.w-2)/measured):size;
+        bool fitsAtMinimum=measured*fit/size<=r.w;
+        if(!fitsAtMinimum)align=0;
+        auto* font=face(fit,bold);
+        if(resources){g.DrawString(label.c_str(),-1,font,r.f(),resources->format(align,true),resources->brush(color));return;}
+        SolidBrush brush(color);
+        StringFormat format(StringFormat::GenericTypographic());
+        format.SetAlignment(align==1?StringAlignmentCenter:align==2?StringAlignmentFar:StringAlignmentNear);
+        format.SetLineAlignment(StringAlignmentCenter);
+        format.SetFormatFlags(StringFormatFlagsNoWrap);
+        format.SetTrimming(StringTrimmingNone);
+        g.DrawString(label.c_str(),-1,font,r.f(),&format,&brush);
+    }
+    void mono(const std::wstring& value,Rect r,float size=21,Color color=textColor){
+        if(value.empty())return;
+        float digitWidth=size*.65f,total=digitWidth*value.size();
+        if(total>r.w){digitWidth=r.w/value.size();size=digitWidth/.65f;total=r.w;}
+        float x=r.x+(r.w-total)*.5f;
+        for(auto glyph:value){text(std::wstring(1,glyph),{x,r.y,digitWidth,r.h},size,color,false,1,false);x+=digitWidth;}
+    }
     void circle(float x,float y,float radius,Color c){SolidBrush b(c);g.FillEllipse(&b,x-radius,y-radius,radius*2,radius*2);}
     void bat(float x,float y,float scale,Color c){
         if(ui::drawBrandArtwork(g,RectF(x-24*scale,y-24*scale,48*scale,48*scale),c.GetA()/255.f))return;
@@ -150,7 +194,7 @@ struct App{
     #include "controller_ui.inc"
     #include "hover_ui.inc"
     App(){project=emptyProject();recoveryPath=root/L"projects"/(L"recovery-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())+L".vamp");for(auto&track:inputNoteTracks)track=-1;keyPitch.fill(-1);}
-    ~App(){if(projectLoadWorker.joinable())projectLoadWorker.join();if(tempoWarpThread.joinable())tempoWarpThread.join();releaseBackBuffer();framePacer.stop();playlistWaveforms.stop();if(warpWorker.joinable())warpWorker.join();if(audioImportWorker.joinable())audioImportWorker.join();exportControl.cancel=true;if(exportWorker.joinable())exportWorker.join();catalogCancel=true;if(catalogWorker.joinable())catalogWorker.join();if(sampleWorker.joinable())sampleWorker.join();engine.stop();disconnectMidi();if(installedMutex)CloseHandle(installedMutex);if(ui::brandArtwork==draculaPortrait.get())ui::brandArtwork=nullptr;draculaPortrait.reset();fonts.clear();paintResources.brushes.clear();paintResources.pens.clear();for(auto&f:paintResources.formats)f.reset();if(themeBrush)DeleteObject(themeBrush);if(gdipToken)GdiplusShutdown(gdipToken);}
+    ~App(){if(projectLoadWorker.joinable())projectLoadWorker.join();if(tempoWarpThread.joinable())tempoWarpThread.join();releaseBackBuffer();framePacer.stop();playlistWaveforms.stop();if(warpWorker.joinable())warpWorker.join();if(audioImportWorker.joinable())audioImportWorker.join();exportControl.cancel=true;if(exportWorker.joinable())exportWorker.join();catalogCancel=true;if(catalogWorker.joinable())catalogWorker.join();if(sampleWorker.joinable())sampleWorker.join();engine.stop();disconnectMidi();if(installedMutex)CloseHandle(installedMutex);if(ui::brandArtwork==draculaPortrait.get())ui::brandArtwork=nullptr;draculaPortrait.reset();spaceBackdrop.reset();customBackdrop.reset();fonts.clear();paintResources.brushes.clear();paintResources.pens.clear();for(auto&f:paintResources.formats)f.reset();if(themeBrush)DeleteObject(themeBrush);if(gdipToken)GdiplusShutdown(gdipToken);}
     Track&channel(int index){return index==MasterChannel?project.master:project.tracks.at(index);}
     const Track&channel(int index)const{return index==MasterChannel?project.master:project.tracks.at(index);}
     std::vector<int>channelIds()const{std::vector<int>ids;for(int i=0;i<(int)project.tracks.size();i++)ids.push_back(i);ids.push_back(MasterChannel);return ids;}
@@ -194,6 +238,7 @@ struct App{
         ensureBackBuffer(dc,client.right,client.bottom);HDC buffer=paintBuffer;
         paintResources.trim();{Bitmap surface(paintW,paintH,paintW*4,PixelFormat32bppPARGB,paintPixels);Graphics graphics(&surface);graphics.Clear(bg);graphics.ScaleTransform(scale,scale);graphics.TranslateTransform(-canvasScrollX/scale,26-canvasScrollY/scale);Painter p(graphics,fonts,&paintResources);hits.clear();navBars.clear();mixerStrips.fill(Rect{});mixerFxAreas.fill(Rect{});
             header(p);phase(0);graphics.TranslateTransform(0,-headerLift());float left=leftPanelVisible?(browserVisible?browserWidth:std::min(browserWidth,196.f)):4,right=inspectorVisible?inspectorWidth:0;arrangement=piano=velocity=autoLane=automationPlot=audioWave=instrumentDrop=browserList={};work=editorWorkArea();sizeEditorWork();
+            if(maximizedPane<5||maximizedPane>6)paintSpaceBackdrop(p,work);
             if(maximizedPane==5)browserPanel(p,width-24);else if(maximizedPane==6)inspector(p,12,width-24);else{
             if(maximizedPane<0){if(leftPanelVisible){if(browserVisible)browserPanel(p,left);else sidebar(p,left);}if(inspectorVisible)inspector(p,width-right-14,right);}
             phase(1);if(!editorVisible)emptyWorkspace(p);else if(mode==0)playlist(p);else if(mode==1)pianoRoll(p);else if(mode==2)sequencer(p);else if(mode==4)audioEditor(p);else if(mode==7)automationEditor(p);else if(mode==9)arrangerView(p);else mixer(p,false);phase(2);
@@ -219,7 +264,7 @@ struct App{
             p.text(t.sample?L"AUDIO":t.external?L"EXTERNAL MIDI":L"PAT "+number(t.activePattern+1)+L" / VST "+number(plugins[index].size()),{rect.x+42,rect.y+22,rect.w-48,10},7,muted);addHit(Select,rect,index);
         }
         button(p,L"MASTER  /  "+number(plugins[MasterChannel].size())+L" FX",{24,height-214,width-36,29},Select,selected==MasterChannel,MasterChannel);
-        button(p,L"+",{24,height-178,width-92,27},AddTrack);button(p,L"N…",{width-60,height-178,48,27},AddTrackCount);button(p,L"Импорт / MIDI ▾",{24,height-144,width-36,27},Import);
+        button(p,L"+",{24,height-178,width-92,27},AddTrack);button(p,d(L"Add tracks",L"Добавить дорожки"),{width-60,height-178,48,27},AddTrackCount);button(p,L"Импорт / MIDI ▾",{24,height-144,width-36,27},Import);
         button(p,L"Новый проект",{24,height-110,width-36,26},New);
     }
     void inspector(Painter&p,float x,float width){auto&t=channel(selected);Color c=trackColor(selected);bool master=selected==MasterChannel,source=pluginExists(selected,0)&&(plugins[selected][0]->instrument()||plugins[selected][0]->araActive());p.fill({x,144,width,height-178},panel,6);p.fill({x,144,width,2},c);p.text(master?L"MASTER":vamp::wide(t.name),{x+13,177,width-26,28},17,textColor,true);
@@ -538,6 +583,7 @@ __attribute__((noinline,optnone)) int workstationUiCheck(HINSTANCE instance,int 
 }
 } // namespace
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int){
+    ui::loadInterfaceFonts();
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);int argc=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);
     try{
         int workstationResult=workstationUiCheck(instance,argc,argv);if(workstationResult>=0)return workstationResult;

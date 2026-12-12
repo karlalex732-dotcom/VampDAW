@@ -58,7 +58,7 @@
             else{p.fill({r.x+8+indent,r.y+9,3,10},trackColor(e.id),1);p.text(number(e.id+1)+L" / "+vamp::wide(channel(e.id).name),{r.x+20+indent,r.y,r.w-23-indent,r.h},10,active?textColor:muted);addHit(ProjectTreeTrack,r,e.id);}
         }
         navBar(p,{panelWidth-23,y,12,std::max(20.f,bottom-y)},12,projectTreeScroll,std::max(visible,(int)projectRows.size()),visible,true);
-        button(p,L"+ Track",{23,height-101,panelWidth-91,26},AddTrack);button(p,L"N…",{panelWidth-60,height-101,48,26},AddTrackCount);
+        button(p,L"+ Track",{23,height-101,panelWidth-91,26},AddTrack);button(p,d(L"Add tracks",L"Добавить дорожки"),{panelWidth-60,height-101,48,26},AddTrackCount);
         p.text(L"Ctrl / Shift: select channels",{25,height-68,panelWidth-39,23},9,muted);
     }
     bool projectTreeKey(UINT key){

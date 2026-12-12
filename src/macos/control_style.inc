@@ -34,7 +34,7 @@ void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
         const float width = bounds.size.width;
         const float height = bounds.size.height;
         const Gdiplus::RectF face{0, 0, width, height};
-        const auto caption = vampWide(title.UTF8String ?: "");
+        const auto caption = actionCaption(vampWide(title.UTF8String ?: ""));
         ButtonState state;
         state.enabled = enabled;
         state.primary = primary;
@@ -82,13 +82,16 @@ void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
             }
         }
         if (!iconOnly && textBounds.Width>0) {
-            Gdiplus::Font font(L"Helvetica Neue",12);
+            auto font=makeInterfaceFont(12);
+            Gdiplus::RectF measured{};
+            graphics.MeasureString(caption.c_str(),-1,font.get(),{0,0},&measured);
+            if(measured.Width>textBounds.Width)font=makeInterfaceFont(std::max(9.f,12*textBounds.Width/measured.Width));
             Gdiplus::SolidBrush pen(buttonColor(ink));
             Gdiplus::StringFormat format;
             format.SetAlignment(popup||check?Gdiplus::StringAlignmentNear:Gdiplus::StringAlignmentCenter);
             format.SetLineAlignment(Gdiplus::StringAlignmentCenter);
-            format.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
-            graphics.DrawString(caption.c_str(),-1,&font,textBounds,&format,&pen);
+            format.SetTrimming(Gdiplus::StringTrimmingNone);
+            graphics.DrawString(caption.c_str(),-1,font.get(),textBounds,&format,&pen);
         }
     }
     CGContextRestoreGState(canvas);

@@ -4,6 +4,7 @@
 #else
 #include "window_paint.hpp"
 #include "hover_motion.hpp"
+#include "ui_typography.hpp"
 #include "native_button_icons.hpp"
 #include <commctrl.h>
 #include <gdiplus.h>
@@ -25,7 +26,7 @@ inline void drawHoverGlow(Gdiplus::Graphics&g,Gdiplus::RectF rect,float amount,i
 }
 struct NativeBrush {HBRUSH handle=nullptr;COLORREF color=~COLORREF(0);~NativeBrush(){if(handle)DeleteObject(handle);}HBRUSH get(COLORREF value){if(!handle||color!=value){if(handle)DeleteObject(handle);handle=CreateSolidBrush(color=value);}return handle;}};
 inline NativeBrush panelBrush,fieldBrush,accentBrush;
-inline HFONT nativeFont(){static HFONT font=CreateFontW(-13,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");return font;}
+inline HFONT nativeFont(){static HFONT font=CreateFontW(-13,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,InterfaceFont);return font;}
 inline Gdiplus::Color nativeColor(COLORREF c){return Gdiplus::Color(255,GetRValue(c),GetGValue(c),GetBValue(c));}
 inline std::wstring nativeText(HWND h){int n=GetWindowTextLengthW(h);std::wstring s(n+1,L'\0');GetWindowTextW(h,s.data(),n+1);s.resize(n);return s;}
 inline bool nativeTipsEnabled=true,nativeTipsRussian=false;
@@ -39,7 +40,7 @@ inline void showNativeTooltip(HWND owner){
     nativeTipText=std::move(value);nativeTipOwner=owner;SendMessageW(nativeTipWindow,TTM_SETTIPBKCOLOR,nativePalette.field,0);SendMessageW(nativeTipWindow,TTM_SETTIPTEXTCOLOR,nativePalette.text,0);SendMessageW(nativeTipWindow,WM_SETFONT,(WPARAM)nativeFont(),FALSE);SendMessageW(nativeTipWindow,TTM_SETMAXTIPWIDTH,0,360*GetDpiForWindow(owner)/96);
     TOOLINFOW info{sizeof info};info.hwnd=owner;info.uId=1;info.uFlags=TTF_TRACK|TTF_ABSOLUTE;info.lpszText=nativeTipText.data();SendMessageW(nativeTipWindow,TTM_DELTOOLW,0,(LPARAM)&info);SendMessageW(nativeTipWindow,TTM_ADDTOOLW,0,(LPARAM)&info);RECT rect{};GetWindowRect(owner,&rect);SendMessageW(nativeTipWindow,TTM_TRACKPOSITION,0,MAKELPARAM(rect.left,rect.bottom+6));SendMessageW(nativeTipWindow,TTM_TRACKACTIVATE,TRUE,(LPARAM)&info);
 }
-inline void nativeLabel(HDC dc,const std::wstring&text,RECT r,COLORREF color,UINT alignment=DT_LEFT){auto font=(HFONT)SendMessageW(WindowFromDC(dc),WM_GETFONT,0,0);auto old=SelectObject(dc,font?font:nativeFont());SetBkMode(dc,TRANSPARENT);SetTextColor(dc,color);DrawTextW(dc,text.c_str(),(int)text.size(),&r,alignment|DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);SelectObject(dc,old);}
+inline void nativeLabel(HDC dc,const std::wstring&text,RECT r,COLORREF color,UINT alignment=DT_LEFT){auto font=(HFONT)SendMessageW(WindowFromDC(dc),WM_GETFONT,0,0);auto old=SelectObject(dc,font?font:nativeFont());SetBkMode(dc,TRANSPARENT);SetTextColor(dc,color);DrawTextW(dc,text.c_str(),(int)text.size(),&r,alignment|DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);SelectObject(dc,old);}
 struct NativeControlState {bool hover=false,ownerDraw=false;HoverEnvelope glow;};
 inline void drawNativeWidget(HWND h,HDC dc,float glow=0){
     RECT r{};GetClientRect(h,&r);auto&c=nativePalette;wchar_t kind[64]{};GetClassNameW(h,kind,64);bool button=!_wcsicmp(kind,L"BUTTON"),combo=!_wcsicmp(kind,L"COMBOBOX");if(!button&&!combo)return;
@@ -61,9 +62,9 @@ inline void drawNativeWidget(HWND h,HDC dc,float glow=0){
         else {rounded(1,y,16,16,c.field);Gdiplus::Pen box(buttonColor(c.line));g.DrawRectangle(&box,1.f,y,16.f,16.f);drawButtonChrome(g,{1,y,16,16},c,mark);if(checked){Gdiplus::Pen pen(buttonColor(buttonInk(c,mark)),1.7f);if(value==BST_INDETERMINATE)g.DrawLine(&pen,5.f,y+8,13.f,y+8);else {g.DrawLine(&pen,5.f,y+8,8.f,y+11);g.DrawLine(&pen,8.f,y+11,13.f,y+5);}}}
         text.left+=25;
     }else {if(combo)rounded(0,0,(float)r.right,(float)r.bottom,c.field);drawButtonChrome(g,{0,0,(float)r.right,(float)r.bottom},c,state);text.left+=8;text.right-=combo?28:8;}
-    auto font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);auto old=SelectObject(dc,font?font:nativeFont());SetBkMode(dc,TRANSPARENT);SetTextColor(dc,ink);auto value=nativeText(h);
+    auto font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);auto old=SelectObject(dc,font?font:nativeFont());SetBkMode(dc,TRANSPARENT);SetTextColor(dc,ink);auto value=actionCaption(nativeText(h));
     bool drawn=false;if(button&&!check){drawn=drawButtonSymbol(g,{0,state.pressed?1.f:0.f,(float)r.right,(float)r.bottom},value,ink);if(!drawn){auto icon=nativeActionIcon(value);if(icon!=ButtonIcon::None){if(r.right<=48){drawPreviewIcon(g,{0,0,(float)r.right,(float)r.bottom},icon,ink);drawn=true;}else{drawPreviewIcon(g,{8,0,17,(float)r.bottom},icon,ink);text.left+=21;}}}}
-    if(!drawn)DrawTextW(dc,value.c_str(),(int)value.size(),&text,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX|(!combo&&!check?DT_CENTER:DT_LEFT));SelectObject(dc,old);
+    if(!drawn)DrawTextW(dc,value.c_str(),(int)value.size(),&text,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|(!combo&&!check?DT_CENTER:DT_LEFT));SelectObject(dc,old);
     if(combo){float x=r.right-13.f,y=r.bottom/2.f;Gdiplus::Pen pen(nativeColor(ink),1.4f);g.DrawLine(&pen,x-3,y-2,x,y+1);g.DrawLine(&pen,x,y+1,x+3,y-2);}
     if(hoverMotionEnabled&&hoverMotionLevel==3&&glow>0&&!check)drawButtonHover(g,{0,0,(float)r.right,(float)r.bottom},glow,3,buttonStateAccent(c,state));
     if(focus&&check){Gdiplus::Pen pen(nativeColor(c.accent));g.DrawLine(&pen,25.f,(float)r.bottom-1,(float)r.right,(float)r.bottom-1);}
