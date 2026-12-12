@@ -69,8 +69,30 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         for(int lang:{0,1}){
             ui::language=lang;
             auto prefix=std::wstring(lang?L"ru-":L"en-");
+            app->runCommand(108);require(app->deskOpen&&app->deskTab==6,"Open production tools");
+            for(int id=1;id<=20;id++){
+                if(id==15)continue;
+                app->deskAction(1000+id);paint();require(app->productionTool==id,"Select production tool");
+                for(auto&hit:app->hits)require(hit.rect.x>=0&&hit.rect.y>=0&&hit.rect.x+hit.rect.w<=app->width&&hit.rect.y+hit.rect.h<=app->height,"Production controls fit the workspace");
+                capture(prefix+L"tool-"+std::to_wstring(id));if(id==4)capture(prefix+L"production");
+            }
+            app->closeDesk();app->selectTool(1);
             for(int i:{0,1,2,3,4,7,9}){
                 app->mode=i;paint();capture(prefix+L"editor-"+std::to_wstring(i));
+                for(auto&h:app->hits){
+                    if(h.action==Tab||h.action==StudioMenu||h.action==Devices||h.action==Plugins||h.action==OpenDesk||h.action==BrowserTab){
+                        require(app->actionIcon(h.action,h.index)!=ui::ButtonIcon::None&&app->iconOnly(h.action,h.label),"Icon-only navigation");
+                        require(!app->buttonHelp(h).title.empty(),"Every navigation icon has a title");
+                    }
+                }
+                if(i==0){
+                    for(auto h:app->hits)if(h.action==Tab&&h.index==1){
+                        app->tooltipsEnabled=true;app->hoverMouseInside=true;app->gestureX=h.rect.x+h.rect.w/2;app->gestureY=h.rect.y+h.rect.h/2;
+                        app->updateToolHint(app->gestureX,app->gestureY);app->hoverStarted=GetTickCount64()-300;app->refreshToolHint();
+                        require(app->hoverVisible&&app->hoverTitle==(lang?L"Пиано-ролл":L"Piano Roll"),"Localized piano hover title");
+                        paint();capture(prefix+L"hover");app->hoverMouseInside=app->hoverVisible=false;app->hoverTool=-1;break;
+                    }
+                }
             }
             app->mode=0;
             app->settingsOpen=true;
@@ -96,7 +118,7 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
             switch(action){
             case Play:case Stop:case Record:case TempoDisplay:case TimeSignature:case Loop:
             case ClickMenu:case PatternPlayback:case HeaderFold:case Open:case Save:
-            case BrowserToggle:case Undo:case Redo:case Tab:case StudioMenu:case Motion:case Devices:case Plugins:
+            case BrowserToggle:case Undo:case Redo:case Tab:case StudioMenu:case OpenDesk:case Motion:case Devices:case Plugins:
                 return true;
             default:return false;
             }
@@ -150,6 +172,7 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         }
         ui::language=language;
         report["transport_and_piano_layout_cases"]=12;
+        #include "production_check.inc"
         report["passed"]=true;DestroyWindow(app->window);app->window=nullptr;
     }catch(const std::exception&e){report["error"]=e.what();}
     fs::create_directories(destination.parent_path());std::ofstream(destination)<<report.dump(2);return report["passed"]?0:1;

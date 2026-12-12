@@ -27,6 +27,7 @@ void swapPluginSlots(Track&t,int first,int second){
     if(first==second)return;
     t.pluginStates.resize(t.pluginPaths.size());t.pluginBypass.resize(t.pluginPaths.size(),false);
     std::swap(t.pluginPaths[first],t.pluginPaths[second]);std::swap(t.pluginStates[first],t.pluginStates[second]);
+    t.isolated.resize(t.pluginPaths.size());bool worker=t.isolated[first];t.isolated[first]=t.isolated[second];t.isolated[second]=worker;
     bool bypass=t.pluginBypass[first];t.pluginBypass[first]=t.pluginBypass[second];t.pluginBypass[second]=bypass;
     auto remap=[&](int slot){return slot==first?second:slot==second?first:slot;};
     auto nameSlot=[](std::string&name,int slot){auto end=name.find(" / ");if(end==std::string::npos||!end)return;for(size_t i=0;i<end;i++)if(name[i]<'0'||name[i]>'9')return;name=std::to_string(slot+1)+name.substr(end);};

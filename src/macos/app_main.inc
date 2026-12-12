@@ -95,7 +95,8 @@ int main(int argc,char**argv){@autoreleasepool{
         bool correctFont=family&&CFEqual(family,CFSTR("Inter"));if(family)CFRelease(family);
         if(!correctFont)throw std::runtime_error("Embedded Inter font is unavailable");
         view->uiTheme=0;view->applyTheme();view->project=demoProject();configureMixerSend(view->project,0,1,true);configureMixerSend(view->project,0,2,false);view->publish();for(int mode=0;mode<6;mode++){view->mode=mode;screenshot(view->window,"editor-"+std::to_string(mode));}
-        view->openDesk();view->deskTab=6;screenshot(view->window,"production");view->closeDesk();
+        view->runCommand(108);view->selectTool(4);screenshot(view->window,"production");
+        view->selectTool(15);screenshot(view->window,"audio-units");view->closeDesk();view->selectTool(1);
 
         // Open real app dialogs. The buttons retain AppKit behavior and are
         // exercised both as controls and as part of the window hierarchy.

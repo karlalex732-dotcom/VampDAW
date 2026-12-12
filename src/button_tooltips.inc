@@ -2,6 +2,40 @@
     ButtonHelp buttonHelp(const Hit&h)const{
         auto help=[](const wchar_t*en,const wchar_t*ru,const wchar_t*detail=L"",const wchar_t*detailRu=L"",const wchar_t*key=L""){return ButtonHelp{ui::language?ru:en,ui::language?detailRu:detail,key};};
         switch(h.action){
+        case BrowserTab:switch(h.index){case 0:return help(L"Your Sounds",L"Твои звуки");case 1:return help(L"Pluto plug-ins",L"Плагины Pluto");case 2:return help(L"Your plug-ins",L"Твои плагины");case 3:return help(L"Tracks & folders",L"Дорожки и папки");default:return help(L"Audio Units",L"Audio Units");}
+        case BrowserSub:return h.index?help(L"Effects",L"Эффекты"):help(L"Instruments",L"Инструменты");
+        case BrowserLoad:return help(L"Load selection",L"Загрузить выбранное");
+        case OpenDesk:if(h.index==6)return help(L"Production Tools",L"Создание музыки",L"Recording, MIDI, live performance and mixing.",L"Запись, MIDI, выступление и сведение.");return help(L"Project tools",L"Инструменты проекта");
+        case AudioTools:return help(L"Audio tools",L"Обработка аудио");
+        case AudioSlice:return help(L"Slice audio",L"Нарезать аудио");
+        case AudioAnalyze:return help(L"Analyze sample",L"Анализ сэмпла");
+        case AudioExport:return help(L"Export audio",L"Экспорт аудио");
+        case AudioToPattern:return help(L"Create pattern",L"Создать паттерн");
+        case AudioSeparate:return help(L"Separate stems",L"Разделить на партии");
+        case ChannelEq:return help(L"Channel EQ",L"Эквалайзер канала");
+        case TrackPrev:return help(L"Previous track",L"Предыдущая дорожка");
+        case TrackNext:return help(L"Next track",L"Следующая дорожка");
+        case SlotPrev:case SequencerPagePrev:return help(L"Previous page",L"Предыдущая страница");
+        case SlotNext:case SequencerPageNext:return help(L"Next page",L"Следующая страница");
+        case FolderUp:case MovePluginUp:return help(L"Move up",L"Переместить вверх");
+        case FolderDown:case MovePluginDown:return help(L"Move down",L"Переместить вниз");
+        case FolderRemove:return help(L"Remove folder from list",L"Убрать папку из списка");
+        case ProjectFolderNew:return help(L"New folder",L"Новая папка");
+        case ProjectFolderGroup:return help(L"Group tracks",L"Объединить дорожки");
+        case PlaylistCustomize:return help(L"Customize playlist",L"Настроить плейлист");
+        case DiscoverPluginFolders:return help(L"Find plug-in folders",L"Найти папки плагинов");
+        case ExchangeMidi:return help(L"Import and MIDI exchange",L"Импорт и обмен MIDI");
+        case Import:return help(L"Import audio",L"Импорт аудио");
+        case SidechainAdd:return help(L"Add sidechain",L"Добавить сайдчейн");
+        case SidechainRemove:return help(L"Remove sidechain",L"Убрать сайдчейн");
+        case ReplayIntro:return help(L"Replay intro",L"Повторить заставку");
+        case DeskCommand:
+            if(deskTab==6){
+                if(h.index==1190||h.index==1192)return help(L"Previous",L"Назад");
+                if(h.index==1191||h.index==1193)return help(L"Next",L"Далее");
+                if(h.index==7900)return {};
+                if(h.index>=1000&&!h.label.empty())return {h.label,L"",L""};
+            }break;
         case Play:return help(L"Play or Pause",L"Воспроизведение и пауза",L"Start or pause the transport.",L"Запустить или приостановить воспроизведение.",L"Space");
         case Stop:return help(L"Stop",L"Стоп",L"Stop playback and return to the start.",L"Остановить воспроизведение и вернуться к началу.");
         case Record:return help(L"Record to Playlist",L"Запись в плейлист",L"Record audio from armed tracks and MIDI from the selected input.",L"Записать аудио с подготовленных дорожек и MIDI со входа.");
@@ -99,10 +133,10 @@
         bool same=hoverTool>=0&&candidate.action==hoverHit.action&&candidate.index==hoverHit.index&&candidate.extra==hoverHit.extra&&candidate.label==hoverHit.label&&std::abs(candidate.rect.x-hoverRect.x)<.2f&&std::abs(candidate.rect.y-hoverRect.y)<.2f&&std::abs(candidate.rect.w-hoverRect.w)<.2f;
         if(same)return;bool visible=hoverVisible;hoverHit=std::move(candidate);hoverTool=hoverHit.action==None?-1:(int)hoverHit.action;hoverRect=hoverHit.rect;auto text=buttonHelp(hoverHit);hoverTitle=std::move(text.title);hoverDetail=ui::displayKeys(std::move(text.detail));hoverShortcut=ui::displayKeys(std::move(text.key));hoverStarted=GetTickCount64();hoverVisible=false;tooltipBox={};if(visible)InvalidateRect(window,nullptr,FALSE);
     }
-    void refreshToolHint(){updateToolHint(gestureX,gestureY);if(tooltipsEnabled&&hoverTool>=0&&!hoverVisible&&GetTickCount64()-hoverStarted>=550){hoverVisible=true;InvalidateRect(window,nullptr,FALSE);}}
+    void refreshToolHint(){updateToolHint(gestureX,gestureY);if(tooltipsEnabled&&hoverTool>=0&&!hoverVisible&&GetTickCount64()-hoverStarted>=260){hoverVisible=true;InvalidateRect(window,nullptr,FALSE);}}
     void toolHint(Painter&p){
         tooltipBox={};if(!tooltipsEnabled||!hoverMouseInside||!hoverVisible||hoverTool<0||hoverTitle.empty()||editGesture||buttonPointerDown||exportBusy)return;
-        float w=std::min(400.f,width-24);
+        float w=std::min(width-24,hoverDetail.empty()?std::max(96.f,std::min(404.f,p.labelWidth(hoverTitle,13,true)+30+(hoverShortcut.empty()?0.f:120.f))):370.f);
         std::vector<std::wstring> lines;
         std::wistringstream detail(hoverDetail);
         std::wstring word,line;
@@ -113,7 +147,7 @@
         }
         if(!line.empty())lines.push_back(line);
         float detailH=lines.empty()?0.f:float(lines.size())*18+7;
-        float h=36+detailH,x=(float)clamp(hoverRect.x,8,width-w-8),y=hoverRect.y+hoverRect.h+8;if(y+h>height-30)y=hoverRect.y-h-8;y=(float)clamp(y,8-workspaceTop(),std::max(8-workspaceTop(),height-h-30));tooltipBox={x,y,w,h};
+        float h=36+detailH,x=(float)clamp(hoverRect.x+(hoverRect.w-w)/2,8,width-w-8),y=hoverRect.y+hoverRect.h+8;if(y+h>height-30)y=hoverRect.y-h-8;y=(float)clamp(y,8-workspaceTop(),std::max(8-workspaceTop(),height-h-30));tooltipBox={x,y,w,h};
         p.fill({x+2,y+3,w,h},Color(95,0,0,0),6);p.fill(tooltipBox,raised,6);p.line(x+8,y,x+w-8,y,alpha(lineColor,180));
         float shortcut=hoverShortcut.empty()?0:std::min(115.f,(float)hoverShortcut.size()*6.8f+10);p.text(hoverTitle,{x+12,y+4,w-24-shortcut,27},13,textColor,true,0,false);if(shortcut)p.text(hoverShortcut,{x+w-shortcut-12,y+4,shortcut,27},10,muted,false,2,false);
         for(const auto& row:lines){p.text(row,{x+12,y+33,w-24,18},12,blend(muted,textColor,.25f),false,0,false);y+=18;}

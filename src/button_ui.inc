@@ -31,7 +31,7 @@
         auto ink=buttonSurface(p,r,active,action==StartExport,accent,buttonActionTone(action,index));auto nativeInk=RGB(ink.GetR(),ink.GetG(),ink.GetB());float offset=buttonState(r).pressed?1.f:0.f;
         if(action==PianoTool&&index>=0&&index<=6){ui::drawEditorTool(p.g,{r.x,r.y+offset,r.w,r.h},index,nativeInk);addHit(action,r,index,0,label);return;}
         auto symbol=actionIcon(action,index);
-        if(symbol!=ui::ButtonIcon::None&&iconOnly(action,label)){ui::drawPreviewIcon(p.g,{r.x,r.y+offset,r.w,r.h},symbol,nativeInk,r.h>=32?17:15);addHit(action,r,index,0,label);return;}
+        if(symbol!=ui::ButtonIcon::None&&iconOnly(action,label)){ui::drawPreviewIcon(p.g,{r.x,r.y+offset,r.w,r.h},symbol,nativeInk,r.h>=29?18:r.h>=24?16:14);addHit(action,r,index,0,label);return;}
         if(ui::drawButtonSymbol(p.g,{r.x,r.y+offset,r.w,r.h},label,nativeInk)){addHit(action,r,index,0,label);return;}
         auto text=label;ui::ButtonIcon icon=symbol;bool caret=false;
         if(!text.empty()&&(text.back()==L'▾'||text.back()==L'▼')){caret=true;text.pop_back();while(!text.empty()&&text.back()==L' ')text.pop_back();}

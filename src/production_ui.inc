@@ -3,7 +3,7 @@
     double recordFirst=0,recordLast=0,monitorLimit=0,sceneAt=0,scenePrevious=0,linkTempo=0,referenceLufs=-120,matchTarget=-14;
     double tailTime=2;
     bool stemDry=false,unitInstruments=true;
-    std::set<int>stemTracks;
+    std::set<int>stemTracks;uint64_t toolGeneration=0;
     LinkSync linkSync;
     uint64_t lastSyncTick=0;
     std::vector<uint64_t>sweepFrames;
@@ -75,6 +75,7 @@
     }
     void productionTick(){
         try{
+            if(toolGeneration!=importGeneration){toolGeneration=importGeneration;stemTracks.clear();liveScene=nextScene=-1;engine.referenceOn=false;takeMode=0;}
             tickSweep();
             using namespace std::chrono;
             if(analysisJob.valid()&&analysisJob.wait_for(milliseconds(0))==std::future_status::ready){
@@ -200,7 +201,7 @@
             if(c==1){
                 auto beat=input(d(L"Position in beats, starting at 0",L"Позиция в долях, начиная с 0"),project.rangeEnabled?project.loopStart:engine.beat.load(),0,project.bars*4.);
                 if(!beat)break;
-                auto key=input(d(L"Root  ·  0 = C, 1 = C♯, 2 = D, …, 11 = B",L"Тоника  ·  0 = до, 1 = до♯, 2 = ре, 11 = си"),0,0,11);if(!key)break;
+                auto key=input(d(L"Root  ·  0 = C, 1 = C♯, 2 = D, 11 = B",L"Тоника  ·  0 = до, 1 = до♯, 2 = ре, 11 = си"),0,0,11);if(!key)break;
                 auto q=input(L"0 Maj    1 Min    2 Dom7    3 Min7    4 Sus4",0,0,4);if(!q)break;
                 history();ch.erase(std::remove_if(ch.begin(),ch.end(),[&](auto&m){return std::abs(m.beat-*beat)<.001;}),ch.end());
                 auto at=std::lower_bound(ch.begin(),ch.end(),*beat,[](auto&a,double b){return a.beat<b;});toolIndex=(int)(at-ch.begin());ch.insert(at,{*beat,(int)*key,(int)*q});changed();
@@ -356,7 +357,13 @@
         p.bat(x+17,y+17,.5f,crimson);
         p.text(d(L"Production Tools",L"Создание музыки"),{x+44,y,260,32},18,textColor,true,0,false);
         auto&t=channel(selected);
-        auto key=[&](std::wstring s,Rect box,int id,bool active=false){button(p,s,box,DeskCommand,active,id);};
+        auto key=[&](std::wstring s,Rect box,int id,bool active=false){
+            if(id>=1100&&id<1110&&actionIcon(DeskCommand,id)!=ui::ButtonIcon::None&&box.w>72){
+                float old=box.w;box.w=std::min(70.f,box.h*1.65f);
+                box.x+=(old-box.w)*(old>b*.95f?.5f:old>b*.44f?(box.x>a+5?0.f:1.f):.5f);
+            }
+            button(p,s,box,DeskCommand,active,id);
+        };
         key(L"‹",{r.x+w-364,y,28,30},1192);
         p.text(vamp::wide(t.name),{r.x+w-330,y,160,30},13,textColor,true,1,false);
         key(L"›",{r.x+w-164,y,28,30},1193);key(L"Master",{r.x+w-129,y,71,30},1194,selected==MasterChannel);
@@ -430,7 +437,7 @@
         case 5:{
             label(0,d(L"Monitoring budget for armed channels and their outputs",L"Задержка при мониторинге и записи с учётом выходных шин"));
             cell(1,0,4,d(L"Off",L"Выкл."),1,!monitorLimit);cell(1,1,4,L"5 ms",2,monitorLimit==5);cell(1,2,4,L"10 ms",3,monitorLimit==10);cell(1,3,4,number(monitorLimit,1)+L" ms",4);
-            auto plan=engine.uiSnapshot();if(plan&&!plan->liveBypass.empty()){nav(3,plan->liveBypass.size());auto [id,k]=plan->liveBypass[toolIndex];if(k<(int)plugins[id].size())title(3,vamp::wide(channel(id).name+" / "+plugins[id][k]->info.name));}
+            auto plan=engine.uiSnapshot();if(plan&&!plan->liveBypass.empty()){nav(3,plan->liveBypass.size());auto [id,k]=plan->liveBypass[toolIndex];if((id==MasterChannel||id<(int)project.tracks.size())&&k<(int)plugins[id].size())title(3,vamp::wide(channel(id).name+" / "+plugins[id][k]->info.name));}
             else label(3,d(L"No effects bypassed",L"Все эффекты работают"));
             label(4,d(L"Offline export always includes the full chain.",L"При экспорте используется полная цепочка."));break;}
         case 6:label(0,d(L"Select a vocal or bass clip with one note at a time.",L"Выбери клип с одноголосным вокалом или басом."));
@@ -443,7 +450,8 @@
             label(4,d(L"Lock selected notes to preserve their pitch.",L"У закреплённых нот высота сохраняется."));break;}
         case 8:{
             const wchar_t*arp[]={L"Off",L"1/8",L"1/16",L"1/32",L"1/8T"};
-            label(0,d(L"Transpose                 Velocity                       Arpeggiator",L"Транспозиция            Динамика                    Арпеджиатор"));
+            std::wstring names[]={d(L"Transpose",L"Транспозиция"),d(L"Velocity",L"Динамика"),d(L"Arpeggiator",L"Арпеджиатор")};
+            for(int j=0;j<3;j++)p.text(names[j],{a+(b+6)*j/3,row(0),(b+6)/3-6,pitch-6},13,muted,false,1,false);
             cell(1,0,3,number(t.transpose)+L" st",1);cell(1,1,3,number(t.dynamics*100)+L"%",2);cell(1,2,3,arp[t.arp],3,t.arp!=0);
             cell(3,0,2,d(L"Print to pattern",L"Применить к паттерну"),4);cell(3,1,2,d(L"Reset",L"Сбросить"),5);break;}
         case 9:
