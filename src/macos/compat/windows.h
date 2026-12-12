@@ -150,7 +150,8 @@ DWORD GetEnvironmentVariableW(LPCWSTR,LPWSTR,DWORD);DWORD GetModuleFileNameW(HIN
 BOOL GetOpenFileNameW(OPENFILENAMEW*);BOOL GetSaveFileNameW(OPENFILENAMEW*);BOOL ChooseColorW(CHOOSECOLORW*);
 BOOL SetWindowSubclass(HWND,SUBCLASSPROC,UINT_PTR,DWORD_PTR);BOOL GetWindowSubclass(HWND,SUBCLASSPROC,UINT_PTR,DWORD_PTR*);BOOL RemoveWindowSubclass(HWND,SUBCLASSPROC,UINT_PTR);LRESULT DefSubclassProc(HWND,UINT,WPARAM,LPARAM);
 BOOL IsIconic(HWND);inline WORD GetKeyState(int key){return GetAsyncKeyState(key);}
-inline BOOL MoveWindow(HWND h,int x,int y,int w,int height,BOOL repaint){SetWindowPos(h,nullptr,x,y,w,height,SWP_NOZORDER|SWP_NOACTIVATE);if(repaint)InvalidateRect(h,nullptr,FALSE);return TRUE;}
+BOOL PlutoSetWindowPos(HWND h,HWND after,int x,int y,int w,int height,UINT flags);
+inline BOOL MoveWindow(HWND h,int x,int y,int w,int height,BOOL repaint){PlutoSetWindowPos(h,nullptr,x,y,w,height,SWP_NOZORDER|SWP_NOACTIVATE);if(repaint)InvalidateRect(h,nullptr,FALSE);return TRUE;}
 BOOL TrackMouseEvent(TRACKMOUSEEVENT*);void GetSystemTime(SYSTEMTIME*);void PostQuitMessage(int);int GetMessageW(MSG*,HWND,UINT,UINT);BOOL PeekMessageW(MSG*,HWND,UINT,UINT,UINT);
 
 void*ShellExecuteW(HWND,LPCWSTR,LPCWSTR,LPCWSTR,LPCWSTR,int);
@@ -223,7 +224,6 @@ inline int IntersectClipRect(HDC h,int l,int t,int r,int b){CGContextClipToRect(
 #define THREAD_MODE_BACKGROUND_END 0x20000
 struct MEASUREITEMSTRUCT{UINT CtlType,CtlID,itemID,itemWidth,itemHeight;ULONG_PTR itemData;};
 int MapWindowPoints(HWND,HWND,POINT*,UINT);BOOL ValidateRect(HWND,const RECT*);int GetDlgCtrlID(HWND);BOOL DrawFocusRect(HDC,const RECT*);
-BOOL PlutoSetWindowPos(HWND h,HWND after,int x,int y,int w,int height,UINT flags);
 #define SetWindowPos(...) PlutoSetWindowPos(__VA_ARGS__)
 inline void*ShellExecuteW(HWND h,LPCWSTR verb,const char*file,LPCWSTR args,LPCWSTR folder,int show){auto path=vampWide(file?file:"");return ShellExecuteW(h,verb,path.c_str(),args,folder,show);}
 

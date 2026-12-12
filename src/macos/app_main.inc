@@ -14,7 +14,7 @@ int main(int argc,char**argv){@autoreleasepool{
         view->devices();
         auto deviceCombo=GetDlgItem(view->deviceWindow,101);
         RECT comboBounds{};
-        if(!GetClientRect(deviceCombo,&comboBounds)||comboBounds.bottom>64)
+        if(!deviceCombo || !GetClientRect(deviceCombo,&comboBounds) || comboBounds.bottom<16 || comboBounds.bottom>64)
             throw std::runtime_error("Core Audio device selector uses oversized control bounds");
         NSButton* refresh=(NSButton*)GetDlgItem(view->deviceWindow,105);
         NSButton* reconnect=(NSButton*)GetDlgItem(view->deviceWindow,107);

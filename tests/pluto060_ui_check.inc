@@ -9,7 +9,16 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         int sc=configureMixerSend(app->project,0,1,true);configureMixerSend(app->project,0,2,false);app->mode=3;
         auto paint=[&]{HDC dc=GetDC(app->window);app->paint(dc);ReleaseDC(app->window,dc);};
         auto capture=[&](const std::wstring&name){Bitmap image(app->paintBitmap,nullptr);UINT count=0,size=0;GetImageEncodersSize(&count,&size);std::vector<BYTE>data(size);auto encoders=(ImageCodecInfo*)data.data();GetImageEncoders(count,size,encoders);auto file=destination.parent_path()/L"pluto-previews"/(name+L".png");fs::create_directories(file.parent_path());for(UINT n=0;n<count;n++)if(!wcscmp(encoders[n].MimeType,L"image/png"))require(image.Save(file.c_str(),&encoders[n].Clsid,nullptr)==Ok,"Save UI preview");};
-        paint();capture(L"mixer-sidechain");bool port=false,knob=false;Hit gain{};
+        paint();capture(L"mixer-sidechain");
+        auto session=app->topMenuItem(0),help=app->topMenuItem(App::topMenuCount-1);
+        require(std::abs(session.x+help.x+help.w-app->width)<.01f,"Top menu group is centered");
+        app->mouseDown(help.x+help.w/2,help.y+help.h/2);paint();
+        require(app->openMenu==int(App::topMenuCount-1)&&app->menuDrop.x<=help.x&&
+                app->menuDrop.x+app->menuDrop.w<=app->width,"Help opens in bounds from the centered menu");
+        app->openMenu=-1;paint();
+        require(ui::translate(L"User Sounds")==L"Твои звуки"&&ui::translate(L"User Plugins")==L"Твои плагины","Personal library labels are localized");
+        report["centered_menu_and_personal_labels"]=true;
+        bool port=false,knob=false;Hit gain{};
         for(auto h:app->hits){if(h.action==MixerRoutePort&&h.index==1)port=true;if(h.action==SidechainGain&&h.index==0&&h.extra==sc){gain=h;knob=true;break;}}
         // The knob may precede the arrow in hit order, so inspect the arrow separately.
         for(auto h:app->hits)port|=h.action==MixerRoutePort&&h.index==1;

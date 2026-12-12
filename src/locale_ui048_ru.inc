@@ -194,7 +194,7 @@
 {L"Choose VST…",L"Файл VST…"},
 {L"VST Instrument…",L"Инструмент VST…"},{L"VST FX…",L"Эффект VST…"},
 {L"Rescan plugins",L"Обновить плагины"},{L"Find DAW folders",L"Найти папки DAW"},
-{L"Native instruments\nare not available yet.\nAdd VST instruments in\nUser Plugins.",L"Инструменты Vamp пока\nне выпущены. Добавьте\nVST2 / VST3 инструмент\nв User Plugins."},
+{L"Native instruments\nare not available yet.\nAdd VST instruments in\nUser Plugins.",L"Инструменты Vamp пока\nне выпущены. Добавьте\nVST2 / VST3 инструмент\nв «Твои плагины»."},
 {L"This plugin has no native Windows editor.",L"У этого плагина нет собственного окна."},
 {L"Maximum 16 plugins per channel",L"Максимум 16 плагинов на канал"},
 

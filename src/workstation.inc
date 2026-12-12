@@ -1,8 +1,31 @@
     void updateCanvasScroll(const RECT&){canvasScrollX=canvasScrollY=0;LONG style=GetWindowLongW(window,GWL_STYLE);if(style&(WS_HSCROLL|WS_VSCROLL))ShowScrollBar(window,SB_BOTH,FALSE);}
     void scrollCanvas(bool vertical,int code){SCROLLINFO info{sizeof info,SIF_ALL};GetScrollInfo(window,vertical?SB_VERT:SB_HORZ,&info);int next=info.nPos;if(code==SB_LINEUP)next-=40;if(code==SB_LINEDOWN)next+=40;if(code==SB_PAGEUP)next-=(int)info.nPage*.8;if(code==SB_PAGEDOWN)next+=(int)info.nPage*.8;if(code==SB_THUMBTRACK)next=info.nTrackPos;next=(int)clamp(next,0,std::max(0,info.nMax-(int)info.nPage+1));if(vertical)canvasScrollY=next;else canvasScrollX=next;SetScrollPos(window,vertical?SB_VERT:SB_HORZ,next,TRUE);InvalidateRect(window,nullptr,FALSE);}
     static Project emptyProject(){Project p;p.name="Untitled";p.tracks.resize(1);p.tracks[0].name="Track 1";return p;}
-    float topMenuWidth(int index)const{const float widths[]={72,72,104,72,62,102,102,86};return widths[index];}
-    void topMenu(Painter&p){float ox=canvasScrollX/scale,oy=canvasScrollY/scale+headerLift();p.fill({ox,oy-26,width,26},Color(255,17,15,23));p.line(ox,oy-1,width+ox,oy-1,Color(255,74,36,53));const wchar_t*names[]={L"SESSION",L"EDIT",L"SOURCES",L"PHRASES",L"VIEWS",L"SETTINGS",L"PROCESS",L"HELP"};float x=12+ox;for(int i=0;i<8;i++){float w=topMenuWidth(i);Rect r{x,oy-25,w,23};if(i==openMenu)p.fill(r,raised,3);p.text(names[i],r,10,i==openMenu?crimson:muted,true,1);addHit(MenuBar,r,i);x+=w+2;}p.text(L"VAMPDAW  /  THE NIGHT IS YOURS",{width-330+ox,oy-25,312,23},9,muted,false,2);}
+    static constexpr size_t topMenuCount=8;
+    Rect topMenuItem(size_t index)const{
+        constexpr std::array<float,topMenuCount> widths{72,72,104,72,62,102,102,86};
+        constexpr float gap=2;
+        float groupWidth=-gap;
+        for(float itemWidth:widths)groupWidth+=itemWidth+gap;
+        float x=(width-groupWidth)/2+canvasScrollX/scale;
+        for(size_t i=0;i<index;i++)x+=widths[i]+gap;
+        return {x,canvasScrollY/scale+headerLift()-25,widths[index],23};
+    }
+    void topMenu(Painter&p){
+        float ox=canvasScrollX/scale,oy=canvasScrollY/scale+headerLift();
+        p.fill({ox,oy-26,width,26},Color(255,17,15,23));
+        p.line(ox,oy-1,width+ox,oy-1,Color(255,74,36,53));
+        const wchar_t*names[]={L"SESSION",L"EDIT",L"SOURCES",L"PHRASES",L"VIEWS",L"SETTINGS",L"PROCESS",L"HELP"};
+        for(size_t i=0;i<topMenuCount;i++){
+            auto r=topMenuItem(i);bool active=int(i)==openMenu;
+            if(active)p.fill(r,raised,3);
+            p.text(names[i],r,10,active?crimson:muted,true,1);
+            addHit(MenuBar,r,int(i));
+        }
+        auto last=topMenuItem(topMenuCount-1);
+        float brandX=last.x+last.w+12,brandWidth=ox+width-18-brandX;
+        if(brandWidth>=190)p.text(L"VAMPDAW  /  THE NIGHT IS YOURS",{brandX,oy-25,brandWidth,23},9,muted,false,2);
+    }
     std::vector<CommandItem>commandsFor(int menu){switch(menu){
         case 0:return{{107,L"Locate project audio…",L""},{104,L"Project versions / A–B…",L""},{1,L"New project",L"Ctrl+Shift+N"},{2,L"Open…",L"Ctrl+O"},{95,L"Import project / FLP / ALS…",L""},{96,L"Last import report",L""},{3,L"Save",L"Ctrl+S"},{4,L"Save as…",L"Ctrl+Shift+S"},{7,L"Save new version",L"Ctrl+N"},{5,L"Export audio…",L"Ctrl+R"},{6,L"Export MIDI…",L"Ctrl+Shift+M"}};
         case 1:return{{10,L"Undo",L"Ctrl+Alt+Z"},{11,L"Redo",L"Ctrl+Y"},{12,L"Cut",L"Ctrl+X"},{13,L"Copy",L"Ctrl+C"},{14,L"Paste",L"Ctrl+V"},{15,L"Select all",L"Ctrl+A"},{16,L"Deselect",L"Ctrl+D"},{17,L"Delete",L"Delete"},{18,L"Delete track",L"Alt+Delete"},{19,L"Duplicate track with VST",L""}};
@@ -14,8 +37,8 @@
         case 8:return{{44,L"Sample Lab",L"Ctrl+E"},{92,L"Arranger",L""},{100,L"Night Desk / Song tools…",L""},{90,L"Project Pool / Patterns & Audio",L""}};
         default:return{{70,L"Keyboard shortcuts",L"F1"},{71,L"About VampDAW",L""},{72,L"Open user data folder",L""},{73,L"License / source code",L""}};
     }}
-    void showTopMenu(int menu){openMenu=menu;openCommands=commandsFor(menu);menuSelection=0;float x=12;for(int i=0;i<menu;i++)x+=topMenuWidth(i)+2;menuDrop={x+canvasScrollX/scale,1+canvasScrollY/scale+headerLift(),370,12.f+openCommands.size()*32};InvalidateRect(window,nullptr,FALSE);}
-    void menuOverlay(Painter&p){if(openMenu<0)return;hits.clear();topMenu(p);p.fill({menuDrop.x+4,menuDrop.y+5,menuDrop.w,menuDrop.h},Color(220,0,0,0),7);p.fill(menuDrop,Color(255,28,23,34),6);p.line(menuDrop.x+8,menuDrop.y,menuDrop.x+menuDrop.w-8,menuDrop.y,crimson);for(size_t i=0;i<openCommands.size();i++){Rect r{menuDrop.x+6,menuDrop.y+6+i*32,menuDrop.w-12,30};if((int)i==menuSelection)p.fill(r,raised,4);p.text(openCommands[i].text,{r.x+9,r.y,r.w-130,r.h},11,textColor);p.text(openCommands[i].shortcut,{r.x+r.w-128,r.y,119,r.h},10,muted,false,2);addHit(MenuCommand,r,openCommands[i].id);}}
+    void showTopMenu(int menu){openMenu=menu;openCommands=commandsFor(menu);menuSelection=0;menuDrop={0,1+canvasScrollY/scale+headerLift(),370,12.f+openCommands.size()*32};InvalidateRect(window,nullptr,FALSE);}
+    void menuOverlay(Painter&p){if(openMenu<0)return;hits.clear();topMenu(p);if(openMenu<int(topMenuCount)){auto tab=topMenuItem(openMenu);float left=canvasScrollX/scale;menuDrop.x=(float)clamp(tab.x,left+12,left+width-menuDrop.w-12);menuDrop.y=tab.y+tab.h+3;}p.fill({menuDrop.x+4,menuDrop.y+5,menuDrop.w,menuDrop.h},Color(220,0,0,0),7);p.fill(menuDrop,Color(255,28,23,34),6);p.line(menuDrop.x+8,menuDrop.y,menuDrop.x+menuDrop.w-8,menuDrop.y,crimson);for(size_t i=0;i<openCommands.size();i++){Rect r{menuDrop.x+6,menuDrop.y+6+i*32,menuDrop.w-12,30};if((int)i==menuSelection)p.fill(r,raised,4);p.text(openCommands[i].text,{r.x+9,r.y,r.w-130,r.h},11,textColor);p.text(openCommands[i].shortcut,{r.x+r.w-128,r.y,119,r.h},10,muted,false,2);addHit(MenuCommand,r,openCommands[i].id);}}
     void runCommand(int id){openMenu=-1;if(pianoToolbarCommand(id))return;switch(id){case 107:locateProjectAudio();break;case 100:openDesk(0);break;case 101:openDesk(0);break;case 102:openDesk(1);break;case 103:openDesk(2);break;case 104:openDesk(3);break;case 105:openDesk(4);break;case 106:openDesk(5);break;case 1:newProject(false);break;case 2:open();break;case 3:save();break;case 4:{auto before=projectPath;projectPath.clear();if(!save())projectPath=before;break;}case 7:{auto before=projectPath;projectPath=root/L"projects"/(vamp::wide(project.name)+L"-"+number(GetTickCount64())+L".vamp");if(!save())projectPath=before;break;}case 5:exportAudio();break;case 6:exportMidi();break;
         case 10:undo(false);break;case 11:undo(true);break;case 12:editorCommand('X');break;case 13:editorCommand('C');break;case 14:editorCommand('V');break;case 15:editorCommand('A');break;case 16:noteSelection.clear();clipSelection.clear();selectedNote=selectedClip=-1;break;case 17:key(VK_DELETE,true);break;
         case 95:chooseForeignProject();break;case 96:if(!lastImportReport.empty())ShellExecuteW(window,L"open",lastImportReport.c_str(),nullptr,nullptr,SW_SHOWNORMAL);break;case 18:deleteTrack(selected);break;case 19:duplicateTrack();break;case 20:addTracks();break;case 25:promptTrackCount();break;case 21:leftPanelVisible=true;browserVisible=true;browserTab=2;browserSub=0;refreshBrowser();break;case 22:leftPanelVisible=true;browserVisible=true;browserTab=2;browserSub=1;refreshBrowser();break;case 23:importWav();break;case 26:trackInputMenu(selected);break;case 24:addBrowserFolder(false);break;
