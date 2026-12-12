@@ -81,7 +81,8 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
                 app->mode=0;paint();
                 std::vector<Rect> playlistControls;
                 for(const auto&hit:app->hits){
-                    if(hit.rect.x<app->work.x||hit.rect.y<app->work.y||hit.rect.y>app->work.y+14)continue;
+                    if(hit.rect.x<app->work.x||hit.rect.x>=app->work.x+app->work.w||
+                       hit.rect.y<app->work.y||hit.rect.y>app->work.y+14)continue;
                     if(hit.action!=PlaylistCustomize&&hit.action!=AddTrack&&hit.action!=AddTrackCount&&
                        hit.action!=BarsUp&&hit.action!=ScalarSlider&&hit.action!=WorkflowTools&&
                        hit.action!=MaximizePane&&hit.action!=ClosePane)continue;
