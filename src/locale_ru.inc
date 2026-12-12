@@ -51,6 +51,7 @@
 {L"Select clips or a range on the timeline",L"Выдели клипы или диапазон на шкале времени"},
 {L"Cancel",L"Отмена"},
 {L"Select clips in the Playlist first",L"Сначала выдели клипы в плейлисте"},
+{L"Space: Play / Pause",L"Пробел — запуск / пауза"},
 {L"Select a range on the timeline first",L"Сначала выдели диапазон на шкале времени"},
 {L"Export saved: ",L"Экспорт сохранён: "},
 {L"Render cancelled; the previous file was preserved",L"Рендер отменён; прежний файл сохранён"},
@@ -960,7 +961,7 @@
 {L"Gain",L"Усиление"},
 {L"Mono",L"Моно"},
 
-{L"YOUR WORKSPACE",L"ВАШЕ РАБОЧЕЕ МЕСТО"},
+{L"YOUR WORKSPACE",L"ТВОЁ РАБОЧЕЕ МЕСТО"},
 {L"Open a panel from Views or use a shortcut",L"Откройте панель через Views или горячую клавишу"},
 {L"Restore panels · Ctrl+Shift+H",L"Вернуть панели · Ctrl+Shift+H"},
 {L"Show / hide inspector",L"Показать / скрыть инспектор"},

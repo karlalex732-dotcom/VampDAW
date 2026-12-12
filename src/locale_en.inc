@@ -322,7 +322,7 @@
 {L"Language / Язык",L"Language"},
 {L"Файлы восстановления каждого окна сохраняются отдельно в projects.\nПредсчёт записи: 1 или 2 такта. Аппаратная калибровка задержки пока недоступна.",L"Recovery files are stored separately for each window in projects.\nRecording count-in: 1 or 2 bars. Hardware latency calibration is not available yet."},
 
-{L"ВАШЕ РАБОЧЕЕ МЕСТО",L"YOUR WORKSPACE"},
+{L"ТВОЁ РАБОЧЕЕ МЕСТО",L"YOUR WORKSPACE"},
 {L"Откройте панель через Views или горячую клавишу",L"Open a panel from Views or use a shortcut"},
 {L"Вернуть панели · Ctrl+Shift+H",L"Restore panels · Ctrl+Shift+H"},
 {L"Показать / скрыть инспектор",L"Show / hide inspector"},

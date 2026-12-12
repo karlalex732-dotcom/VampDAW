@@ -14,7 +14,7 @@
 {L"New pattern",L"Новый паттерн"},
 {L"Replace active patterns",L"Заменить текущие"},
 {L"Replace active pattern",L"Заменить текущий"},
-{L"YOUR SAMPLES / choose a track or load an audio file",L"ВАШИ СЭМПЛЫ / выберите дорожку или загрузите аудиофайл"},
+{L"YOUR SAMPLES / choose a track or load an audio file",L"ТВОИ СЭМПЛЫ / выбери дорожку или загрузи аудиофайл"},
 {L"Kick",L"Бочка"},
 {L"Snare / clap",L"Снейр / хлопок"},
 {L"Closed hat",L"Закрытый хэт"},

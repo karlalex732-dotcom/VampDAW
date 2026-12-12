@@ -16,7 +16,12 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         require(app->openMenu==int(App::topMenuCount-1)&&app->menuDrop.x<=help.x&&
                 app->menuDrop.x+app->menuDrop.w<=app->width,"Help opens in bounds from the centered menu");
         app->openMenu=-1;paint();
-        require(ui::translate(L"User Sounds")==L"Твои звуки"&&ui::translate(L"User Plugins")==L"Твои плагины","Personal library labels are localized");
+        int language=ui::language;
+        ui::language=1;
+        require(ui::translate(L"User Sounds")==L"Твои звуки"&&ui::translate(L"User Plugins")==L"Твои плагины","Personal library labels are localized in Russian");
+        ui::language=0;
+        require(ui::translate(L"User Sounds")==L"Your Sounds"&&ui::translate(L"User Plugins")==L"Your Plugins","Personal library labels are localized in English");
+        ui::language=language;
         report["centered_menu_and_personal_labels"]=true;
         bool port=false,knob=false;Hit gain{};
         for(auto h:app->hits){if(h.action==MixerRoutePort&&h.index==1)port=true;if(h.action==SidechainGain&&h.index==0&&h.extra==sc){gain=h;knob=true;break;}}
