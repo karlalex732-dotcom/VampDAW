@@ -232,18 +232,33 @@ struct App{
     #include "piano_toolbar.inc"
     #include "piano_keyboard.inc"
     __attribute__((noinline)) void paint(HDC dc){
-        ++paintCalls;
         LARGE_INTEGER phaseStart{},phaseFrequency{};if(profileUi){paintPhases.fill(0);QueryPerformanceCounter(&phaseStart);QueryPerformanceFrequency(&phaseFrequency);}auto phase=[&](int i){if(profileUi){LARGE_INTEGER now;QueryPerformanceCounter(&now);paintPhases[i]+=(now.QuadPart-phaseStart.QuadPart)*1000./phaseFrequency.QuadPart;phaseStart=now;}};
-        RECT client;GetClientRect(window,&client);float minimumWidth=std::max(1180.f,browserWidth+inspectorWidth+686);scale=std::min({GetDpiForWindow(window)/96.f*float(uiZoom),client.right/minimumWidth,client.bottom/816.f});width=client.right/scale;height=client.bottom/scale-26+headerLift();mixerDockHeight=(float)clamp(mixerDockHeight,90,std::max(90.f,height-523));updateCanvasScroll(client);
-        ensureBackBuffer(dc,client.right,client.bottom);HDC buffer=paintBuffer;
-        paintResources.trim();{Bitmap surface(paintW,paintH,paintW*4,PixelFormat32bppPARGB,paintPixels);Graphics graphics(&surface);graphics.Clear(bg);graphics.ScaleTransform(scale,scale);graphics.TranslateTransform(-canvasScrollX/scale,26-canvasScrollY/scale);Painter p(graphics,fonts,&paintResources);hits.clear();navBars.clear();mixerStrips.fill(Rect{});mixerFxAreas.fill(Rect{});
+        RECT client{};
+        if(!dc||!GetClientRect(window,&client)||client.right<=0||client.bottom<=0)return;
+        ++paintCalls;
+        float minimumWidth=std::max(1180.f,browserWidth+inspectorWidth+686);scale=std::min({GetDpiForWindow(window)/96.f*float(uiZoom),client.right/minimumWidth,client.bottom/816.f});width=client.right/scale;height=client.bottom/scale-26+headerLift();mixerDockHeight=(float)clamp(mixerDockHeight,90,std::max(90.f,height-523));updateCanvasScroll(client);
+        paintResources.trim();
+        {
+#ifdef __APPLE__
+            Graphics graphics(dc);
+#else
+            ensureBackBuffer(dc,client.right,client.bottom);
+            Bitmap surface(paintW,paintH,paintW*4,PixelFormat32bppPARGB,paintPixels);
+            Graphics graphics(&surface);
+#endif
+            graphics.Clear(bg);graphics.ScaleTransform(scale,scale);graphics.TranslateTransform(-canvasScrollX/scale,26-canvasScrollY/scale);Painter p(graphics,fonts,&paintResources);hits.clear();navBars.clear();mixerStrips.fill(Rect{});mixerFxAreas.fill(Rect{});
             header(p);phase(0);graphics.TranslateTransform(0,-headerLift());float left=leftPanelVisible?(browserVisible?browserWidth:std::min(browserWidth,196.f)):4,right=inspectorVisible?inspectorWidth:0;arrangement=piano=velocity=autoLane=automationPlot=audioWave=instrumentDrop=browserList={};work=editorWorkArea();sizeEditorWork();
             if(maximizedPane<5||maximizedPane>6)paintSpaceBackdrop(p,work);
             if(maximizedPane==5)browserPanel(p,width-24);else if(maximizedPane==6)inspector(p,12,width-24);else{
             if(maximizedPane<0){if(leftPanelVisible){if(browserVisible)browserPanel(p,left);else sidebar(p,left);}if(inspectorVisible)inspector(p,width-right-14,right);}
             phase(1);if(!editorVisible)emptyWorkspace(p);else if(mode==0)playlist(p);else if(mode==1)pianoRoll(p);else if(mode==2)sequencer(p);else if(mode==4)audioEditor(p);else if(mode==7)automationEditor(p);else if(mode==9)arrangerView(p);else mixer(p,false);phase(2);
             if(maximizedPane<0)panelSplitters(p);}cinemaPanels(p);navigationChrome(p);editorResizeChrome(p);topMenu(p);phase(3);menuOverlay(p);settingsOverlay(p);exportOverlay(p);drawLaunchOrbit(p);browserDragPreview(p);pluginDragPreview(p);generatorOverlay(p);deskOverlay(p);colorPalette(p);cinemaModals(p);drawHover(p);phase(4);footer(p);toolHint(p);phase(5);
-        }syncStemPanel();BitBlt(dc,0,0,client.right,client.bottom,buffer,0,0,SRCCOPY);phase(6);
+        }
+        syncStemPanel();
+#ifndef __APPLE__
+        BitBlt(dc,0,0,client.right,client.bottom,paintBuffer,0,0,SRCCOPY);
+#endif
+        phase(6);
     }
     void header(Painter&p){const float lift=headerLift(),barHeight=81-lift,y=transportCompact?5.f:13.f,h=transportCompact?29.f:36.f;headerHitOffset=lift;p.fill({0,0,width,barHeight},panel);p.line(0,barHeight,width,barHeight,lineColor);
         p.bat(36,transportCompact?16.f:28.f,.55f,crimson);p.text(L"PLUTO",{59,transportCompact?2.f:10.f,132,30},19,textColor,true);if(!transportCompact)p.text(L"0.6.0",{60,40,142,16},8,muted);
@@ -549,7 +564,23 @@ if(a->desiredAudio.rfind(L"asio:",0)==0&&a->engine.state==1)a->engine.requestAsi
     #include "arrangement.inc"
     #include "export_dialog.inc"
     static LRESULT CALLBACK windowProc(HWND h,UINT message,WPARAM w,LPARAM l){auto*a=(App*)GetWindowLongPtrW(h,GWLP_USERDATA);if(message==WM_NCCREATE){a=(App*)((CREATESTRUCTW*)l)->lpCreateParams;a->window=h;SetWindowLongPtrW(h,GWLP_USERDATA,(LONG_PTR)a);}if(!a)return DefWindowProcW(h,message,w,l);
-        switch(message){case WM_ERASEBKGND:return 1;case WM_PAINT:{if(!a->framePacer.allowPaint()){ValidateRect(h,nullptr);a->framePacer.acknowledge();return 0;}PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);a->paint(dc);EndPaint(h,&ps);a->framePacer.paintComplete();return 0;}case FramePulseMessage:{if(IsWindowVisible(h)&&!IsIconic(h))InvalidateRect(h,nullptr,FALSE);else a->framePacer.acknowledge();return 0;}
+        switch(message){case WM_ERASEBKGND:return 1;
+            case WM_PAINT:{
+#ifndef __APPLE__
+                if(!a->framePacer.allowPaint()){ValidateRect(h,nullptr);a->framePacer.acknowledge();return 0;}
+                PAINTSTRUCT ps{};
+                HDC dc=BeginPaint(h,&ps);
+                a->paint(dc);
+                EndPaint(h,&ps);
+#else
+                // SWELL passes the active AppKit drawing context with WM_PAINT.
+                HDC dc=reinterpret_cast<HDC>(w);
+                if(dc&&SWELL_GetCtxGC(dc))a->paint(dc);
+#endif
+                a->framePacer.paintComplete();
+                return 0;
+            }
+            case FramePulseMessage:{if(IsWindowVisible(h)&&!IsIconic(h))InvalidateRect(h,nullptr,FALSE);else a->framePacer.acknowledge();return 0;}
             case WM_DROPFILES:{HDROP drop=(HDROP)w;POINT point{};DragQueryPoint(drop,&point);wchar_t path[32768]{};if(DragQueryFileW(drop,0,path,32768))a->dropFile(path,(point.x+a->canvasScrollX)/a->scale,(point.y+a->canvasScrollY)/a->scale-26+a->headerLift());DragFinish(drop);return 0;}case WM_HSCROLL:a->scrollCanvas(false,LOWORD(w));return 0;case WM_VSCROLL:a->scrollCanvas(true,LOWORD(w));return 0;case WM_SIZE:InvalidateRect(h,nullptr,FALSE);return 0;case WM_GETMINMAXINFO:{auto*m=(MINMAXINFO*)l;m->ptMinTrackSize={980,640};return 0;}
             case WM_LBUTTONDOWN:a->mouseDown((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-26+a->headerLift());return 0;
             case WM_LBUTTONDBLCLK:a->mouseDown((GET_X_LPARAM(l)+a->canvasScrollX)/a->scale,(GET_Y_LPARAM(l)+a->canvasScrollY)/a->scale-26+a->headerLift(),false,true);return 0;
@@ -566,8 +597,21 @@ if(a->desiredAudio.rfind(L"asio:",0)==0&&a->engine.state==1)a->engine.requestAsi
     int run(HINSTANCE instance,const fs::path&initial={}){if(paths.installed){installedMutex=CreateMutexW(nullptr,FALSE,L"Local\\VampDAW.Alpha.Installed");if(!installedMutex)throw std::runtime_error("Cannot create installed application mutex");if(GetLastError()==ERROR_ALREADY_EXISTS){MessageBoxW(nullptr,L"VampDAW уже запущена. Переключитесь в открытое окно программы.",L"VampDAW",MB_OK);return 0;}}paths.prepare();GdiplusStartupInput input;GdiplusStartup(&gdipToken,&input,nullptr);loadDracula();paintResources.planet=draculaPortrait.get();loadSettings();applyTheme();if(!soundRootsConfigured)soundRoots.push_back(root/L"User Sounds");fs::create_directories(root/L"User Sounds");fs::create_directories(root/L"User Plugins");if(!pluginRootsConfigured)pluginRoots.push_back(root/L"User Plugins");settingsStore.initialize(settingsJson());loadCachedPluginCatalog();
         WNDCLASSEXW cls{sizeof cls};cls.style=CS_DBLCLKS;cls.lpfnWndProc=windowProc;cls.hInstance=instance;cls.hCursor=LoadCursorW(nullptr,IDC_ARROW);cls.lpszClassName=L"VampDAW.Main";cls.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(101));cls.hIconSm=cls.hIcon;RegisterClassExW(&cls);
         window=CreateWindowExW(WS_EX_ACCEPTFILES,cls.lpszClassName,L"VampDAW — Untitled / Alpha 0.6.0",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,1480,900,nullptr,nullptr,instance,this);
+        if(!window)throw std::runtime_error("Cannot create the Pluto window");
         BOOL dark=TRUE;DwmSetWindowAttribute(window,20,&dark,sizeof dark);COLORREF caption=RGB(22,21,29);DwmSetWindowAttribute(window,35,&caption,sizeof caption);scale=GetDpiForWindow(window)/96.f;
-        engine.hostWindow=window;startupLoading=true;introTime=GetTickCount64();ShowWindow(window,SW_SHOWMAXIMIZED);UpdateWindow(window);{LoadingOperation startup(*this,L"Starting VampDAW");if(!initial.empty()){publish();beginProjectLoad(initial);}else publish();connectMidi();SetWindowTextW(window,(L"VampDAW — "+vamp::wide(project.name)+L" / Alpha 0.6.0").c_str());refreshBrowser();startupLoading=false;if(GetTickCount64()-introTime>2200)introTime=GetTickCount64()-2200;}framePacer.start(window,frameLimit);SetTimer(window,1,33,nullptr);SetTimer(window,2,2000,nullptr);ShowWindow(window,SW_SHOWMAXIMIZED);UpdateWindow(window);
+        engine.hostWindow=window;startupLoading=true;introTime=GetTickCount64();
+#ifdef __APPLE__
+        ui::styleNativePanel(window);
+        vamp::mac::showMainWindow(window);
+#else
+        ShowWindow(window,SW_SHOWMAXIMIZED);UpdateWindow(window);
+#endif
+        {LoadingOperation startup(*this,L"Starting VampDAW");if(!initial.empty()){publish();beginProjectLoad(initial);}else publish();connectMidi();SetWindowTextW(window,(L"VampDAW — "+vamp::wide(project.name)+L" / Alpha 0.6.0").c_str());refreshBrowser();startupLoading=false;if(GetTickCount64()-introTime>2200)introTime=GetTickCount64()-2200;}framePacer.start(window,frameLimit);SetTimer(window,1,33,nullptr);SetTimer(window,2,2000,nullptr);
+#ifdef __APPLE__
+        InvalidateRect(window,nullptr,FALSE);
+#else
+        ShowWindow(window,SW_SHOWMAXIMIZED);UpdateWindow(window);
+#endif
         MSG message;while(GetMessageW(&message,nullptr,0,0)>0){if(pluginPickerWindow&&IsWindowVisible(pluginPickerWindow)&&(message.hwnd==pluginPickerWindow||IsChild(pluginPickerWindow,message.hwnd))){if(message.message==WM_KEYDOWN&&message.wParam==VK_ESCAPE){SendMessageW(pluginPickerWindow,WM_CLOSE,0,0);continue;}if(message.message==WM_KEYDOWN&&message.wParam==VK_RETURN){pickerLoadPlugin();continue;}if(IsDialogMessageW(pluginPickerWindow,&message))continue;}if(message.message==WM_KEYDOWN&&message.wParam==VK_F12){closeAllPanes();continue;}if(message.message==WM_KEYDOWN&&message.wParam==VK_ESCAPE&&((deviceWindow&&(message.hwnd==deviceWindow||IsChild(deviceWindow,message.hwnd)))||(aggregateWindow&&(message.hwnd==aggregateWindow||IsChild(aggregateWindow,message.hwnd))))){SendMessageW(deviceWindow&&(message.hwnd==deviceWindow||IsChild(deviceWindow,message.hwnd))?deviceWindow:aggregateWindow,WM_CLOSE,0,0);continue;}if(message.message==WM_KEYDOWN&&message.wParam==VK_ESCAPE){HWND extra=nullptr;for(HWND candidate:{stemWindow,poolWindow})if(candidate&&(message.hwnd==candidate||IsChild(candidate,message.hwnd)))extra=candidate;if(extra){SendMessageW(extra,WM_CLOSE,0,0);continue;}}if(themeWindow&&IsWindowVisible(themeWindow)&&(message.hwnd==themeWindow||IsChild(themeWindow,message.hwnd))){if(message.message==WM_KEYDOWN&&message.wParam==VK_ESCAPE){closeThemeEditor(false);continue;}if(IsDialogMessageW(themeWindow,&message))continue;}if(poolWindow&&IsWindowVisible(poolWindow)&&(message.hwnd==poolWindow||IsChild(poolWindow,message.hwnd))){if(poolKey(message))continue;if(IsDialogMessageW(poolWindow,&message))continue;}if(stemWindow&&message.hwnd==stemWindow&&message.message==WM_KEYDOWN){TranslateMessage(&message);DispatchMessageW(&message);continue;}if(stemWindow&&IsWindowVisible(stemWindow)&&(message.hwnd==stemWindow||IsChild(stemWindow,message.hwnd))&&IsDialogMessageW(stemWindow,&message))continue;if(deviceWindow&&IsDialogMessageW(deviceWindow,&message))continue;if(controllerWindow&&IsWindowVisible(controllerWindow)&&(message.hwnd==controllerWindow||IsChild(controllerWindow,message.hwnd))&&IsDialogMessageW(controllerWindow,&message))continue;if(aggregateWindow&&IsDialogMessageW(aggregateWindow,&message))continue;TranslateMessage(&message);DispatchMessageW(&message);}return(int)message.wParam;
     }
 };

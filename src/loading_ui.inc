@@ -47,7 +47,16 @@
         if(!transition&&now-lastLoadingPaint<33)return;
         // Synchronous jobs cannot pump messages safely. Present a completed strip,
         // never its background/text/progress as separate visible drawing commands.
+#ifdef __APPLE__
+        RECT client{};
+        GetClientRect(window,&client);
+        auto bounds=loadingFooterRect(client);
+        InvalidateRect(window,&bounds,FALSE);
+        loadingWasActive=active;
+        lastLoadingPaint=now;
+#else
         HDC dc=GetDC(window);if(!dc)return;bool painted=paintLoadingUpdate(dc);ReleaseDC(window,dc);
         if(painted){loadingWasActive=active;lastLoadingPaint=now;}else{RECT client{};GetClientRect(window,&client);auto bounds=loadingFooterRect(client);InvalidateRect(window,&bounds,FALSE);}
+#endif
     }
     struct LoadingOperation{App&app;uint64_t id;LoadingOperation(App&a,const std::wstring&title,const std::wstring&detail=L""):app(a),id(++a.loadingId){app.loadingTasks.push_back({id,title,detail,-1});app.refreshLoading();}~LoadingOperation(){app.loadingTasks.erase(std::remove_if(app.loadingTasks.begin(),app.loadingTasks.end(),[&](const auto&t){return t.id==id;}),app.loadingTasks.end());app.refreshLoading();}void update(const std::wstring&detail,double progress=-1){for(auto&t:app.loadingTasks)if(t.id==id){t.detail=detail;t.progress=progress;}app.refreshLoading();}LoadingOperation(const LoadingOperation&)=delete;};

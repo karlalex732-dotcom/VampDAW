@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native-arm64:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -19,6 +19,8 @@ jobs:
       - name: Check native architecture
         run: |
           test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 27
+          sw_vers
           xcodebuild -version
       - uses: actions/cache/restore@v6
         id: encoder-cache
@@ -48,6 +50,23 @@ jobs:
             cat build/macos-ui-crash.log
             exit 1
           }
+      - name: Verify the visible startup frame
+        run: |
+          python3 -m venv build/screenshot-python
+          build/screenshot-python/bin/pip --quiet install Pillow
+          build/screenshot-python/bin/python - <<'PY'
+          from PIL import Image
+          startup = Image.open("build/macos-ui/startup.png").convert("RGB")
+          width, height = startup.size
+          assert width >= 640 and height >= 480, startup.size
+          header = startup.crop((0, 0, width, int(height * 0.16)))
+          pixels = list(header.getdata())
+          dark_blue = sum(b > r + 8 and r < 50 and b < 90 for r, g, b in pixels)
+          bright = sum(min(r, g, b) > 160 for r, g, b in pixels)
+          assert dark_blue > len(pixels) * 0.4 and bright > 64, (
+              "Pluto's first main window is gray, blank, or missing controls", dark_blue, bright
+          )
+          PY
       - name: Audio encoders
         if: steps.encoder-cache.outputs.cache-hit != 'true'
         run: bash packaging/macos/build-codecs.sh > build/macos-codecs.log 2>&1

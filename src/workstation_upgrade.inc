@@ -17,8 +17,7 @@
     bool tempoAutomation=false,automationInlineGesture=false;Rect automationGesturePlot{};double automationGestureStart=0,automationGestureSpan=32;
     std::vector<vamp::Point>automationGestureBefore;double automationAnchorBeat=0;float automationAnchorValue=0;
 #ifdef __APPLE__
-    void releaseBackBuffer(){if(paintBuffer)SWELL_DeleteGfxContext(paintBuffer);paintBuffer=nullptr;paintBitmap=nullptr;paintPixels=nullptr;paintW=paintH=0;}
-    void ensureBackBuffer(HDC dc,int w,int h){if(paintBuffer&&paintW==w&&paintH==h)return;releaseBackBuffer();paintBuffer=SWELL_CreateMemContext(dc,w,h);if(!paintBuffer)throw std::runtime_error("Cannot allocate Quartz editor buffer");paintPixels=static_cast<BYTE*>(SWELL_GetCtxFrameBuffer(paintBuffer));paintW=w;paintH=h;}
+    void releaseBackBuffer(){}
 #else
     void releaseBackBuffer(){if(paintBuffer){SelectObject(paintBuffer,paintPrevious);DeleteObject(paintBitmap);DeleteDC(paintBuffer);}paintBuffer=nullptr;paintBitmap=nullptr;paintPixels=nullptr;paintW=paintH=0;}
     void ensureBackBuffer(HDC dc,int w,int h){if(paintBuffer&&paintW==w&&paintH==h)return;releaseBackBuffer();paintBuffer=CreateCompatibleDC(dc);paintBitmap=createPaintBitmap(dc,w,h,(void**)&paintPixels);if(!paintBuffer||!paintBitmap||!paintPixels){releaseBackBuffer();throw std::runtime_error("Cannot allocate the UI drawing buffer");}paintPrevious=SelectObject(paintBuffer,paintBitmap);paintW=w;paintH=h;}
