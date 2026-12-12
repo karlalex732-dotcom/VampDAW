@@ -51,14 +51,26 @@
         if(action==SidechainLinkMenu||action==WorkflowTools||action==PianoToolbarMenu)text.clear();
         if(action==PianoSnap&&text.rfind(L"Snap: ",0)==0)text.erase(0,6);
         if(action==BrowserSearch&&text.rfind(L"⌕ ",0)==0)text.erase(0,2);
-        float font=r.h<=22?10.f:r.h<32?11.f:13.f,pad=r.w>=100?12.f:r.w>=54?8.f:4.f;
-        Rect body{r.x+pad,r.y+offset,std::max(0.f,r.w-pad*2),r.h};
-        if(caret){ui::drawPreviewIcon(p.g,{r.x+r.w-23,r.y+offset,15,r.h},ui::ButtonIcon::ChevronDown,nativeInk);body.w=std::max(0.f,r.x+r.w-27-body.x);}
-        if(icon!=ui::ButtonIcon::None){
-            if(text.empty()){ui::drawPreviewIcon(p.g,{r.x,r.y+offset,r.w,r.h},icon,nativeInk);addHit(action,r,index,0,label);return;}
-            auto localized=ui::actionCaption(ui::translate(text));float measured=p.labelWidth(localized,font);float group=measured+22;
-            if(body.w>=group){float left=body.x+(body.w-group)*.5f;ui::drawPreviewIcon(p.g,{left,body.y,15,body.h},icon,nativeInk);buttonLabel(p,localized,{left+22,body.y,measured+2.f,body.h},font,ink,0,false);}
-            else buttonLabel(p,text,body,font,ink);
-        }else buttonLabel(p,text,body,font,ink);
+        const float font=r.h<=22?10.f:r.h<32?11.f:13.f;
+        const float pad=r.w>=100?12.f:r.w>=54?8.f:4.f;
+        const auto caption=ui::actionCaption(ui::translate(text));
+        constexpr float gap=5,iconSize=15,caretSize=11;
+        const float available=std::max(0.f,r.w-2*pad);
+        const float measured=p.labelWidth(caption,font);
+        float prefix=icon!=ui::ButtonIcon::None?iconSize+gap:0;
+        const float suffix=caret?caretSize+gap:0;
+        if(!caption.empty()&&prefix>0&&measured+prefix+suffix>available)prefix=0;
+        const float captionWidth=std::min(measured+2,std::max(0.f,available-prefix-suffix));
+        if(caption.empty()&&icon!=ui::ButtonIcon::None)
+            ui::drawPreviewIcon(p.g,{r.x,r.y+offset,r.w,r.h},icon,nativeInk);
+        else{
+            float x=r.x+(r.w-prefix-suffix-captionWidth)*.5f;
+            if(prefix>0){
+                ui::drawPreviewIcon(p.g,{x,r.y+offset,iconSize,r.h},icon,nativeInk,iconSize);
+                x+=prefix;
+            }
+            buttonLabel(p,caption,{x,r.y+offset,captionWidth,r.h},font,ink,1,false);
+            if(caret)ui::drawPreviewIcon(p.g,{x+captionWidth+gap,r.y+offset,caretSize,r.h},ui::ButtonIcon::ChevronDown,nativeInk,caretSize);
+        }
         addHit(action,r,index,0,label);
     }

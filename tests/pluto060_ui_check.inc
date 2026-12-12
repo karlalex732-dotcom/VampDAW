@@ -78,6 +78,17 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
                 }
                 require(pianoControls.size()==5,"Piano navigation row has all controls");
                 if(size<2&&compact)capture(L"compact-piano-"+std::to_wstring(designWidths[size])+L"-"+std::to_wstring(locale));
+                app->mode=0;paint();
+                std::vector<Rect> playlistControls;
+                for(const auto&hit:app->hits){
+                    if(hit.rect.x<app->work.x||hit.rect.y<app->work.y||hit.rect.y>app->work.y+14)continue;
+                    if(hit.action!=PlaylistCustomize&&hit.action!=AddTrack&&hit.action!=AddTrackCount&&
+                       hit.action!=BarsUp&&hit.action!=ScalarSlider&&hit.action!=WorkflowTools&&
+                       hit.action!=MaximizePane&&hit.action!=ClosePane)continue;
+                    for(Rect other:playlistControls)require(!overlap(hit.rect,other),"Playlist zoom, bars and track controls do not overlap");
+                    playlistControls.push_back(hit.rect);
+                }
+                require(playlistControls.size()==10,"Top playlist row shows all its controls");
                 for(bool settings:{true,false}){
                     app->settingsOpen=settings;app->exportSettingsOpen=!settings;paint();
                     for(const auto&hit:app->hits)require(hit.rect.x>=0&&hit.rect.x+hit.rect.w<=app->width&&hit.rect.y>=0&&hit.rect.y+hit.rect.h<=app->height,"Modal control fits the workspace");

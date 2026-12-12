@@ -78,6 +78,10 @@ lines=['#pragma once','#include <windows.h>','#include <gdiplus.h>','#include <a
     'switch(icon){']
 for name,nodes in icons.items():
     lines.append('case ButtonIcon::'+name+':{')
+    if name in pluto_paths:
+        points=[(x,y) for _, coords in path_commands(pluto_paths[name]) for x,y in zip(coords[::2],coords[1::2])]
+        xs,ys=zip(*points)
+        lines.append('g.TranslateTransform('+pt((12-(min(xs)+max(xs))/2,12-(min(ys)+max(ys))/2))+');')
     for tag,attrs in nodes:
         if tag=='path':
             lines.append('{Gdiplus::GraphicsPath path;')

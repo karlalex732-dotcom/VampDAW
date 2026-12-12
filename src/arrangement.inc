@@ -5,9 +5,26 @@
         double length=patternLength(t,c.pattern),first=c.beat-std::fmod(c.patternOffset,length),visibleA=std::max(c.beat,viewStart-2/unit),visibleB=std::min(c.beat+c.length,viewStart+visibleBars*4+2/unit),tail=length;const auto&notes=patternNotes(t,c.pattern);for(const auto&n:notes)if(!n.muted)tail=std::max(tail,n.beat+n.length);for(double base=first+std::max(0.,std::floor((visibleA-first-tail)/length))*length;base<visibleB;base+=length){for(auto&n:notes){double beat=base+n.beat,end=std::min(beat+n.length,c.beat+c.length);if(end<visibleA||beat>visibleB||n.muted)continue;float xx=arrangement.x+(float)(std::max(beat,c.beat)-viewStart)*unit,yy=r.y+r.h-4-(n.pitch%24)*std::max(.25f,(r.h-17)/24);if(xx>arrangement.x+arrangement.w)continue;p.line(xx,yy,std::min(arrangement.x+(float)(end-viewStart)*unit,start+w-2),yy,color,1.2f);}}
     }
     float playlistHeaderWidth()const{return 150+60*(float)playlistZoomX;}
-    void playlist(Painter&p){refreshProjectRows();float sliderW=std::max(75.f,std::min(119.f,(work.w-205)/4));
-        scalar(p,{work.x,work.y-3,sliderW,30},1,playlistZoomX,L"H Zoom "+number(playlistZoomX*100)+L"%");scalar(p,{work.x+sliderW+9,work.y-3,sliderW,30},2,playlistZoomY,L"V Zoom "+number(playlistZoomY*100)+L"%");scalar(p,{work.x+2*(sliderW+9),work.y-3,sliderW,30},3,std::log(waveformZoom)/std::log(16.),L"Wave "+number(waveformZoom,1)+L"×");button(p,L"Tools ▾",{work.x+3*(sliderW+9),work.y,69,24},PlaylistCustomize);
-        button(p,L"+",{work.x+3*(sliderW+9)+77,work.y,26,24},AddTrack);button(p,d(L"Add tracks",L"Добавить дорожки"),{work.x+3*(sliderW+9)+108,work.y,31,24},AddTrackCount);button(p,number(project.bars)+L" bars",{editorHeaderRight()-100,work.y,100,24},BarsUp);
+    void playlist(Painter&p){
+        refreshProjectRows();
+        constexpr float zoomGap=9,barWidth=100,toolbarGap=8;
+        constexpr float toolWidth=69,addWidth=26,countWidth=31;
+        const float barX=editorHeaderRight()-barWidth;
+        const float available=barX-work.x-(toolWidth+addWidth+countWidth+3*toolbarGap);
+        const float zoomWidth=std::min(119.f,(available-3*zoomGap)/3);
+        float controlX=work.x;
+        scalar(p,{controlX,work.y-3,zoomWidth,30},1,playlistZoomX,L"H Zoom "+number(playlistZoomX*100)+L"%");
+        controlX+=zoomWidth+zoomGap;
+        scalar(p,{controlX,work.y-3,zoomWidth,30},2,playlistZoomY,L"V Zoom "+number(playlistZoomY*100)+L"%");
+        controlX+=zoomWidth+zoomGap;
+        scalar(p,{controlX,work.y-3,zoomWidth,30},3,std::log(waveformZoom)/std::log(16.),L"Wave "+number(waveformZoom,1)+L"×");
+        controlX+=zoomWidth+zoomGap;
+        button(p,L"Tools ▾",{controlX,work.y,toolWidth,24},PlaylistCustomize);
+        controlX+=toolWidth+toolbarGap;
+        button(p,L"+",{controlX,work.y,addWidth,24},AddTrack);
+        controlX+=addWidth+toolbarGap;
+        button(p,d(L"Add tracks",L"Добавить дорожки"),{controlX,work.y,countWidth,24},AddTrackCount);
+        button(p,number(project.bars)+L" bars",{barX,work.y,barWidth,24},BarsUp);
         bool narrow=work.w<750;float y=work.y+33,x=work.x;int visible=0;for(int i=0;i<7;i++)if(playlistToolMask&(1u<<i)){if(playlistTwoRows&&visible==4){y+=27;x=work.x;}button(p,L"",{x,y,24,23},PianoTool,tool==i,i);x+=27;visible++;}
         if(playlistTwoRows){y=work.y+33;x=work.x+4*27+9;}else x+=6;
         std::wstring snap=snapping?(snapStep>=4?L"1 bar":L"1/"+number(4/snapStep)):L"Off";button(p,snap+L" ▾",{x,y,69,23},PianoSnap,snapping);x+=74;
