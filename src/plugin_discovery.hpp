@@ -3,7 +3,7 @@
 #include <set>
 #include <cwctype>
 #include <sstream>
-namespace vamp {
+namespace pluto {
 inline std::wstring pluginPathKey(const fs::path& path){auto key=path.lexically_normal().wstring();std::replace(key.begin(),key.end(),L'/',L'\\');while(key.size()>3&&key.back()==L'\\')key.pop_back();std::transform(key.begin(),key.end(),key.begin(),::towlower);return key;}
 struct DiscoveredPluginFolder{fs::path path;std::wstring source;};
 inline std::wstring trimPluginPath(std::wstring s){auto a=s.find_first_not_of(L" \t\r\n\"'");if(a==s.npos)return{};s=s.substr(a,s.find_last_not_of(L" \t\r\n\"'")-a+1);for(auto pair:{std::pair<const wchar_t*,const wchar_t*>{L"&amp;",L"&"},{L"&quot;",L"\""},{L"&apos;",L"'"},{L"&lt;",L"<"},{L"&gt;",L">"}}){size_t at=0;while((at=s.find(pair.first,at))!=s.npos){s.replace(at,wcslen(pair.first),pair.second);at+=wcslen(pair.second);}}return s;}

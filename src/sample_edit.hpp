@@ -1,6 +1,6 @@
 #pragma once
 #include "model.hpp"
-namespace vamp {
+namespace pluto {
 enum class SampleEdit{Trim,Delete,Silence,Reverse,Normalize,FadeIn,FadeOut,RemoveDC,Gain};
 std::shared_ptr<Sample>editSample(const Sample&source,SampleEdit action,size_t first,size_t last,double value=1);
 std::shared_ptr<Sample>extractSample(const Sample&source,size_t first,size_t last);

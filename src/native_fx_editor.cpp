@@ -2,7 +2,7 @@
 #include "brand_artwork.hpp"
 #include "native_window_style.hpp"
 #include "native_popup.hpp"
-#define TrackPopupMenu vamp::ui::trackPopupMenu
+#define TrackPopupMenu pluto::ui::trackPopupMenu
 #include "window_lifecycle.hpp"
 #include "native_fx.hpp"
 #include "localization.hpp"
@@ -18,7 +18,7 @@
 #include "native_biquad.hpp"
 #include <gdiplus.h>
 #include <dwmapi.h>
-namespace vamp {
+namespace pluto {
 namespace {
 const COLORREF&background=ui::nativePalette.panel,&panelColor=ui::nativePalette.field,&accent=ui::nativePalette.accent,&ink=ui::nativePalette.text,&mutedInk=ui::nativePalette.muted;
 std::wstring numberFx(double value,int digits=1){std::wostringstream s;s<<std::fixed<<std::setprecision(digits)<<value;return s.str();}
@@ -58,7 +58,20 @@ struct LayoutFx {
     LayoutFx(HWND window,double scale,int kind):zoom(scale){RECT r;GetClientRect(window,&r);w=r.right;h=r.bottom;cols=(int)clamp(w/(240*scale),1,4);row=(int)(64*scale);header=(int)((kind==29?242:kind==31?160:142)*scale);}
     RECT rect(int index,int scroll)const{int cw=(w-32)/cols,c=index%cols,r=index/cols;return{16+c*cw,header+r*row-scroll,16+(c+1)*cw-10,header+(r+1)*row-10-scroll};}
 };
-fs::path presetFile(HWND owner,bool save){wchar_t file[32768]{};OPENFILENAMEW ofn{sizeof ofn};ofn.hwndOwner=owner;ofn.lpstrFilter=ui::language?L"Пресет эффекта Pluto (*.vampreset)\0*.vampreset\0\0":L"Pluto effect preset (*.vampreset)\0*.vampreset\0\0";ofn.lpstrFile=file;ofn.nMaxFile=32768;ofn.lpstrDefExt=L"vampreset";ofn.Flags=OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST|(save?OFN_OVERWRITEPROMPT:OFN_FILEMUSTEXIST);return(save?GetSaveFileNameW(&ofn):GetOpenFileNameW(&ofn))?fs::path(file):fs::path{};}
+fs::path presetFile(HWND owner,bool save){
+    wchar_t file[32768]{};OPENFILENAMEW ofn{sizeof ofn};ofn.hwndOwner=owner;
+    std::wstring filter=ui::language?L"Пресет эффекта Pluto (*.plutopreset)":L"Pluto effect preset (*.plutopreset)";
+    filter.push_back(0);filter+=L"*.plutopreset";
+    if(!save)filter+=L";*"+legacyPresetExtension();
+    filter.push_back(0);
+    ofn.lpstrFilter=filter.c_str();ofn.lpstrFile=file;ofn.nMaxFile=32768;
+    ofn.lpstrDefExt=L"plutopreset";
+    ofn.Flags=OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST|(save?OFN_OVERWRITEPROMPT:OFN_FILEMUSTEXIST);
+    if(!(save?GetSaveFileNameW(&ofn):GetOpenFileNameW(&ofn)))return {};
+    fs::path path(file);
+    if(save&&path.extension().empty())path+=L".plutopreset";
+    return path;
+}
 template<size_t N>void fftFx(std::array<std::complex<double>,N>&a){for(size_t i=1,j=0;i<N;i++){size_t bit=N/2;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j)std::swap(a[i],a[j]);}for(size_t length=2;length<=N;length*=2){auto step=std::polar(1.,-6.283185307179586/length);for(size_t i=0;i<N;i+=length){std::complex<double>w=1;for(size_t j=0;j<length/2;j++){auto x=a[i+j],y=w*a[i+j+length/2];a[i+j]=x+y;a[i+j+length/2]=x-y;w*=step;}}}}
 }
 #include "native_eq_editor.inc"
@@ -156,7 +169,7 @@ LRESULT CALLBACK NativeEffect::windowProc(HWND h,UINT message,WPARAM w,LPARAM l)
         case WM_LBUTTONDBLCLK:{int index=hit(GET_X_LPARAM(l),GET_Y_LPARAM(l));if(index>=0){auto&p=self->spec().parameters[index];self->set(index,p.normalized(p.initial),true);refresh();}return 0;}
         case WM_RBUTTONUP:{int index=hit(GET_X_LPARAM(l),GET_Y_LPARAM(l));if(index>=0){auto&p=self->spec().parameters[index];auto value=TextPrompt::show(h,ui::translate(wide(p.name))+L" / "+wide(p.unit),numberFx(p.value(self->values[index].load()),4));if(value)try{std::replace(value->begin(),value->end(),L',',L'.');std::wistringstream input(*value);input.imbue(std::locale::classic());double n;if(!(input>>n)||!std::isfinite(n))throw std::runtime_error("Invalid number");input>>std::ws;if(!input.eof())throw std::runtime_error("Invalid number");self->set(index,p.normalized(n),true);}catch(...){MessageBoxW(h,ui::translate(L"Enter a valid number").c_str(),L"Pluto",MB_OK);}refresh();}return 0;}
         case WM_LBUTTONDOWN:{int x=GET_X_LPARAM(l),y=GET_Y_LPARAM(l);LayoutFx z(h,self->zoom,self->kind);
-            int item=-1;{int left=z.w-255;int widths[]={53,88,100};POINT point{x,y};for(int i=0;i<3;i++){RECT box{left,20,left+widths[i]-5,53};if(PtInRect(&box,point))item=i;left+=widths[i];}}if(item>=0){if(item==0){auto&old=self->activeB?self->bankB:self->bankA;auto&next=self->activeB?self->bankA:self->bankB;for(int i=0;i<ParameterCapacity;i++)old[i]=self->values[i].load();self->activeB=!self->activeB;for(size_t i=0;i<self->spec().parameters.size();i++)self->set((uint32_t)i,next[i],true);}else if(item==1){auto&next=self->activeB?self->bankA:self->bankB;for(int i=0;i<ParameterCapacity;i++)next[i]=self->values[i].load();self->edited=true;}else{HMENU menu=CreatePopupMenu();for(auto row:std::array<std::pair<int,const wchar_t*>,4>{{{1,L"Default"},{2,L"Parallel / 35%"},{3,L"Save preset…"},{4,L"Load preset…"}}})if(row.first!=2||self->kind!=31)AppendMenuW(menu,MF_STRING,row.first,ui::translate(row.second).c_str());POINT pt;GetCursorPos(&pt);int command=TrackPopupMenu(menu,TPM_RETURNCMD,pt.x,pt.y,0,h,nullptr);DestroyMenu(menu);if(command==1||command==2){for(size_t i=0;i<self->spec().parameters.size();i++){auto&p=self->spec().parameters[i];self->set((uint32_t)i,p.normalized(command==2&&self->kind!=31&&i==(self->kind==0?18:self->spec().parameters.size()-2)?35:p.initial),true);}}if(command==3||command==4){auto path=presetFile(h,command==3);if(!path.empty())try{if(command==3){std::ofstream file(path);if(!(file<<self->state().dump(2)))throw std::runtime_error("Cannot save preset");}else{std::ifstream file(path);Json data;file>>data;if(data.value("native","")!=self->spec().id)throw std::runtime_error("This preset belongs to a different effect");self->restore(data);self->edited=true;}}catch(const std::exception&e){std::string reason=e.what();if(reason=="Cannot save preset"||reason=="This preset belongs to a different effect")ui::messageBox(h,wide(reason).c_str(),L"Pluto",MB_OK);else MessageBoxW(h,ui::language?(command==3?L"Не удалось сохранить пресет.":L"Не удалось прочитать пресет. Проверьте файл."):(command==3?L"Could not save the preset.":L"Could not read the preset. Check the file."),L"Pluto",MB_OK);}}}refresh();return 0;}
+            int item=-1;{int left=z.w-255;int widths[]={53,88,100};POINT point{x,y};for(int i=0;i<3;i++){RECT box{left,20,left+widths[i]-5,53};if(PtInRect(&box,point))item=i;left+=widths[i];}}if(item>=0){if(item==0){auto&old=self->activeB?self->bankB:self->bankA;auto&next=self->activeB?self->bankA:self->bankB;for(int i=0;i<ParameterCapacity;i++)old[i]=self->values[i].load();self->activeB=!self->activeB;for(size_t i=0;i<self->spec().parameters.size();i++)self->set((uint32_t)i,next[i],true);}else if(item==1){auto&next=self->activeB?self->bankA:self->bankB;for(int i=0;i<ParameterCapacity;i++)next[i]=self->values[i].load();self->edited=true;}else{HMENU menu=CreatePopupMenu();for(auto row:std::array<std::pair<int,const wchar_t*>,4>{{{1,L"Default"},{2,L"Parallel / 35%"},{3,L"Save preset…"},{4,L"Load preset…"}}})if(row.first!=2||self->kind!=31)AppendMenuW(menu,MF_STRING,row.first,ui::translate(row.second).c_str());POINT pt;GetCursorPos(&pt);int command=TrackPopupMenu(menu,TPM_RETURNCMD,pt.x,pt.y,0,h,nullptr);DestroyMenu(menu);if(command==1||command==2){for(size_t i=0;i<self->spec().parameters.size();i++){auto&p=self->spec().parameters[i];self->set((uint32_t)i,p.normalized(command==2&&self->kind!=31&&i==(self->kind==0?18:self->spec().parameters.size()-2)?35:p.initial),true);}}if(command==3||command==4){auto path=presetFile(h,command==3);if(!path.empty())try{if(command==3){std::ofstream file(path);file<<self->state().dump(2);file.flush();file.close();if(!file)throw std::runtime_error("Cannot save preset");}else{std::ifstream file(path);Json data;file>>data;normalizeNativeState(data);if(data.value("native","")!=self->spec().id)throw std::runtime_error("This preset belongs to a different effect");self->restore(data);self->edited=true;}}catch(const std::exception&e){std::string reason=e.what();if(reason=="Cannot save preset"||reason=="This preset belongs to a different effect")ui::messageBox(h,wide(reason).c_str(),L"Pluto",MB_OK);else MessageBoxW(h,ui::language?(command==3?L"Не удалось сохранить пресет.":L"Не удалось прочитать пресет. Проверьте файл."):(command==3?L"Could not save the preset.":L"Could not read the preset. Check the file."),L"Pluto",MB_OK);}}}refresh();return 0;}
             if(y>=z.h-33&&x>=z.w-155&&self->kind>=11&&self->kind<=14){self->quality=(self->quality.load()+1)%3;self->edited=true;refresh();return 0;}
             int index=hit(x,y);if(index>=0){self->drag=index;self->dragX=(float)x;self->dragValue=self->values[index].load();SetCapture(h);}return 0;
         }

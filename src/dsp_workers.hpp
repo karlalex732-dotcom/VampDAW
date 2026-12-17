@@ -12,7 +12,7 @@
 #include <vector>
 #include <memory>
 #include <algorithm>
-namespace vamp {
+namespace pluto {
 inline int availableDspProcessors(){DWORD n=GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);return (int)std::max<DWORD>(1,n?n:std::thread::hardware_concurrency());}
 inline int resolvedDspProcessors(int requested,int available){return requested<=0?std::max(1,available):std::clamp(requested,1,std::max(1,available));}
 // Created/reconfigured while the engine is stopped. No allocation or thread creation in render().

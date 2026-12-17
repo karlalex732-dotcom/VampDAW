@@ -1,7 +1,7 @@
 #pragma once
 #include "pluginterfaces/base/funknown.h"
 
-namespace vamp {
+namespace pluto {
 // Some processors acknowledge this notification with S_FALSE or E_NOTIMPL.
 // Component activation and setupProcessing remain mandatory successes; a real
 // failure here still aborts activation. Never retry process() during loading.

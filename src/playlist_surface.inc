@@ -30,7 +30,7 @@
         for(auto c:colors)push(c.GetValue());
         push(selected);push(selectedClip);
         push(hoverMouseInside);push(hoverGlowEnabled);push(animationLevel);
-        for(auto&trail:hoverTrails)if(trail.envelope.value>0){push(trail.rect.x);push(trail.rect.y);push(trail.envelope.value);}
+        for(auto&trail:hoverTrails)if(trail.envelope.value>0){push(trail.rect.x);push(trail.rect.y);push(trail.rect.w);push(trail.rect.h);push(trail.envelope.value);}
         if(hoverMouseInside&&arrangement.contains(gestureX,gestureY)){push(gestureX);push(gestureY);}
         push(project.tempoMap.size());for(auto& pt:project.tempoMap){push(pt.beat);push(pt.bpm);push(pt.ramp);}
         push(project.meterMap.size());for(auto& pt:project.meterMap){push(pt.beat);push(pt.numerator);push(pt.denominator);}

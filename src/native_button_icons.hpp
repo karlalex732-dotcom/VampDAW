@@ -1,7 +1,7 @@
 #pragma once
 #include "button_style.hpp"
 
-namespace vamp::ui {
+namespace pluto::ui {
 inline ButtonIcon nativeActionIcon(const std::wstring&text){
     auto starts=[&](const wchar_t*en,const wchar_t*ru){return text.rfind(en,0)==0||text.rfind(ru,0)==0;};
     if(starts(L"Save",L"Сохранить"))return ButtonIcon::Save;if(starts(L"Open",L"Открыть"))return ButtonIcon::FolderOpen;

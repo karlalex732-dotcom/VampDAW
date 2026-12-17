@@ -6,7 +6,7 @@
 {L"Stop",L"Стоп"},
 {L"Buffer",L"Буфер"},
 {L"External MIDI",L"Внешний MIDI"},
-{L"Starting VampDAW",L"Запуск VampDAW"},
+{L"Starting Pluto",L"Запуск Pluto"},
 {L"Stem model",L"Модель стемов"},
 {L"Extract",L"Извлечь"},
 {L"Quality",L"Качество"},
@@ -130,7 +130,7 @@
 {L"Bounce cancelled; original clips preserved",L"Bounce отменён; исходные клипы сохранены"},
 {L"Bounce in place ready · clean audio lane · Ctrl+Z restores sources",L"Bounce готов · аудио на соседней дорожке · Ctrl+Z вернёт исходники"},
 
-{L"VampDAW Alpha 0.5.8\nNative x64 DAW / Windows 11.\nGNU GPLv3 / source code in Sources.\n\nTest VST3 and USB with your devices.\n47 built-in effects, including mastering tools and Oracle.\nBlood Stems: local neural audio separation.\nNight Arranger: local rule-based arrangement using your material.",L"VampDAW Alpha 0.5.8\nНативная x64 DAW / Windows 11.\nGNU GPLv3 / исходники в Sources.\n\nПроверьте VST3 и USB на своих устройствах.\n47 встроенных эффектов, включая мастеринг и Oracle.\nBlood Stems: локальное нейросетевое разделение аудио.\nNight Arranger: локальная аранжировка по правилам из вашего материала."},
+{L"Pluto Alpha 0.5.8\nNative x64 DAW / Windows 11.\nGNU GPLv3 / source code in Sources.\n\nTest VST3 and USB with your devices.\n47 built-in effects, including mastering tools and Oracle.\nBlood Stems: local neural audio separation.\nNight Arranger: local rule-based arrangement using your material.",L"Pluto Alpha 0.5.8\nНативная x64 DAW / Windows 11.\nGNU GPLv3 / исходники в Sources.\n\nПроверьте VST3 и USB на своих устройствах.\n47 встроенных эффектов, включая мастеринг и Oracle.\nBlood Stems: локальное нейросетевое разделение аудио.\nNight Arranger: локальная аранжировка по правилам из вашего материала."},
 
 {L"MIDI controllers…",L"MIDI-контроллеры…"},
 {L"MIDI Controllers",L"MIDI-контроллеры"},
@@ -194,7 +194,7 @@
 {L"Choose VST…",L"Файл VST…"},
 {L"VST Instrument…",L"Инструмент VST…"},{L"VST FX…",L"Эффект VST…"},
 {L"Rescan plugins",L"Обновить плагины"},{L"Find DAW folders",L"Найти папки DAW"},
-{L"Native instruments\nare not available yet.\nAdd VST instruments in\nUser Plugins.",L"Инструменты Vamp пока\nне выпущены. Добавьте\nVST2 / VST3 инструмент\nв «Твои плагины»."},
+{L"Native instruments\nare not available yet.\nAdd VST instruments in\nUser Plugins.",L"Инструменты Pluto пока\nне выпущены. Добавьте\nVST2 / VST3 инструмент\nв «Твои плагины»."},
 {L"This plugin has no native Windows editor.",L"У этого плагина нет собственного окна."},
 {L"Maximum 16 plugins per channel",L"Максимум 16 плагинов на канал"},
 

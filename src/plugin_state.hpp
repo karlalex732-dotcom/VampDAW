@@ -2,7 +2,7 @@
 #include "model.hpp"
 #include <stdexcept>
 
-namespace vamp {
+namespace pluto {
 inline constexpr char StateAlphabet[]="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 inline void appendStateTriplet(std::string&out,const uint8_t*bytes,size_t count){
     unsigned v=unsigned(bytes[0])<<16;if(count>1)v|=unsigned(bytes[1])<<8;if(count>2)v|=bytes[2];

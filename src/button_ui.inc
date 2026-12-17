@@ -46,7 +46,7 @@
             (r.w>=126&&(action==Devices||action==PlaylistCustomize||action==ReplayIntro||
              action==DiscoverPluginFolders||action==AddSoundFolder||action==AddPluginFolder));
         const bool iconAlone=!verb&&iconOnly(action,label);
-        if(!active&&r.w>=64&&r.h>=23&&(!iconAlone||verb)&&action!=StartExport){
+        if(!active&&r.w>=64&&r.h>=23&&!iconAlone&&action!=PatternPlayback&&action!=StartExport){
             p.fill(r,alpha(blend(raised,textColor,.025f),182),std::min(8.f,r.h*.25f));
         }
         auto ink=buttonSurface(p,r,active,action==StartExport,accent,buttonActionTone(action,index));
@@ -81,13 +81,13 @@
         const bool literal=(action==BrowserRoots&&!browserPath.filename().empty()&&browserPath!=root/L"User Sounds")||
             (action==BrowserSearch&&!browserSearch.empty())||
             (action==InstrumentSlot&&index!=MasterChannel&&pluginExists(index,0)&&
-             text==vamp::wide(plugins[index][0]->info.name))||
+             text==pluto::wide(plugins[index][0]->info.name))||
             (action==AutoTarget&&!tempoAutomation&&channel(selected).automationTarget==2)||
             (action==AutoLaneSelect&&index>=0&&index<(int)channel(selected).automationLanes.size()&&channel(selected).automationLanes[index].target==2)||
             (action==ThemeChoice&&index==7);
         auto caption=literal?text:ui::actionCaption(ui::translate(text));
         if(action==Route&&index!=MasterChannel&&channel(index).output!=MasterChannel)
-            caption=d(L"Output",L"Выход")+L"  ·  "+vamp::wide(channel(channel(index).output).name);
+            caption=d(L"Output",L"Выход")+L"  ·  "+pluto::wide(channel(channel(index).output).name);
         constexpr float gap=5,iconSize=15,caretSize=11;
         const float available=std::max(0.f,r.w-2*pad);
         const float measured=p.labelWidth(caption,font);

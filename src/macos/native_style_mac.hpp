@@ -4,7 +4,7 @@
 #include "../hover_motion.hpp"
 #include "../native_button_icons.hpp"
 #include "platform_mac.hpp"
-namespace vamp::ui {
+namespace pluto::ui {
 using NativePalette=ButtonPalette;inline NativePalette nativePalette;
 inline bool hoverMotionEnabled=true,nativeTipsEnabled=true,nativeTipsRussian=false;inline int hoverMotionLevel=2;
 struct NativeBrush{HBRUSH handle=nullptr;COLORREF color=~COLORREF(0);~NativeBrush(){if(handle)DeleteObject(handle);}HBRUSH get(COLORREF value){if(!handle||color!=value){if(handle)DeleteObject(handle);handle=CreateSolidBrush(color=value);}return handle;}};

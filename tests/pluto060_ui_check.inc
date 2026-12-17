@@ -151,6 +151,7 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
                 std::vector<Rect> controls;
                 const float toolbarCenter=108;
                 for(const auto&hit:app->hits)if(hit.rect.y<144&&transportHit(hit.action)){
+                    if(hit.rect.y<91)require(std::abs(hit.rect.y+hit.rect.h*.5f-app->transportCenter()-app->headerLift())<.01f,"Transport controls share one axis");
                     if(hit.rect.y>=91)require(std::abs(hit.rect.y+hit.rect.h*.5f-toolbarCenter)<.01f,"Workspace tab and icon centers align");
                     require(hit.rect.x>=0&&hit.rect.x+hit.rect.w<=app->width,"Toolbar control fits window");
                     for(Rect other:controls)require(!overlap(hit.rect,other),"Toolbar controls do not overlap");

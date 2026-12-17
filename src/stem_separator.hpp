@@ -8,7 +8,7 @@
 #include "macos/child_process.hpp"
 #endif
 
-namespace vamp {
+namespace pluto {
 inline void writeStemInput(const fs::path&path,const Sample&sample,size_t first,size_t last,const std::atomic<bool>&cancel){
     if(last<=first||last>sample.left.size()||sample.right.size()!=sample.left.size()||(last-first)>((uint64_t)UINT32_MAX-36)/8)throw std::runtime_error("Invalid stem input range");
     std::ofstream file(path,std::ios::binary);auto u16=[&](uint16_t v){file.write((char*)&v,2);};auto u32=[&](uint32_t v){file.write((char*)&v,4);};uint32_t bytes=(uint32_t)((last-first)*8);file.write("RIFF",4);u32(bytes+36);file.write("WAVEfmt ",8);u32(16);u16(3);u16(2);u32(sample.rate);u32(sample.rate*8);u16(8);u16(32);file.write("data",4);u32(bytes);
@@ -27,7 +27,7 @@ public:
     std::wstring status(){std::lock_guard<std::mutex>lock(mutex);return stage;}
     Json takeResult(){if(worker.joinable())worker.join();done=false;std::lock_guard<std::mutex>lock(mutex);return result;}
     void start(const fs::path&python,const fs::path&script,const fs::path&directory,const fs::path&cache,Json options,std::shared_ptr<Sample>sample,const fs::path&file,double first,double last){
-        if(running)throw std::runtime_error("Stem separation is already running");if(!fs::exists(python)||!fs::exists(script))throw std::runtime_error("Stem engine is missing. Install the VampDAW Stem Pack.");
+        if(running)throw std::runtime_error("Stem separation is already running");if(!fs::exists(python)||!fs::exists(script))throw std::runtime_error("Stem engine is missing. Install the Pluto Stem Pack.");
         if(worker.joinable())worker.join();cancel=false;done=false;result=Json::object();samples.clear();output=directory;progress=0;update(0,L"Preparing audio");running=true;
         try{worker=std::thread([=]()mutable{
             HANDLE process=nullptr,processThread=nullptr,job=nullptr,log=nullptr,nul=nullptr;

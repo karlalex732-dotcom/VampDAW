@@ -6,7 +6,7 @@
 #include <commdlg.h>
 #include <shobjidl.h>
 #include <sstream>
-namespace vamp {
+namespace pluto {
 namespace {
 fs::path oracleDataDirectory(){wchar_t path[32768]{};auto length=GetEnvironmentVariableW(L"ORACLE_DATA_DIR",path,32768);return length&&length<32768?fs::path(path):knownDirectory(FOLDERID_LocalAppData)/L"Karsei/Oracle Rack";}
 fs::path oracleModuleDirectory(){HMODULE module=nullptr;GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,(LPCWSTR)&oracleModuleDirectory,&module);wchar_t path[32768]{};GetModuleFileNameW(module,path,32768);return fs::path(path).parent_path();}

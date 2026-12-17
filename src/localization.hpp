@@ -6,7 +6,7 @@
 #include <cwctype>
 #include <unordered_map>
 
-namespace vamp::ui {
+namespace pluto::ui {
 inline int language=1; // 0 English, 1 Russian. Project data is never changed.
 struct Translation{const wchar_t*source;const wchar_t*target;};
 inline const Translation english[]={

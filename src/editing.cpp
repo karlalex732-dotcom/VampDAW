@@ -2,7 +2,7 @@
 #include <map>
 #include <tuple>
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 void validateTrackFolders(const Project&p){
     if(p.folders.size()>1024)throw std::runtime_error("Maximum 1024 folders");
     std::map<int,int>parents;for(auto&f:p.folders)if(f.parent< -1||f.id<0||f.id>1000000||!parents.emplace(f.id,f.parent).second)throw std::runtime_error("Invalid or duplicate folder ID");

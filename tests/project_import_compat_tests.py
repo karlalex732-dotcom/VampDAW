@@ -5,7 +5,7 @@ from pathlib import Path
 import hashlib,importlib.util,json,struct,subprocess,sys,wave
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'work/test-results/project-import-compat';OUT.mkdir(parents=True,exist_ok=True)
 spec=importlib.util.spec_from_file_location('adapter',ROOT/'tools/project-import/import_project.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-binary=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'build/VampDAW-0.4.10-ready.exe'
+binary=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'build/Pluto-0.4.10-ready.exe'
 def ev(i,v):
     if i<192:return bytes([i])+v.to_bytes(1 if i<64 else 2 if i<128 else 4,'little')
     n=len(v);b=bytearray()
@@ -22,7 +22,7 @@ def native(source,name):
     before=hashlib.sha256(source.read_bytes()).hexdigest();dest=OUT/name
     result=subprocess.run([str(binary),'--import-project-smoke',str(source),str(dest)],timeout=180,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0));host=json.loads((dest/'host-check.json').read_text());assert result.returncode==0 and host['passed'],(name,host)
     assert hashlib.sha256(source.read_bytes()).hexdigest()==before,'Source changed'
-    return json.loads((dest/'Imported.vamp').read_text()),host
+    return json.loads((dest/'Imported.pluto').read_text()),host
 cases=[]
 for version,stride,count in [('25.2.5.5319',80,3),('24.2.99.4831',80,3),('20.99.3000.3136',60,4),('20.9.0',32,15),('25.2.5.5319',88,3)]:
     name='stride-'+version+'-'+str(stride);source=OUT/(name+'.flp');source.write_bytes(fixture(version,stride,count));p,h=native(source,name)

@@ -65,7 +65,7 @@
         auto message=startup?d(L"Could not start audio processing",L"Не удалось начать обработку аудио")
                             :d(L"Audio processing failed",L"Ошибка обработки аудио");
         try{if(failure)std::rethrow_exception(failure);}
-        catch(const std::exception&e){message+=L" · "+vamp::wide(e.what());}
+        catch(const std::exception&e){message+=L" · "+pluto::wide(e.what());}
         catch(...){}
         notify(message);
     }

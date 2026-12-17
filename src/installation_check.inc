@@ -16,8 +16,8 @@
                 if(!fs::create_directory(scratch))throw std::runtime_error("Verification directory already exists");
                 Project project;project.name="Installation check";project.tracks.resize(1);project.bars=1;project.bpm=240;project.loop=false;
                 project.tracks[0].notes={{0,.5,60,.7f},{1,.5,64,.7f},{2,.5,67,.7f}};project.tracks[0].clips={{0,4}};
-                saveProject(project,scratch/L"check.vamp");
-                auto loaded=loadProject(scratch/L"check.vamp");
+                saveProject(project,scratch/L"check.pluto");
+                auto loaded=loadProject(scratch/L"check.pluto");
                 if(loaded.tracks.size()!=1||loaded.tracks[0].notes.size()!=3)throw std::runtime_error("Project save/load failed");
                 auto plan=compile(loaded);report["encoder_path"]=utf8(audioEncoderPath().wstring());report["exports"]=Json::array();
                 for(int i=0;i<7;i++) {

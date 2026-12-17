@@ -1,7 +1,7 @@
 #include "native_fx.hpp"
 #include "branding.hpp"
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 double NativeParameter::value(double n)const{n=clamp(n,0,1);double v=logarithmic?low*std::pow(high/low,n):low+n*(high-low);return stepped?std::round(v):v;}
 double NativeParameter::normalized(double v)const{v=clamp(v,low,high);return clamp(logarithmic?std::log(v/low)/std::log(high/low):(v-low)/(high-low),0,1);}
 static NativeParameter p(const char*n,const char*u,double lo,double hi,double init,bool log=false,bool steps=false){return {n,u,lo,hi,init,log,steps};}
@@ -41,7 +41,7 @@ const std::vector<NativeSpec>&nativeSpecs(){
         auto rhythmic=std::vector<NativeParameter>{p("Rate","Hz",.05,20,4,true),p("Depth","%",0,100,75),p("Shape","%",0,100,0),p("Tempo sync","",0,1,1,false,true),p("Division","beats",.125,4,1,true)};
         add("pulse-tremolo","Pulsar Tremolo","Modulation","Tempo-synced gain modulation",rhythmic);add("orbit-pan","Orbital Pan","Modulation","Constant-power automatic panning",rhythmic);
         add("night-width","Galaxy Width","Stereo","Mid/Side width with a mono low-frequency band",{p("Width","%",0,200,100),p("Mono bass","Hz",20,500,100,true),p("Mid gain","dB",-12,12,0),p("Side gain","dB",-24,12,0)});
-        add("vamp-utility","Pluto Utility","Utility","Gain, balance, mono, polarity and channel swap",{p("Gain","dB",-48,24,0),p("Balance","%",-100,100,0),p("Mono","",0,1,0,false,true),p("Invert left","",0,1,0,false,true),p("Invert right","",0,1,0,false,true),p("Swap channels","",0,1,0,false,true)});
+        add("pluto-utility","Pluto Utility","Utility","Gain, balance, mono, polarity and channel swap",{p("Gain","dB",-48,24,0),p("Balance","%",-100,100,0),p("Mono","",0,1,0,false,true),p("Invert left","",0,1,0,false,true),p("Invert right","",0,1,0,false,true),p("Swap channels","",0,1,0,false,true)});
         add("shade-pitch","Redshift Pitch","Pitch","Streaming spectral pitch shift; no formant correction",{p("Semitones","st",-24,24,0),p("Fine","cent",-100,100,0),p("Smoothing","ms",5,100,20),p("Spread","cent",0,30,0)});
         add("night-scope","Deep Space Scope","Meter","Spectrum, peak, RMS and stereo correlation",{p("Display range","dB",36,96,72),p("Peak hold","s",.1,5,1,true)});
         add("crown-master","Zenith Master","Mastering","Switchable EQ, compression, saturation and stereo stages",{p("EQ enabled","",0,1,1,false,true),p("Low gain","dB",-6,6,0),p("High gain","dB",-6,6,0),p("Compression enabled","",0,1,1,false,true),p("Threshold","dB",-36,0,-12),p("Ratio","",1,6,1.5,true),p("Saturation enabled","",0,1,0,false,true),p("Drive","dB",0,12,1),p("Stereo enabled","",0,1,1,false,true),p("Width","%",0,150,100)});
@@ -61,12 +61,12 @@ const std::vector<NativeSpec>&nativeSpecs(){
         add("ritual-ring","Saturn Ring","Modulation","Stereo ring modulation with controllable carrier offset",{p("Carrier","Hz",.1,5000,110,true),p("Stereo phase","deg",0,180,90),p("Depth","%",0,100,100)});
         add("shadow-crossfeed","Stereo Constellation","Stereo","Low-pass crossfeed for headphone checking",{p("Crossfeed","%",0,50,18),p("Low-pass","Hz",300,5000,1200,true)});
         add("scar-parallel","Supernova Parallel","Dynamics","Upward compression below threshold with a noise floor",{p("Threshold","dB",-48,-6,-24),p("Ratio","",1,8,2,true),p("Maximum lift","dB",0,18,6),p("Response","ms",5,500,60,true),p("Noise floor","dB",-90,-36,-65)});
-        s.push_back({"oracle-assist","Quasar Assist","Assistant","Local sound analysis and 30 scenario presets; proposes a real Vamp effect chain",{p("Scenario","",0,29,0,false,true),p("Strength","%",0,100,50),p("Listen duration","s",1,30,4,false,true)}});
+        s.push_back({"oracle-assist","Quasar Assist","Assistant","Local sound analysis and 30 scenario presets; proposes a real Pluto effect chain",{p("Scenario","",0,29,0,false,true),p("Strength","%",0,100,50),p("Listen duration","s",1,30,4,false,true)}});
         for(int i:{16,17,18,19,20,21,22,23})s[i].parameters[s[i].parameters.size()-2].initial=i>=18&&i<=20?20:35;
         s[41].parameters[s[41].parameters.size()-2].initial=25;
         return s;
     }();return result;
 }
-int nativeEffectIndex(const fs::path&path){if(path.extension()!=L".vampfx")return -1;auto id=utf8(path.stem().wstring());for(int i=0;i<(int)nativeSpecs().size();i++)if(nativeSpecs()[i].id==id)return i;return -1;}
-std::vector<Json>nativePluginCatalog(){std::vector<Json>result;for(auto&s:nativeSpecs())result.push_back({{"path",utf8((fs::path(L"@vamp")/(wide(s.id)+L".vampfx")).wstring())},{"name",s.name},{"vendor","Karsei"},{"instrument",false},{"category",s.category},{"ok",true},{"vamp",true}});return result;}
+int nativeEffectIndex(const fs::path&path){auto id=nativePathId(utf8(path.wstring()));if(id.empty())return -1;for(int i=0;i<(int)nativeSpecs().size();i++)if(nativeSpecs()[i].id==id)return i;return -1;}
+std::vector<Json>nativePluginCatalog(){std::vector<Json>result;for(auto&s:nativeSpecs())result.push_back({{"path",nativeVirtualPath(s.id)},{"name",s.name},{"vendor","Karsei"},{"instrument",false},{"category",s.category},{"ok",true},{"pluto",true}});return result;}
 }

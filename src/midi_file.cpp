@@ -4,7 +4,7 @@
 #include <map>
 #include <stdexcept>
 
-namespace vamp {
+namespace pluto {
 namespace {
 struct Reader {
     std::vector<uint8_t> bytes;size_t pos=0,end=0;

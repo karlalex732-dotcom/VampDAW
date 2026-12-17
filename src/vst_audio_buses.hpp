@@ -7,7 +7,7 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace vamp {
+namespace pluto {
 // Bus indices must stay identical to the component's, including inactive buses.
 // Allocate buffers only while stopped; beginBlock/copyOutput never allocate.
 class PluginAudioBuses {

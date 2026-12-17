@@ -11,7 +11,7 @@
         p.line(r.x+24,r.y+.6f,r.x+r.w-24,r.y+.6f,alpha(accent,112));
     }
     void orbitBrand(Painter&p,float y){
-        float cx=40,radius=transportCompact?14.f:19.f;
+        float cx=39,radius=transportCompact?15.f:19.f;
         auto state=p.g.Save();
         p.g.TranslateTransform(cx,y);p.g.RotateTransform(-21.f);
         Pen orbit(alpha(crimson,116),.92f);
@@ -19,9 +19,9 @@
         p.circle(radius*1.43f,-radius*.17f,1.9f,crimson);
         p.g.Restore(state);
         p.bat(cx,y,radius/21.f,crimson);
-        float x=82;
+        float x=76;
         for(wchar_t ch:std::wstring(L"PLUTO")){
-            std::wstring letter(1,ch);const float size=transportCompact?17.f:20.f;
+            std::wstring letter(1,ch);const float size=transportCompact?17.f:19.f;
             const float wide=p.labelWidth(letter,size,true)+2;
             p.text(letter,{x,y-15,wide,30},size,textColor,true,1,false);x+=wide+2.f;
         }
@@ -50,7 +50,7 @@
         const auto& level=meterDisplay[MasterChannel];
         const float high=std::max(level[0],level[1]);
         const float inner=r.w-60;
-        p.fill(r,alpha(bg,181),8);
+
         for(int ch=0;ch<2;ch++){
             float y=r.y+r.h*.5f+(ch?2:-6),x=r.x+9;
             float w=inner*mixerMeterPosition(level[ch]);

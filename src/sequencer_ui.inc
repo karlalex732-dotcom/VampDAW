@@ -178,7 +178,7 @@
             const float header=expanded?rowHeight*.49f:rowHeight-5;
             const bool switches=expanded||labelWidth>=120;
             const float titleWidth=labelWidth-16-(!expanded&&switches?46:0);
-            p.text(vamp::wide(tr.name),{work.x+11,y+2,titleWidth,header},font,
+            p.text(pluto::wide(tr.name),{work.x+11,y+2,titleWidth,header},font,
                    chosen?textColor:muted,chosen,0,false);
             addHit(Select,{work.x,y+1,labelWidth-2,rowHeight-3},t);
             if(switches){

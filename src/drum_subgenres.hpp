@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace vamp {
+namespace pluto {
 constexpr int DrumGenreCount=20,DrumSubgenreCount=6;
 constexpr uint16_t drumMask(const char*steps){uint16_t mask=0;for(int i=0;i<16&&steps[i];i++)if(steps[i]!='.'&&steps[i]!='0')mask|=uint16_t(1u<<i);return mask;}
 struct DrumSubgenre {

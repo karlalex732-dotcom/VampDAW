@@ -1,6 +1,6 @@
 #pragma once
 #include "model.hpp"
-namespace vamp {
+namespace pluto {
 // Stable ordering and collision handling are shared by every automation surface.
 inline std::vector<Point> quantizeAutomation(const std::vector<Point>&source,double grid,double strength,double end){
     if(!std::isfinite(grid)||grid<=0||!std::isfinite(strength))return source;

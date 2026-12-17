@@ -4,7 +4,7 @@
 #include "engine.hpp"
 #include <mutex>
 #include <thread>
-namespace vamp {
+namespace pluto {
 // UI owns the chains. An audio reader never releases a plugin or allocates a chain.
 class OracleRack {
 public:

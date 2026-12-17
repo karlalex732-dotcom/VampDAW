@@ -2,7 +2,7 @@
     bool undoToggleRedo=false;
     bool editorVisible=true,leftPanelVisible=true,inspectorVisible=true,automationVisible=false,mixerDockVisible=true;
     bool browserVisible=true,settingsOpen=false,typingPiano=false,ghosts=true,scaleHelpers=true,introEnabled=true,browserAutoPreview=true;
-    int uiTheme=3;int animationLevel=2,settingsTab=0,browserTab=0,browserSub=0,vampBrowserSub=1,browserScroll=0,browserSelected=-1,browserRoot=0,tool=0,noteProperty=0,noteChannel=0,chordStamp=-1,scaleRoot=0,scaleMode=0,sequencerPage=0;
+    int uiTheme=3;int animationLevel=2,settingsTab=0,browserTab=0,browserSub=0,plutoBrowserSub=1,browserScroll=0,browserSelected=-1,browserRoot=0,tool=0,noteProperty=0,noteChannel=0,chordStamp=-1,scaleRoot=0,scaleMode=0,sequencerPage=0;
     double snapStep=.25,lastNoteLength=.5,pianoStart=0,pianoSpan=8;int pianoKeys=24;
     double audioStart=0,audioSpan=0,audioSelectA=0,audioSelectB=0;Rect audioWave{};int activePad=-1,auditionPitch=-1,auditionTrack=0;
     ULONGLONG introTime=0,autosaveInterval=30000;bool introDismissed=false;
@@ -38,4 +38,4 @@
     int canvasScrollX=0,canvasScrollY=0;double deviceZoom=1;std::vector<HFONT>deviceFonts;
     int maximizedPane=-1,navigationFocus=0,maximizeRestoreMode=-1;int browserVisibleRows=1;Rect browserList{};
     struct NavBar{Rect rail;int id;double value,total,page;bool vertical;};std::vector<NavBar>navBars;NavBar activeNav{};float navGrab=0;
-    HWND aggregateWindow=nullptr;std::wstring aggregateName=L"Vamp Aggregate";std::vector<AudioPort>aggregateOutputs,aggregateInputs;
+    HWND aggregateWindow=nullptr;std::wstring aggregateName=L"Pluto Aggregate";std::vector<AudioPort>aggregateOutputs,aggregateInputs;

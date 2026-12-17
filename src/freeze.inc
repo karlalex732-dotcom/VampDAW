@@ -11,7 +11,7 @@
         if(t.frozen){history();t.frozen=false;t.freezeAudio.reset();syncPlugins();changed();notify(L"Track unfrozen: instruments, effects and automation restored");return;}
         if(t.external){notify(L"Record external MIDI instruments as audio before freezing");return;}
         finishMidiRecording();finishAudioRecording();
-        try{LoadingOperation loading(*this,L"Preparing freeze",vamp::wide(t.name));
+        try{LoadingOperation loading(*this,L"Preparing freeze",pluto::wide(t.name));
             exportResume=folderFreezeActive?false:engine.playing.load();engine.stop();engine.stopAudition();capturePluginStates();
             auto snapshot=project;for(auto&track:snapshot.tracks){track.solo=false;track.monitor=false;}snapshot.tracks[index].mute=false;
             PluginRack rack=plugins;rack[MasterChannel].clear();snapshot.master=Track{};
@@ -28,7 +28,7 @@
     }
     bool finishFreeze(){
         if(freezeExportTrack<0)return false;int index=freezeExportTrack;freezeExportTrack=-1;
-        if(exportError.empty()&&!exportControl.cancel)try{LoadingOperation loading(*this,L"Loading frozen audio",vamp::wide(project.tracks.at(index).name));
+        if(exportError.empty()&&!exportControl.cancel)try{LoadingOperation loading(*this,L"Loading frozen audio",pluto::wide(project.tracks.at(index).name));
             auto audio=readWav(exportPath);if(!folderFreezeActive)history();auto&t=project.tracks.at(index);t.freezeAudio=audio;t.freezeBpm=project.bpm;t.frozen=true;
             t.monitor=false;t.armed=false;plugins[index].clear();modified=true;if(folderFreezeActive)folderFreezeCompleted++;
         }catch(const std::exception&e){exportError=e.what();}

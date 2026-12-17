@@ -6,7 +6,7 @@ if(argc>2&&std::wstring(argv[1])==L"--compact-workspace-check"){
         GdiplusStartupInput input;require(GdiplusStartup(&app->gdipToken,&input,nullptr)==Ok,"GDI+ startup");
         app->window=CreateWindowExW(0,L"STATIC",L"Hidden compact workspace check",WS_OVERLAPPEDWINDOW,0,0,1440,960,nullptr,nullptr,instance,nullptr);require(app->window!=nullptr,"Hidden owner");SetWindowLongPtrW(app->window,GWLP_USERDATA,(LONG_PTR)app.get());
         app->introDismissed=true;app->catalogDone=true;app->animationLevel=0;app->uiTheme=0;app->applyTheme();app->project=demoProject();app->mixerDockVisible=true;app->leftPanelVisible=true;app->browserVisible=true;app->inspectorVisible=true;app->automationVisible=false;app->selected=0;app->mixerSelection={0};
-        auto original=projectJson(app->project,app->root/L"unchanged.vamp");Json previews=Json::array(),metrics=Json::array();int cases=0;
+        auto original=projectJson(app->project,app->root/L"unchanged.pluto");Json previews=Json::array(),metrics=Json::array();int cases=0;
         auto hit=[&](Action action,int index=-999){auto i=std::find_if(app->hits.begin(),app->hits.end(),[&](auto h){return h.action==action&&(index==-999||h.index==index);});require(i!=app->hits.end(),"Expected visible control");return *i;};
         auto overlap=[](auto a,auto b){return a.x<b.x+b.w-.1f&&b.x<a.x+a.w-.1f&&a.y<b.y+b.h-.1f&&b.y<a.y+a.h-.1f;};
         auto nativeClick=[&](Hit h){int x=(int)std::round((h.rect.x+h.rect.w*.5f)*app->scale-app->canvasScrollX),y=(int)std::round((h.rect.y+h.rect.h*.5f+26-app->headerLift())*app->scale-app->canvasScrollY);App::windowProc(app->window,WM_LBUTTONDOWN,0,MAKELPARAM(x,y));App::windowProc(app->window,WM_LBUTTONUP,0,MAKELPARAM(x,y));};
@@ -50,7 +50,7 @@ if(argc>2&&std::wstring(argv[1])==L"--compact-workspace-check"){
         require(app->autoLane.y>=app->arrangement.y+app->arrangement.h+46-.01f,"Inline automation header clears the Playlist scrollbar");
         app->loadingTasks={{1,L"Loading audio",L"Verification",.5}};RECT client{};GetClientRect(app->window,&client);auto footer=app->loadingFooterRect(client);require(footer.bottom==client.bottom&&footer.top>=client.bottom-(LONG)ceil(29*app->scale),"Loading status stays at the actual bottom when transport is compact");app->loadingTasks.clear();
         app->automationVisible=false;app->mode=1;app->transportCompact=true;app->saveSettings();auto loaded=std::make_unique<App>();loaded->stateRoot=app->stateRoot;loaded->loadSettings();require(loaded->transportCompact,"Compact preference persists");
-        require(projectJson(app->project,app->root/L"unchanged.vamp")==original,"Layout and menu operations leave musical content unchanged");
+        require(projectJson(app->project,app->root/L"unchanged.pluto")==original,"Layout and menu operations leave musical content unchanged");
         report.update({{"passed",true},{"full_window_render_cases",cases},{"layouts",metrics},{"native_window_click_mapping",true},{"settings_persistence",true},{"primary_navigation_priority",true},{"frameless_mixer_toggles",true},{"piano_grid_gain_over_0421",80},{"compact_additional_gain",36},{"previews",previews}});
     }catch(const std::exception&e){report["error"]=e.what();}
     if(app->window)DestroyWindow(app->window);app->window=nullptr;app.reset();fs::create_directories(path.parent_path());std::ofstream(path)<<report.dump(2);bool passed=report.value("passed",false);LocalFree(argv);CoUninitialize();return passed?0:1;

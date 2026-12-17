@@ -5,7 +5,7 @@
 #include <windows.h>
 #include <algorithm>
 
-namespace vamp {
+namespace pluto {
 inline HBITMAP createPaintBitmap(HDC target,int width,int height,void**pixels=nullptr){
     BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);info.bmiHeader.biWidth=std::max(1,width);info.bmiHeader.biHeight=-std::max(1,height);info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;info.bmiHeader.biCompression=BI_RGB;void*data=nullptr;
     auto bitmap=CreateDIBSection(target,&info,DIB_RGB_COLORS,&data,nullptr,0);if(pixels)*pixels=data;return bitmap;

@@ -19,7 +19,7 @@
 #include <mmddk.h>
 #endif
 
-namespace vamp {
+namespace pluto {
 std::unique_ptr<RenderPlan>compile(const Project&p,const PluginRack&plugins,const RenderPlan*previous,double sampleRate){
     if(p.tracks.empty()||p.tracks.size()>TrackCount)throw std::runtime_error("Expected 1–512 tracks");
     auto plan=std::make_unique<RenderPlan>();plan->bpm=p.bpm;plan->clock=songClock(p);plan->length=p.bars*4.;plan->loop=p.loop;plan->loopStart=p.rangeEnabled&&p.loopEnd>p.loopStart?p.loopStart:0;plan->loopEnd=p.rangeEnabled&&p.loopEnd>p.loopStart?p.loopEnd:plan->length;plan->tracks.resize(p.tracks.size());

@@ -6,7 +6,7 @@
 #include <mutex>
 #include <thread>
 
-namespace vamp {
+namespace pluto {
 struct WaveformRange {
     float low=0,high=0;bool valid=false;
     void add(float value){if(!std::isfinite(value))return;if(!valid){low=high=value;valid=true;}else{low=std::min(low,value);high=std::max(high,value);}}

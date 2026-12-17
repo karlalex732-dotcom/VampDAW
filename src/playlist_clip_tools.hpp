@@ -1,7 +1,7 @@
 #pragma once
 #include "model.hpp"
 
-namespace vamp {
+namespace pluto {
 enum class PlaylistClipEdit {None,Move,TrimStart,TrimEnd,StretchEnd,FadeIn,FadeOut};
 // All edits are non-destructive. Source positions are seconds, timeline positions are beats.
 inline void clampClipFades(Clip&c,const TempoMap&clock){double duration=clock.duration(c.beat,c.beat+c.length);c.fadeIn=clamp(c.fadeIn,0,duration);c.fadeOut=clamp(c.fadeOut,0,duration);}

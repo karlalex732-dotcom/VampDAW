@@ -8,7 +8,7 @@ def digest(path):
   for block in iter(lambda:f.read(1024*1024),b''):h.update(block)
  return h.hexdigest()
 def main():
- bundle=ROOT/'build/Oracle Rack.vst3';source=ROOT/'dist/VampDAW-0.4.15-source.zip'
+ bundle=ROOT/'build/Oracle Rack.vst3';source=ROOT/'dist/Pluto-0.4.15-source.zip'
  for p in (bundle/'Contents/x86_64-win/Oracle Rack.vst3',bundle/'Contents/x86_64-win/OracleScan.exe',source,ROOT/'docs/verification-0.4.15.json'):
   if not p.is_file():raise RuntimeError('Required verified artifact missing: '+str(p))
  stage=Path(tempfile.mkdtemp(prefix='oracle-release-',dir=ROOT/'build'))
@@ -19,7 +19,7 @@ def main():
  copy(ROOT/'third_party/pluginterfaces/LICENSE.txt','Oracle Rack.vst3/licenses/VST3-MIT.txt')
  copy(ROOT/'third_party/json/LICENSE.MIT','Oracle Rack.vst3/licenses/JSON-MIT.txt')
  copy(ROOT/'docs/ORACLE-RACK.md','README.md');copy(ROOT/'docs/verification-0.4.15.json','Verification.json');copy(source,'Sources/'+source.name)
- manifest={'product':'Oracle Rack','version':'0.1.0-alpha','publisher':'Karsei','architecture':'x86_64-baseline','format':'VST3 bundle','hosted_formats':['Windows x64 VST2','Windows x64 VST3','Vamp'],'daw_required':False,'internal_processing':'float32','code_signed':False,'license':'GPL-3.0-only','files':{p.relative_to(stage).as_posix():{'sha256':digest(p),'bytes':p.stat().st_size} for p in sorted(stage.rglob('*')) if p.is_file()}}
+ manifest={'product':'Oracle Rack','version':'0.1.0-alpha','publisher':'Karsei','architecture':'x86_64-baseline','format':'VST3 bundle','hosted_formats':['Windows x64 VST2','Windows x64 VST3','Pluto'],'daw_required':False,'internal_processing':'float32','code_signed':False,'license':'GPL-3.0-only','files':{p.relative_to(stage).as_posix():{'sha256':digest(p),'bytes':p.stat().st_size} for p in sorted(stage.rglob('*')) if p.is_file()}}
  (stage/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
  output=ROOT/'dist/Oracle-Rack-0.1.0-win64.zip'
  with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:

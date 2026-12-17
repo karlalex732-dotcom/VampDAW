@@ -12,7 +12,7 @@
 #include <signal.h>
 #include <crt_externs.h>
 #endif
-namespace vamp {
+namespace pluto {
 // One private, fixed-capacity stereo transport per plug-in. No file IO, mutexes
 // or heap allocations on the audio thread. An unresponsive worker is muted.
 struct BridgePage{

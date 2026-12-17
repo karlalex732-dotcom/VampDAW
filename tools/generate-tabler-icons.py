@@ -69,7 +69,7 @@ def path_commands(d):
 lines=['#pragma once','#include <windows.h>','#include <gdiplus.h>','#include <algorithm>',
     '// Pluto icon paths are stored in assets/pluto-icons/paths.json.',
     '// Regenerate with tools/generate-tabler-icons.py.',
-    'namespace vamp::ui {','enum class ButtonIcon {None,'+','.join(icons)+'};',
+    'namespace pluto::ui {','enum class ButtonIcon {None,'+','.join(icons)+'};',
     'inline void drawPreviewIcon(Gdiplus::Graphics&g,Gdiplus::RectF rect,ButtonIcon icon,COLORREF ink,float requested=15){',
     'if(icon==ButtonIcon::None||rect.Width<=0||rect.Height<=0)return;',
     'auto saved=g.Save();float size=std::min({requested,rect.Width,rect.Height});g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);',

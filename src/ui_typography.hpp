@@ -5,7 +5,7 @@
 #include <memory>
 #include <string>
 
-namespace vamp::ui {
+namespace pluto::ui {
 inline constexpr wchar_t InterfaceFont[] = L"Manrope";
 
 #ifndef __APPLE__

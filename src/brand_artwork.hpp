@@ -1,7 +1,7 @@
 #pragma once
 #include <gdiplus.h>
 #include <algorithm>
-namespace vamp::ui {
+namespace pluto::ui {
 // Borrowed from the application: decoded once, shared by every editor and effect.
 // The owner clears this pointer before shutting down its graphics runtime.
 inline Gdiplus::Bitmap*brandArtwork=nullptr;

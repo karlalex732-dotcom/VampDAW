@@ -10,7 +10,7 @@ static void nativeFxTests(){
     for(int kind=0;kind<(int)nativeSpecs().size();kind++){
         auto&spec=nativeSpecs()[kind];check(spec.parameters.size()<=NativeEffect::ParameterCapacity,"native effect parameter capacity");
         auto plug=std::make_shared<Plugin>();std::string error;
-        check(plug->load(fs::path(L"@vamp")/(wide(spec.id)+L".vampfx"),48000,error),"native catalog loads through the normal host");
+        check(plug->load(fs::path(L"@pluto")/(wide(spec.id)+L".plutofx"),48000,error),"native catalog loads through the normal host");
         check(!plug->instrument()&&plug->info.vendor=="Karsei","native effect metadata");
         double maximum=0,elapsedMs=0;
         for(double rate:{44100.,48000.,96000.}){

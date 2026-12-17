@@ -2,7 +2,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
-namespace vamp::mac {
+namespace pluto::mac {
 class PluginModule {
     void*bundle=nullptr;bool entered=false;
 public:

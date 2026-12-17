@@ -1,6 +1,6 @@
 #pragma once
 #include <memory>
-namespace vamp {
+namespace pluto {
 class LinkSync {
     struct Session;
     std::shared_ptr<Session> session;

@@ -35,7 +35,7 @@
     void cinemaPanels(Painter&p){
         if(!cinemaEnabled()){resetCinema();return;}
         cinemaEntrance(p,0,editorVisible?mode+20*(maximizedPane+1):-2,editorVisible?work:Rect{},true);
-        if(maximizedPane<0){cinemaEntrance(p,1,leftPanelVisible?browserTab*10+browserSub+100*vampBrowserSub:-2,leftPanelVisible?Rect{12,168,work.x-26,height-212}:Rect{},true);
+        if(maximizedPane<0){cinemaEntrance(p,1,leftPanelVisible?browserTab*10+browserSub+100*plutoBrowserSub:-2,leftPanelVisible?Rect{12,168,work.x-26,height-212}:Rect{},true);
             cinemaEntrance(p,2,inspectorVisible?selected:-2,inspectorVisible?Rect{width-inspectorWidth-14,168,inspectorWidth,height-212}:Rect{},true);}
         else {cinemaEntrances[1].key=cinemaEntrances[2].key=-1;}
         if(settingsOpen||exportSettingsOpen||openMenu>=0||generatorOpen||deskOpen)return;

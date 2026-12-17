@@ -4,7 +4,7 @@
 #include <algorithm>
 // Pluto icon paths are stored in assets/pluto-icons/paths.json.
 // Regenerate with tools/generate-tabler-icons.py.
-namespace vamp::ui {
+namespace pluto::ui {
 enum class ButtonIcon {None,Play,Pause,Square,Circle,Plus,Minus,X,ChevronLeft,ChevronRight,ChevronDown,ChevronUp,Maximize2,Undo2,Redo2,Pencil,Paintbrush,BoxSelect,Scissors,VolumeX,ZoomIn,Magnet,Save,FolderOpen,Repeat2,MoveHorizontal,Headphones,Power,Snowflake,ArrowUpRight,ListMusic,Piano,Grid3x3,Waypoints,Settings2,Ellipsis,GripVertical,AudioLines,SlidersHorizontal,Trash2,RefreshCw,Search,Eye,EyeOff,Ghost,Music2,Stamp,Library,Plug,Settings,Upload,Download,Eraser,Spline,PenLine,MousePointer2,ListFilter,ArrowUpToLine,ArrowDownToLine,Minimize2,Moon,FolderPlus,PlusCircle,Timer,Volume2,Metronome,Microphone,USB,CPU,Route,Sidechain,Star,Drum,Equalizer,Compressor,Delay,Reverb,WaveSaw,Wind,Sparkles};
 inline void drawPreviewIcon(Gdiplus::Graphics&g,Gdiplus::RectF rect,ButtonIcon icon,COLORREF ink,float requested=15){
 if(icon==ButtonIcon::None||rect.Width<=0||rect.Height<=0)return;

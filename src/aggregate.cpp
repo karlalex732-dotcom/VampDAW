@@ -4,7 +4,7 @@
 #include <mmdeviceapi.h>
 #include <avrt.h>
 #endif
-namespace vamp {
+namespace pluto {
 AggregateOutput::AggregateOutput(){stopEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);}
 AggregateOutput::~AggregateOutput(){stop();CloseHandle(stopEvent);}
 void AggregateOutput::start(const std::wstring&id,int rate){stop();buffer.reset(std::max(512,rate/30));state=0;ResetEvent(stopEvent);worker=std::thread([this,id,rate]{run(id,rate);});}

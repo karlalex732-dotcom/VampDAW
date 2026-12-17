@@ -1,5 +1,5 @@
 #define INIT_CLASS_IID
-#define VAMP_FACTORY_FIXTURE
+#define PLUTO_FACTORY_FIXTURE
 #include "engine.hpp"
 #include "pluginterfaces/base/ipluginbase.h"
 #include "pluginterfaces/base/ibstream.h"
@@ -8,7 +8,7 @@
 #include "ara/ARAVST3.h"
 #include <set>
 #include <cstring>
-using namespace vamp;using namespace ARA;namespace SB=Steinberg;namespace V=Steinberg::Vst;
+using namespace pluto;using namespace ARA;namespace SB=Steinberg;namespace V=Steinberg::Vst;
 namespace {
 std::array<uint64_t,24>stats{};
 void expect(bool ok){if(!ok)stats[0]++;}
@@ -74,7 +74,7 @@ class VstFactory:public SB::IPluginFactory{
 public:
     SB::tresult PLUGIN_API queryInterface(const SB::TUID iid,void**p)override{*p=nullptr;if(memcmp(iid,SB::IPluginFactory_iid,16)&&memcmp(iid,SB::FUnknown_iid,16))return SB::kNoInterface;*p=this;return 0;}SB::uint32 PLUGIN_API addRef()override{return 1;}SB::uint32 PLUGIN_API release()override{return 1;}
     SB::tresult PLUGIN_API getFactoryInfo(SB::PFactoryInfo*p)override{*p={};strcpy(p->vendor,"Karsei Test");return 0;}SB::int32 PLUGIN_API countClasses()override{return 2;}
-    SB::tresult PLUGIN_API getClassInfo(SB::int32 n,SB::PClassInfo*p)override{if(n<0||n>1)return SB::kInvalidArgument;*p={};memcpy(p->cid,n?"VampAraFactory01":"VampAraAudio0001",16);strcpy(p->name,"ARA Contract Fixture");strcpy(p->category,n?kARAMainFactoryClass:kVstAudioEffectClass);return 0;}
+    SB::tresult PLUGIN_API getClassInfo(SB::int32 n,SB::PClassInfo*p)override{if(n<0||n>1)return SB::kInvalidArgument;*p={};memcpy(p->cid,n?"PlutoAraFactory01":"PlutoAraAudio0001",16);strcpy(p->name,"ARA Contract Fixture");strcpy(p->category,n?kARAMainFactoryClass:kVstAudioEffectClass);return 0;}
     SB::tresult PLUGIN_API createInstance(SB::FIDString,SB::FIDString iid,void**p)override{auto*plug=new Fixture;auto result=plug->queryInterface(iid,p);plug->release();return result;}
 }vstFactory;
 }

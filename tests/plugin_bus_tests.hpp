@@ -62,7 +62,7 @@ public:
 };
 }
 
-#ifndef VAMP_FACTORY_FIXTURE
+#ifndef PLUTO_FACTORY_FIXTURE
 static void pluginBusTests() {
     namespace V = Steinberg::Vst;
     PluginAudioBuses buses;

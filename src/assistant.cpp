@@ -1,7 +1,7 @@
 #include "assistant.hpp"
 #include <complex>
 #include <numeric>
-namespace vamp {
+namespace pluto {
 const std::vector<AssistantPreset>&assistantPresets(){
     static const std::vector<AssistantPreset>p={
         {"Vocal / Natural lead",false,true,75,-2,1,2.5,18,160,-20,8},

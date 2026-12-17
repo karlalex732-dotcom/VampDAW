@@ -14,22 +14,22 @@ export CXXFLAGS='-O2'
 export PATH_SEPARATOR=';'
 export ac_executable_extensions=.exe
 export PKG_CONFIG_PATH="$prefix/lib/pkgconfig"
-jobs=${VAMP_BUILD_JOBS:-4}
+jobs=${PLUTO_BUILD_JOBS:-4}
 cd "$src/lame-3.100"
 if [ ! -f Makefile ]; then
-  ./configure --build=x86_64-w64-mingw32 --host=x86_64-w64-mingw32 --prefix="$prefix" --disable-shared --enable-static --disable-frontend --disable-nasm >configure-vamp.log 2>&1
+  ./configure --build=x86_64-w64-mingw32 --host=x86_64-w64-mingw32 --prefix="$prefix" --disable-shared --enable-static --disable-frontend --disable-nasm >configure-pluto.log 2>&1
 fi
-make -j"$jobs" >build-vamp.log 2>&1
-make install >install-vamp.log 2>&1
+make -j"$jobs" >build-pluto.log 2>&1
+make install >install-pluto.log 2>&1
 for name in libogg-1.3.6 libvorbis-1.3.7 opus-1.5.2; do
-  cmake -S "$src/$name" -B "$src/$name/vamp-build" -G Ninja \
+  cmake -S "$src/$name" -B "$src/$name/pluto-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" \
     -DCMAKE_PREFIX_PATH="$prefix" -DBUILD_SHARED_LIBS=OFF \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DBUILD_TESTING=OFF -DINSTALL_DOCS=OFF -DOPUS_BUILD_TESTING=OFF \
-    -DOPUS_BUILD_PROGRAMS=OFF >"$src/$name/configure-vamp.log" 2>&1
-  cmake --build "$src/$name/vamp-build" -j "$jobs" >"$src/$name/build-vamp.log" 2>&1
-  cmake --install "$src/$name/vamp-build" >"$src/$name/install-vamp.log" 2>&1
+    -DOPUS_BUILD_PROGRAMS=OFF >"$src/$name/configure-pluto.log" 2>&1
+  cmake --build "$src/$name/pluto-build" -j "$jobs" >"$src/$name/build-pluto.log" 2>&1
+  cmake --install "$src/$name/pluto-build" >"$src/$name/install-pluto.log" 2>&1
 done
 cd "$src/ffmpeg-8.1.3"
 if [ ! -f ffbuild/config.mak ]; then
@@ -46,8 +46,8 @@ if [ ! -f ffbuild/config.mak ]; then
   --enable-parser=mpegaudio,flac,vorbis,opus,aac \
   --enable-decoder=pcm_s16le,pcm_s24le,pcm_f32le,pcm_f64le,pcm_s16be,pcm_s24be,mp3,flac,vorbis,opus,aac \
   --enable-encoder=pcm_s16le,pcm_s24le,pcm_f32le,pcm_s16be,pcm_s24be,flac,aac,libmp3lame,libvorbis,libopus \
-  >configure-vamp.log 2>&1
+  >configure-pluto.log 2>&1
 fi
-make -j"$jobs" >build-vamp.log 2>&1
-make install >install-vamp.log 2>&1
+make -j"$jobs" >build-pluto.log 2>&1
+make install >install-pluto.log 2>&1
 "$prefix/bin/ffmpeg.exe" -version

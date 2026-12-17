@@ -15,7 +15,7 @@ void checkImport608(){
     auto bindRoot=[](App&target,const fs::path&workspace){
         target.root=target.paths.data=workspace;
         target.stateRoot=target.paths.state=workspace/"state";
-        target.recoveryPath=workspace/"projects"/"recovery.vamp";
+        target.recoveryPath=workspace/"projects"/"recovery.pluto";
         target.paths.installed=false;target.introDismissed=true;target.motion=false;
         fs::create_directories(target.stateRoot);
     };

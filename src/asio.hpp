@@ -1,6 +1,6 @@
 #pragma once
 #include "model.hpp"
-namespace vamp {
+namespace pluto {
 inline uint64_t inputChannelMask(int first,int mode=0){if(first<0||first>=64)return 0;uint64_t mask=0;if(mode!=2)mask|=1ull<<first;if(mode!=1&&first+1<64)mask|=1ull<<(first+1);return mask;}
 struct AsioPort{std::wstring id,name;};std::vector<AsioPort>asioPorts();
 float asioReadSample(const void*buffer,int sample,int format);void asioWriteSample(void*buffer,int sample,int format,float value);int asioSampleBytes(int format);

@@ -1,8 +1,8 @@
-VampDAW Alpha 0.4.8
+Pluto Alpha 0.6.0
 
-VampDAW is distributed under GNU GPL version 3 (GPL-3.0-only).
-Copyright (C) 2026 VampDAW contributors. See LICENSE.txt.
-Complete corresponding source is included in Sources/VampDAW-0.4.8-source.zip,
+Pluto is distributed under GNU GPL version 3 (GPL-3.0-only).
+Copyright (C) 2026 Pluto contributors. See LICENSE.txt.
+Complete corresponding source is included in Sources/Pluto-0.6.0-source.zip,
 including application, SDK interface sources, codec sources and build scripts.
 External VST plugins and device drivers are not bundled.
 
@@ -79,22 +79,22 @@ VST2 INTERFACE / VESTIGE
 third_party/vestige/aeffectx.h is the VeSTige interface header from LMMS:
 https://github.com/LMMS/lmms/blob/master/include/aeffectx.h
 Copyright (c) 2006 Javier Serrano Polo. GPL version 2 or any later version;
-used and distributed with VampDAW under GPL version 3. Original copyright,
+used and distributed with Pluto under GPL version 3. Original copyright,
 license and warranty notices are retained verbatim in that header.
 License text: licenses/VeSTige-GPL3.txt and LICENSE.txt.
 No proprietary Steinberg VST2 SDK is included.
 
 FLP FORMAT REFERENCE
-The original Vamp import adapter uses format/event-layout facts documented in
+The original Pluto import adapter uses format/event-layout facts documented in
 PyFLP by demberto (2022), GPL-3.0-or-later:
 https://github.com/demberto/PyFLP
-The adapter is distributed under VampDAW's GPL version 3. PyFLP itself is not
+The adapter is distributed under Pluto's GPL version 3. PyFLP itself is not
 installed or required. Its format references are attributed in the adapter.
 ALS reference: https://github.com/madisonrickert/ableton-tools/blob/main/engine/references/als-format.md
 Original converter source: tools/project-import/import_project.py.
 
 ARA API 2.3.0
-Copyright (c) 2012-2025 Celemony Software GmbH. Developed in cooperation with PreSonus Software Ltd. Licensed under Apache License 2.0. Source: https://github.com/Celemony/ARA_API, tag releases/2.3.0, commit 65ec5c43b943a48cb5446f448a0492db6af8534b. License: licenses/ARA-Apache-2.0.txt (source: third_party/ara/LICENSE.txt). VampDAW implements its own host integration. ARA is a trademark of Celemony Software GmbH.
+Copyright (c) 2012-2025 Celemony Software GmbH. Developed in cooperation with PreSonus Software Ltd. Licensed under Apache License 2.0. Source: https://github.com/Celemony/ARA_API, tag releases/2.3.0, commit 65ec5c43b943a48cb5446f448a0492db6af8534b. License: licenses/ARA-Apache-2.0.txt (source: third_party/ara/LICENSE.txt). Pluto implements its own host integration. ARA is a trademark of Celemony Software GmbH.
 
 
 LUCIDE ICONS 1.8.0

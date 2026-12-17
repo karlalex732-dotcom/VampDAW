@@ -1,6 +1,6 @@
 #pragma once
 #include "model.hpp"
-namespace vamp {
+namespace pluto {
 // BS.1770 K weighting, overlapping 400 ms windows, absolute and relative gates.
 // True peak is estimated at 4x using a windowed-sinc polyphase interpolator.
 class ProgramMeter {

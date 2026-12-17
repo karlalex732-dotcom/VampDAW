@@ -1,7 +1,7 @@
 #pragma once
 #include "plugin_state.hpp"
 
-namespace vamp {
+namespace pluto {
 // Legacy byte arrays are encoded while parsing: a large VST state never becomes
 // millions of individual JSON values in memory.
 class ProjectReader:public nlohmann::json_sax<Json>{

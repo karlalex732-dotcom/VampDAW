@@ -24,7 +24,7 @@ NSColor* themeColor(COLORREF color) {
 
 void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
                      bool pressed, bool primary, bool check, bool checked, bool popup) {
-    using namespace vamp::ui;
+    using namespace pluto::ui;
     if (NSIsEmptyRect(bounds)) return;
     NSGraphicsContext* context = [NSGraphicsContext currentContext];
     HDC dc = SWELL_CreateGfxContext(context);
@@ -39,13 +39,13 @@ void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
         const float width = bounds.size.width;
         const float height = bounds.size.height;
         const Gdiplus::RectF face{0, 0, width, height};
-        const auto caption = actionCaption(vampWide(title.UTF8String ?: ""));
+        const auto caption = actionCaption(plutoWide(title.UTF8String ?: ""));
         ButtonState state;
         state.enabled = enabled;
         state.primary = primary;
         state.pressed = pressed;
         state.focus = view.window.firstResponder == view;
-        state.selected = !check && GetPropW((HWND)view,L"Vamp.Selected") != nullptr;
+        state.selected = !check && GetPropW((HWND)view,L"Pluto.Selected") != nullptr;
         auto ink = buttonInk(palette, state);
         Gdiplus::SolidBrush fill(buttonColor(palette.panel));
         graphics.FillRectangle(&fill, face);
@@ -151,7 +151,7 @@ void invalidatePopupFace(HWND handle) {
 @implementation PlutoTableHeaderCell
 -(void)drawWithFrame:(NSRect)frame inView:(NSView*)view {
     if(NSIsEmptyRect(frame))return;
-    const auto& palette=vamp::ui::nativePalette;
+    const auto& palette=pluto::ui::nativePalette;
     NSFont* face=self.font;
     if(!face)return;
     [NSGraphicsContext saveGraphicsState];

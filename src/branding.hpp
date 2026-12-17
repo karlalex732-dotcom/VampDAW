@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 #include <array>
-namespace vamp {
+namespace pluto {
 inline constexpr const char*ProductName="Pluto";
 inline constexpr const wchar_t*ProductNameW=L"Pluto";
 inline constexpr const char*ProductVersion="0.6.0-alpha";
@@ -16,7 +16,7 @@ inline const std::array<std::pair<const char*,const char*>,47>&plutoEffectNames(
         {"Crypt Room","Capsule Room"},{"Silver Plate","Lunar Plate"},{"Cathedral Hall","Cosmos Hall"},
         {"Mist Chorus","Nebula Chorus"},{"Wing Flanger","Comet Flanger"},{"Moon Phaser","Lunar Phaser"},
         {"Pulse Tremolo","Pulsar Tremolo"},{"Orbit Pan","Orbital Pan"},{"Night Width","Galaxy Width"},
-        {"Vamp Utility","Pluto Utility"},{"Shade Pitch","Redshift Pitch"},{"Night Scope","Deep Space Scope"},
+        {"Pluto Utility","Pluto Utility"},{"Shade Pitch","Redshift Pitch"},{"Night Scope","Deep Space Scope"},
         {"Crown Master","Zenith Master"},{"Eclipse Limiter","Eclipse Limiter"},{"Grave DC","Zero-G DC"},
         {"Hex De-Hum","Signal De-Hum"},{"Dusk Tilt EQ","Horizon Tilt EQ"},{"Halo Exciter","Stellar Exciter"},
         {"Abyss Sub","Dark Matter Sub"},{"Silk De-Plosive","Atmosphere De-Plosive"},{"Whisper Breath","Vacuum Breath"},
@@ -28,10 +28,7 @@ inline const std::array<std::pair<const char*,const char*>,47>&plutoEffectNames(
 inline std::string plutoEffectName(std::string name){for(auto&item:plutoEffectNames())if(name==item.first)return item.second;return name;}
 inline void replaceBrandText(std::wstring&text,const std::wstring&from,const std::wstring&to){size_t at=0;while((at=text.find(from,at))!=text.npos){text.replace(at,from.size(),to);at+=to.size();}}
 inline std::wstring plutoDisplayText(std::wstring text){
-    replaceBrandText(text,L"VampDAW",L"Pluto");replaceBrandText(text,L"VAMPDAW",L"PLUTO");
-    replaceBrandText(text,L"VAMP PLUGINS",L"PLUTO PLUGINS");replaceBrandText(text,L"BLOOD STEMS",L"NOVA STEMS");replaceBrandText(text,L"ORACLE ASSIST",L"QUASAR ASSIST");
-    replaceBrandText(text,L"Vamp Plugins",L"Pluto Plugins");replaceBrandText(text,L"Vamp плагин",L"Pluto плагин");
-    replaceBrandText(text,L"Vamp",L"Pluto");
+    replaceBrandText(text,L"BLOOD STEMS",L"NOVA STEMS");replaceBrandText(text,L"ORACLE ASSIST",L"QUASAR ASSIST");
     replaceBrandText(text,L"THE CRYPT",L"EXPLORER");replaceBrandText(text,L"СКЛЕП",L"БИБЛИОТЕКА");
     replaceBrandText(text,L"Replay Dracula intro",L"Replay Pluto intro");replaceBrandText(text,L"Показать появление Дракулы",L"Показать появление Плутона");
     replaceBrandText(text,L"Night Desk",L"Mission Control");

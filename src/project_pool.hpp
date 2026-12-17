@@ -2,7 +2,7 @@
 #include <map>
 #include "editing.hpp"
 #include <cwctype>
-namespace vamp {
+namespace pluto {
 struct PoolItem{int track=0,pattern=0;std::shared_ptr<Sample>audio;std::wstring name;double length=0;int uses=0;};
 inline std::vector<PoolItem>projectPoolItems(const Project&project,bool audio,const std::wstring&filter={}){
     auto fold=[](std::wstring text){for(auto&c:text)c=std::towlower(c);return text;};auto search=fold(filter);std::vector<PoolItem>items;std::set<std::wstring>seen;std::set<const Sample*>pointers;

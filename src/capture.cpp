@@ -6,7 +6,7 @@
 #endif
 #include <cstring>
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 void WaveWriter::header(uint32_t size){auto u16=[&](uint16_t v){file.write((char*)&v,2);};auto u32=[&](uint32_t v){file.write((char*)&v,4);};file.seekp(0);file.write("RIFF",4);u32(size+36);file.write("WAVEfmt ",8);u32(16);u16(1);u16(channels);u32(rate);u32(rate*channels*3);u16(channels*3);u16(24);file.write("data",4);u32(size);}
 WaveWriter::WaveWriter(const fs::path&path,int sampleRate,int channelCount):file(path,std::ios::binary),rate(sampleRate),channels(channelCount){if(channels!=1&&channels!=2)throw std::runtime_error("Recording needs one or two channels");if(!file)throw std::runtime_error("Cannot create recorded WAV");header(0);}
 WaveWriter::~WaveWriter(){try{finish();}catch(...){}}

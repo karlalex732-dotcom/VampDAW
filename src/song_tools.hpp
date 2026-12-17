@@ -3,7 +3,7 @@
 #include "sample_edit.hpp"
 #include <deque>
 #include <map>
-namespace vamp {
+namespace pluto {
 inline Groove extractGroove(const std::vector<Note>&notes,double length,double grid=.25){
     Groove g;g.length=clamp(length,.25,64);g.grid=clamp(grid,1./32,4);std::map<int,std::vector<const Note*>>cells;
     for(auto&n:notes)if(!n.muted&&n.beat>=0&&n.beat<g.length)cells[(int)std::llround(n.beat/g.grid)].push_back(&n);

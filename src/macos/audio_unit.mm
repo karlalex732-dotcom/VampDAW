@@ -4,7 +4,7 @@
 #include "../host_extensions.hpp"
 #include "../plugin_state.hpp"
 #include <map>
-namespace vamp {
+namespace pluto {
 namespace {
 std::string codeFor(AudioComponentDescription d){
     char id[52];snprintf(id,sizeof id,"%08x-%08x-%08x.plutoau",unsigned(d.componentType),unsigned(d.componentSubType),unsigned(d.componentManufacturer));return id;

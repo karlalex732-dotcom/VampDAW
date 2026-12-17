@@ -9,7 +9,7 @@
 #else
 #include "macos/audio_file.hpp"
 #endif
-namespace vamp {
+namespace pluto {
 namespace {
 void checkSize(size_t frames){if(frames>64*1024*1024)throw std::runtime_error("Processed sample exceeds 512 MB stereo float limit");}
 std::shared_ptr<Sample>blank(int rate,size_t count){checkSize(count);auto out=std::make_shared<Sample>();out->rate=rate;out->left.resize(count);out->right.resize(count);return out;}

@@ -1,7 +1,7 @@
 #pragma once
 #include "editing.hpp"
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 struct BounceRequest{int track=-1;ClipSelection selection;double first=0,last=0;};
 inline BounceRequest makeBounceRequest(const Project&p,const ClipSelection&selection,int track){if(track<0||track>=(int)p.tracks.size())throw std::runtime_error("Select a Playlist track");if(p.tracks.size()>=TrackCount)throw std::runtime_error("Bounce needs one free audio track");auto&t=p.tracks[track];if(t.frozen||t.external)throw std::runtime_error("Unfreeze or record this source before bouncing");BounceRequest request;request.track=track;request.first=16384;for(auto index:selection)if(index.first==track&&index.second>=0&&index.second<(int)t.clips.size()){auto&clip=t.clips[index.second];request.selection.insert(index);request.first=std::min(request.first,clip.beat);request.last=std::max(request.last,clip.beat+clip.length);}if(request.selection.empty()||request.last<=request.first)throw std::runtime_error("Select clips to bounce");return request;}
 inline Project bounceSnapshot(const Project&p,const BounceRequest&r){auto snapshot=p;std::vector<Clip>clips;for(auto index:r.selection)clips.push_back(p.tracks.at(index.first).clips.at(index.second));snapshot.tracks.at(r.track).clips=std::move(clips);for(int id=0;id<(int)snapshot.tracks.size();id++){auto&t=snapshot.tracks[id];t.solo=false;t.monitor=false;if(id==r.track){t.mute=false;continue;}if(t.output==r.track)t.output=MasterChannel;t.sends.erase(std::remove_if(t.sends.begin(),t.sends.end(),[&](auto&s){return s.target==r.track&&!s.sidechain;}),t.sends.end());}snapshot.master=Track{};snapshot.bars=std::max(snapshot.bars,barsForEnd(r.last));return snapshot;}

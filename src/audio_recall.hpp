@@ -1,6 +1,6 @@
 #pragma once
 #include "model.hpp"
-namespace vamp {
+namespace pluto {
 // Atomics avoid a data race with the callback while the UI copies the circular buffer.
 class AudioRecall {
     std::unique_ptr<std::atomic<float>[]>left,right;size_t capacity=0,maximum=0;int sampleRate=48000;

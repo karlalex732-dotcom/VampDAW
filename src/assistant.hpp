@@ -1,7 +1,7 @@
 #pragma once
 #include "model.hpp"
 #include <functional>
-namespace vamp {
+namespace pluto {
 struct AssistantPreset {
     const char*name;bool mastering=false,vocal=false;
     double highpass=30,mud=-1,air=0,ratio=2,attack=20,release=180,target=-20,reverb=0,delay=0,drive=0,width=100;

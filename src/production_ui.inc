@@ -114,7 +114,7 @@
                 else if(std::abs(bpm-linkTempo)>.005&&bpm>=10&&bpm<=999){project.bpm=linkTempo=bpm;changed();}
             }
             if(deskOpen&&deskTab==6)InvalidateRect(window,nullptr,FALSE);
-        }catch(const std::exception&e){stopSweepNote();if(sweepTrack>=0)takeMode=sweepSavedMode;sweepTrack=nextScene=-1;notify(vamp::wide(e.what()));}
+        }catch(const std::exception&e){stopSweepNote();if(sweepTrack>=0)takeMode=sweepSavedMode;sweepTrack=nextScene=-1;notify(pluto::wide(e.what()));}
     }
     bool linkAllowed(){
         if(!project.tempoMap.empty())return false;
@@ -166,7 +166,7 @@
     void selectTool(int i){
         productionTool=i;toolIndex=0;
 #ifdef __APPLE__
-        if(i==15){unitList=audioUnits();unitList.erase(std::remove_if(unitList.begin(),unitList.end(),[&](auto&u){return u.instrument!=unitInstruments||(!unitQuery.empty()&&lower(vamp::wide(u.name)).find(lower(unitQuery))==std::wstring::npos);}),unitList.end());}
+        if(i==15){unitList=audioUnits();unitList.erase(std::remove_if(unitList.begin(),unitList.end(),[&](auto&u){return u.instrument!=unitInstruments||(!unitQuery.empty()&&lower(pluto::wide(u.name)).find(lower(unitQuery))==std::wstring::npos);}),unitList.end());}
 #endif
     }
     fs::path chooseSound(){return fileDialog(false,L"Audio\0*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff\0\0",L"wav",root/L"User Sounds");}
@@ -326,7 +326,7 @@
             }
             if(c==5&&!sceneCapture){
                 auto&name=project.sceneNames[scene];
-                if(auto s=TextPrompt::show(window,d(L"Scene name",L"Название сцены"),vamp::wide(name))){auto value=utf8(*s);if(value.size()>256)throw std::runtime_error("Name too long");history();name=value;changed();}
+                if(auto s=TextPrompt::show(window,d(L"Scene name",L"Название сцены"),pluto::wide(name))){auto value=utf8(*s);if(value.size()>256)throw std::runtime_error("Name too long");history();name=value;changed();}
             }
             break;
         case 14:
@@ -358,7 +358,7 @@
                 history();auto group=mixerSelection;if(!group.count(selected))group={selected};
                 for(int id:group)if(id>=0&&id<(int)project.tracks.size())channel(id).vca=c==2?toolGroup:0;changed();}
             if(c==4){auto&db=project.vcaDb[toolGroup-1];if(auto v=input(L"VCA · dB",db,-60,12)){history();db=(float)*v;changed();}}
-            if(c==5){auto&name=project.vcaNames[toolGroup-1];if(auto v=TextPrompt::show(window,d(L"Group name",L"Название группы"),vamp::wide(name))){auto value=utf8(*v);if(value.size()>256)throw std::runtime_error("Name too long");history();name=value;changed();}}
+            if(c==5){auto&name=project.vcaNames[toolGroup-1];if(auto v=TextPrompt::show(window,d(L"Group name",L"Название группы"),pluto::wide(name))){auto value=utf8(*v);if(value.size()>256)throw std::runtime_error("Name too long");history();name=value;changed();}}
             if(c==6){history();project.vcaDb[toolGroup-1]=0;changed();}
             if(c==7){mixerSelection.clear();for(int i=0;i<(int)project.tracks.size();i++)if(channel(i).vca==toolGroup)mixerSelection.insert(i);}
             break;
@@ -448,7 +448,7 @@
             button(p,s,box,DeskCommand,active,id);
         };
         key(L"‹",{r.x+w-364,y,28,30},1192);
-        p.text(vamp::wide(t.name),{r.x+w-330,y,160,30},13,textColor,true,1,false);
+        p.text(pluto::wide(t.name),{r.x+w-330,y,160,30},13,textColor,true,1,false);
         key(L"›",{r.x+w-164,y,28,30},1193);key(L"Master",{r.x+w-129,y,71,30},1194,selected==MasterChannel);
         key(L"×",{r.x+w-47,y,30,30},0);
         const int first[]={1,6,13,17,21};
@@ -488,7 +488,7 @@
         case 1:{
             auto&chain=plugins[selected];nav(0,chain.size());
             if(chain.empty()){title(0,d(L"No plug-ins",L"Нет плагинов"));label(1,d(L"Insert a stereo VST2 or VST3 on this channel.",L"Добавь стереоплагин VST2 или VST3 на канал."));break;}
-            auto&plug=chain[toolIndex];title(0,vamp::wide(plug->info.name));
+            auto&plug=chain[toolIndex];title(0,pluto::wide(plug->info.name));
             label(1,plug->bridgeFailed()?d(L"Worker stopped. Reload the last saved state.",L"Процесс остановлен. Восстанови сохранённые настройки."):plug->bridge?d(L"Running in a separate process",L"Работает в отдельном процессе"):d(L"Running in Pluto",L"Работает внутри Pluto"),true);
             cell(2,0,2,plug->bridge?d(L"Return to Pluto",L"Вернуть в Pluto"):d(L"Isolate",L"Изолировать"),1,!!plug->bridge);
             if(plug->bridge)cell(2,1,2,d(L"Restart",L"Перезапустить"),2);
@@ -513,7 +513,7 @@
         case 5:{
             label(0,d(L"Monitoring budget for armed channels and their outputs",L"Задержка при мониторинге и записи с учётом выходных шин"));
             cell(1,0,4,d(L"Off",L"Выкл."),1,!monitorLimit);cell(1,1,4,L"5 ms",2,monitorLimit==5);cell(1,2,4,L"10 ms",3,monitorLimit==10);cell(1,3,4,number(monitorLimit,1)+L" ms",4);
-            auto plan=engine.uiSnapshot();if(plan&&!plan->liveBypass.empty()){nav(3,plan->liveBypass.size());auto [id,k]=plan->liveBypass[toolIndex];if((id==MasterChannel||id<(int)project.tracks.size())&&k<(int)plugins[id].size())title(3,number(plugins[id][k]->latency()*1000./engine.rate.load(),1)+L" ms   ·   "+vamp::wide(channel(id).name+" / "+plugins[id][k]->info.name));}
+            auto plan=engine.uiSnapshot();if(plan&&!plan->liveBypass.empty()){nav(3,plan->liveBypass.size());auto [id,k]=plan->liveBypass[toolIndex];if((id==MasterChannel||id<(int)project.tracks.size())&&k<(int)plugins[id].size())title(3,number(plugins[id][k]->latency()*1000./engine.rate.load(),1)+L" ms   ·   "+pluto::wide(channel(id).name+" / "+plugins[id][k]->info.name));}
             else label(3,d(L"No effects bypassed",L"Все эффекты работают"));
             label(4,d(L"Offline export always includes the full chain.",L"При экспорте используется полная цепочка."));break;}
         case 6:label(0,d(L"Select a vocal or bass clip with one note at a time.",L"Выбери клип с одноголосным вокалом или басом."));
@@ -564,7 +564,7 @@
             label(4,notes.empty()?d(L"Select notes in the piano roll first.",L"Сначала выдели ноты в пиано-ролле."):d(L"Draw a curve for the selected notes.",L"Нарисуй кривую для выделенных нот."));
             cell(5,0,3,d(L"Invert",L"Инвертировать"),7);cell(5,1,3,d(L"Clear curve",L"Стереть кривую"),6);cell(5,2,3,d(L"Clear all expression",L"Сбросить все кривые"),5);break;}
         case 12:{
-            auto&map=t.articulations;nav(0,map.size());title(0,map.empty()?d(L"No articulations",L"Нет артикуляций"):vamp::wide(map[toolIndex].first)+L"   ·   MIDI "+number(map[toolIndex].second));
+            auto&map=t.articulations;nav(0,map.size());title(0,map.empty()?d(L"No articulations",L"Нет артикуляций"):pluto::wide(map[toolIndex].first)+L"   ·   MIDI "+number(map[toolIndex].second));
             cell(1,0,2,d(L"New articulation",L"Новая артикуляция"),1);cell(1,1,2,d(L"Remove from map",L"Удалить из карты"),4);
             if(!map.empty())cell(2,0,1,d(L"Edit name and keyswitch",L"Изменить название и ноту"),5);
             cell(3,0,2,d(L"Assign to notes",L"Назначить нотам"),2);cell(3,1,2,d(L"Clear assignment",L"Снять назначение"),3);
@@ -574,7 +574,7 @@
             int total=scenes?(int)project.tracks.size():(int)ids.size();
             float left=b*.32f,u=(b-left)/8;
             if(scenes){
-                key(project.sceneNames[scene].empty()?d(L"Name scene ",L"Назвать сцену ")+number(scene+1):vamp::wide(project.sceneNames[scene]),{a+b*.51f,y,b*.49f,pitch-7},1105);
+                key(project.sceneNames[scene].empty()?d(L"Name scene ",L"Назвать сцену ")+number(scene+1):pluto::wide(project.sceneNames[scene]),{a+b*.51f,y,b*.49f,pitch-7},1105);
                 p.text(sceneCapture?d(L"Recording",L"Идёт запись"):d(L"Track  /  Pattern",L"Трек  /  Паттерн"),{a+5,row(0),left-10,pitch-6},12,sceneCapture?crimson:muted,true,0,false);
                 for(int j=0;j<8;j++)key(number(j+1)+(liveScene==j?L" •":nextScene==j?L" +":L""),{a+left+j*u,row(0),u-4,pitch-6},2000+j,j==scene);
             }
@@ -590,7 +590,7 @@
             for(int j=0;j<per;j++){
                 int k=toolIndex*per+j;if(k>=total)break;if(!scenes)k=ids[k];
                 auto&tr=project.tracks[k];float yy=row(1+j%4);
-                std::wstring name=number(k+1)+L"   "+vamp::wide(tr.name);
+                std::wstring name=number(k+1)+L"   "+pluto::wide(tr.name);
                 if(scenes){
                     key(name,{a,yy,left-5,pitch-6},4000+k,k==selected);
                     for(int col=0;col<8;col++){
@@ -624,19 +624,19 @@
         case 15:
             cell(0,0,2,d(L"Instruments",L"Инструменты"),1,unitInstruments);cell(0,1,2,d(L"Effects",L"Эффекты"),2,!unitInstruments);
             cell(1,0,1,unitQuery.empty()?d(L"Find Audio Unit",L"Поиск Audio Unit"):unitQuery,4,!unitQuery.empty());
-            nav(2,unitList.size());title(2,unitList.empty()?d(L"No components",L"Нет компонентов"):vamp::wide(unitList[toolIndex].name));
+            nav(2,unitList.size());title(2,unitList.empty()?d(L"No components",L"Нет компонентов"):pluto::wide(unitList[toolIndex].name));
             if(!unitList.empty())cell(3,0,1,d(L"Load Audio Unit",L"Загрузить Audio Unit"),3,true);break;
         case 16:
             label(0,d(L"Exchange clips, MIDI and supported automation.",L"Обмен клипами, MIDI и поддерживаемой автоматизацией."));
             label(1,d(L"Check the transfer report for unsupported devices.",L"Проверь список неперенесённых устройств в отчёте."));
             cell(3,0,2,d(L"Import",L"Импорт"),1);cell(3,1,2,d(L"Export",L"Экспорт"),2);break;
         case 17:{
-            auto gain=project.vcaDb[toolGroup-1];cell(0,0,2,L"VCA "+number(toolGroup)+L"   "+vamp::wide(project.vcaNames[toolGroup-1]),1,true);cell(0,1,2,number(gain,1)+L" dB",4);
+            auto gain=project.vcaDb[toolGroup-1];cell(0,0,2,L"VCA "+number(toolGroup)+L"   "+pluto::wide(project.vcaNames[toolGroup-1]),1,true);cell(0,1,2,number(gain,1)+L" dB",4);
             graph(1,1);float xx=a+(float)clamp((gain+60)/72,0,1)*b,yy=row(1)+(pitch-7)/2;
             p.line(a,yy,xx,yy,crimson,3);p.fill({xx-4,yy-11,8,22},textColor,3);
             cell(2,0,2,d(L"Assign mixer selection",L"Назначить выбранным"),2,t.vca==toolGroup);cell(2,1,2,d(L"Unlink",L"Отвязать"),3);
             cell(3,0,3,d(L"Rename",L"Название"),5);cell(3,1,3,L"0 dB",6);cell(3,2,3,d(L"Select members",L"Выбрать группу"),7);
-            std::wstring names;for(auto&tr:project.tracks)if(tr.vca==toolGroup&&names.size()<90)names+=(names.empty()?L"":L"   ·   ")+vamp::wide(tr.name);
+            std::wstring names;for(auto&tr:project.tracks)if(tr.vca==toolGroup&&names.size()<90)names+=(names.empty()?L"":L"   ·   ")+pluto::wide(tr.name);
             label(4,names.empty()?d(L"No tracks assigned",L"Дорожки не назначены"):names);break;}
         case 18:
             cell(0,0,1,engine.reference?engine.reference->path.filename().wstring():d(L"Choose reference",L"Выбрать референс"),1);

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace vamp {
+namespace pluto {
 // The C locale used by the host does not always fold Cyrillic characters.
 inline std::wstring libraryLower(std::wstring text){
     for(auto& c:text){

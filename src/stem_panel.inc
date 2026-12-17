@@ -44,7 +44,7 @@
         p.fill({0,0,stemWidth,stemPanelHeight},panel);bool compact=stemPanelHeight<440;p.bat(28,compact?17:23,.42f,crimson);p.text(L"BLOOD STEMS",{48,compact?2.f:5.f,stemWidth-100,25},compact?16:19,textColor,true);
         if(!compact)p.text(L"Your sound, separated. Entirely on your PC.",{49,29,stemWidth-70,15},9.5,muted);
         auto fields=stemPageFields();float cell=(stemWidth-24-(stemColumns-1)*8)/stemColumns,label=std::min(19.f,stemRowStep*.34f);for(int i=0;i<6;i++)p.text(stemFieldLabel(fields[i]),{12+(i%stemColumns)*(cell+8),stemFormY+(i/stemColumns)*stemRowStep,cell,label},10,muted);
-        auto text=stemStatusText(stems.running,stemResult,stems.status());if(!stems.running&&stemFlag(stemResult,"passed")){text=ui::translate(L"Complete")+L" · "+number(stems.samples.size())+L" "+ui::translate(L"stems")+L" · "+vamp::wide(stemText(stemResult,"device","cpu"));if(stemFlag(stemResult,"device_fallback"))text+=L" · "+ui::translate(L"CUDA unavailable; using CPU");}
+        auto text=stemStatusText(stems.running,stemResult,stems.status());if(!stems.running&&stemFlag(stemResult,"passed")){text=ui::translate(L"Complete")+L" · "+number(stems.samples.size())+L" "+ui::translate(L"stems")+L" · "+pluto::wide(stemText(stemResult,"device","cpu"));if(stemFlag(stemResult,"device_fallback"))text+=L" · "+ui::translate(L"CUDA unavailable; using CPU");}
         p.circle(16,stemStatusY+10,3,stems.running?crimson:muted);p.text(text,{27,stemStatusY,stemWidth-39,21},10,stems.running?crimson:muted);
     }
     static LRESULT CALLBACK stemControlProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR data){auto*a=(App*)data;

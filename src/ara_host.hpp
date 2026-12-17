@@ -1,8 +1,8 @@
 #pragma once
 #include "model.hpp"
 #include "ara/ARAVST3.h"
-namespace vamp {
-#if defined(VAMP_ENABLE_ARA) && VAMP_ENABLE_ARA
+namespace pluto {
+#if defined(PLUTO_ENABLE_ARA) && PLUTO_ENABLE_ARA
 inline constexpr bool AraEnabled=true;
 #else
 inline constexpr bool AraEnabled=false;

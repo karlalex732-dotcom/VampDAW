@@ -2,7 +2,7 @@
 #include "engine.hpp"
 #include <numeric>
 #include <map>
-namespace vamp {
+namespace pluto {
 // Sum serial delays, take the longest input at a merge, never charge unrelated inputs.
 template<class Latency>
 inline std::vector<std::pair<int,int>> monitorRouting(Project&session,int budget,Latency delays){

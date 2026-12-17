@@ -26,14 +26,14 @@ inline unsigned GetCurrentProcessId(){return static_cast<unsigned>(getpid());}
 inline int QueryPerformanceCounter(LARGE_INTEGER* out){out->QuadPart=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();return 1;}
 inline int QueryPerformanceFrequency(LARGE_INTEGER* out){out->QuadPart=1000000000;return 1;}
 inline HANDLE CreateEventW(void* sa,BOOL manual,BOOL signaled,const wchar_t*){return CreateEvent(sa,manual,signaled,nullptr);}
-inline std::string vampUtf8(const std::wstring& text){return std::wstring_convert<std::codecvt_utf8<wchar_t>>{}.to_bytes(text);}
-inline std::wstring vampWide(const std::string& text){return std::wstring_convert<std::codecvt_utf8<wchar_t>>{}.from_bytes(text);}
+inline std::string plutoUtf8(const std::wstring& text){return std::wstring_convert<std::codecvt_utf8<wchar_t>>{}.to_bytes(text);}
+inline std::wstring plutoWide(const std::string& text){return std::wstring_convert<std::codecvt_utf8<wchar_t>>{}.from_bytes(text);}
 // CoreMIDI owns the endpoint and sends from the rendering thread without a UI hop.
-void vampMidiShortMessage(HMIDIOUT endpoint,uint32_t message);
-inline unsigned midiOutShortMsg(HMIDIOUT endpoint,uint32_t message){vampMidiShortMessage(endpoint,message);return 0;}
+void plutoMidiShortMessage(HMIDIOUT endpoint,uint32_t message);
+inline unsigned midiOutShortMsg(HMIDIOUT endpoint,uint32_t message){plutoMidiShortMessage(endpoint,message);return 0;}
 #endif
 
-namespace vamp {
+namespace pluto {
 inline void enableDenormalFlush(){
 #if defined(__aarch64__) || defined(__arm64__)
     uint64_t fpcr;

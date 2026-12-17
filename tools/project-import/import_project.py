@@ -1,4 +1,4 @@
-"""Read-only FLP / ALS migration into editable VampDAW projects. GPL-3.0.
+"""Read-only FLP / ALS migration into editable Pluto projects. GPL-3.0.
 
 FLP event layout interoperability references: demberto/PyFLP (GPL-3.0-or-later),
 pyflp/{pattern,arrangement,channel,project}.py, https://github.com/demberto/PyFLP.
@@ -28,7 +28,7 @@ class Importer:
     def __init__(self,source,output,encoder):
         self.source=Path(source).resolve();self.output=Path(output).resolve();self.encoder=Path(encoder)
         self.warnings=[];self.assets={};self.devices=[];self.missing=[];self.initialized_patterns=set()
-        self.project=dict(format='VampDAW',version=7,name=self.source.stem+' / Imported',bpm=120.,bars=8,loop=False,tracks=[],master={'name':'Master','volume':.8},folders=[],markers=[])
+        self.project=dict(format='Pluto',version=7,name=self.source.stem+' / Imported',bpm=120.,bars=8,loop=False,tracks=[],master={'name':'Master','volume':.8},folders=[],markers=[])
     def warn(self,text):
         if text not in self.warnings and len(self.warnings)<2000:self.warnings.append(text)
     def set_tempo(self,bpm):
@@ -312,7 +312,7 @@ class Importer:
         for channel,source in rack.items():
             if source.get('type')!=5 and channel not in tmap and (not playlists or source.get('type')!=4):channel_track(channel)
         if not self.project['tracks']:self.add_track(track('Track 1'))
-        self.warn('FLP channels become editable VampDAW tracks. Source playlist lanes, mixer routing, plugin states, automation, channel envelopes and time-stretch are not recreated. Choose instruments for imported MIDI tracks.')
+        self.warn('FLP channels become editable Pluto tracks. Source playlist lanes, mixer routing, plugin states, automation, channel envelopes and time-stretch are not recreated. Choose instruments for imported MIDI tracks.')
         if not playlists and patterns:self.warn('No supported playlist was found; patterns are available in Project Pool.')
 
     def dawproject(self):
@@ -522,7 +522,7 @@ class Importer:
         if self.source.suffix.lower()=='.dawproject':self.dawproject()
         elif self.source.suffix.lower()=='.als':self.als()
         elif self.source.suffix.lower()=='.flp':self.flp()
-        else:raise ValueError('Choose an .als or .flp project.')
+        else:raise ValueError('Choose an .als, .flp or .dawproject file.')
         if not self.project['tracks']:raise ValueError('No supported tracks or patterns were found in this project.')
         self.set_tempo(self.project['bpm'])
         end=max((c[0]+c[1] for t in self.project['tracks'] for c in t['clips']),default=32)
@@ -530,10 +530,10 @@ class Importer:
             end=max([end]+[x[0] for kind in ('markers','tempoMap','meterMap') for x in self.project.get(kind,[])])
         if end>16384:raise ValueError('Arrangement exceeds 4096 bars.')
         self.project['bars']=max(1,math.ceil(end/4));self.status('Writing editable project',.95)
-        target=self.output/'Imported.vamp';target.write_text(json.dumps(self.project,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+        target=self.output/'Imported.pluto';target.write_text(json.dumps(self.project,ensure_ascii=False,allow_nan=False),encoding='utf-8')
         result=dict(passed=True,source=str(self.source),project=str(target),tracks=len(self.project['tracks']),clips=sum(len(t['clips']) for t in self.project['tracks']),warnings=self.warnings,missing_audio=self.missing,devices_to_assign=self.devices,source_modified=False)
         (self.output/'report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
-        lines=['VampDAW / PROJECT IMPORT',self.source.name,'Tracks: '+str(result['tracks'])+' | Clips: '+str(result['clips']),'','Original file is unchanged. Save your work as a .vamp project.','','Review before playback:']+self.warnings
+        lines=['Pluto / PROJECT IMPORT',self.source.name,'Tracks: '+str(result['tracks'])+' | Clips: '+str(result['clips']),'','Original file is unchanged. Save your work as a .pluto project.','','Review before playback:']+self.warnings
         (self.output/'Import Report.txt').write_text('\n'.join(lines),encoding='utf-8-sig');self.status('Import complete',1);return result
 
 def main():

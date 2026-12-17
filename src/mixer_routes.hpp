@@ -1,7 +1,7 @@
 #pragma once
 #include "model.hpp"
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 inline int mixerSendSlot(const Project&p,int source,int target){
     if(source<0||source>=int(p.tracks.size()))return -1;
     auto&sends=p.tracks[source].sends;

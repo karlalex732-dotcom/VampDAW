@@ -1,10 +1,11 @@
 #pragma once
 #include "model.hpp"
+#include "native_fx_identity.hpp"
 #include "assistant.hpp"
 #include "hover_motion.hpp"
 #include <functional>
 
-namespace vamp {
+namespace pluto {
 struct NativeParameter {
     std::string name,unit;
     double low=0,high=1,initial=0;

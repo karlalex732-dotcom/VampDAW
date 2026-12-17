@@ -13,7 +13,7 @@ static void storageTests(){
     for(auto invalid:{Json::array({0,-1}),Json::array({256}),Json::array({1.5}),Json{{"encoding","base64"},{"size",1},{"data","!!=="}},Json{{"encoding","base64"},{"size",2},{"data","AA=="}},Json{{"encoding","base64"},{"size",1},{"data","=A=="}}}){
         bool rejected=false;try{decodePluginStateBytes(invalid);}catch(...){rejected=true;}check(rejected,"corrupt VST byte data is rejected");
     }
-    fs::path legacy=L"work/test-results/large-legacy.vamp",compact=L"work/test-results/large-compact.vamp";
+    fs::path legacy=L"work/test-results/large-legacy.pluto",compact=L"work/test-results/large-compact.pluto";
     constexpr size_t stateBytes=8*1024*1024;std::string line(32,' ');line+="123,\n";std::string block;block.reserve(line.size()*16384);for(int i=0;i<16384;i++)block+=line;
     {std::ofstream out(legacy,std::ios::binary|std::ios::trunc);out<<R"({"format":"VampDAW","version":6,"name":"Legacy large VST","bars":16,"bpm":123,"loop":true,"loopStart":4,"loopEnd":12,"tracks":[{"name":"Lead","notes":[[0,1,60,0.8]],"clips":[[0,4]],"plugins":["state-fixture.vst3"],"pluginStates":[{"component":[)";
         for(size_t i=0;i<stateBytes/16384-1;i++)out<<block;
@@ -27,8 +27,8 @@ static void storageTests(){
     saveProject(p,compact);auto compactSize=fs::file_size(compact);check(compactSize<originalSize/10,"new project serialization removes numeric-array and indentation overhead");
     auto restored=loadProject(compact);check(decodePluginStateBytes(restored.tracks[0].pluginStates[0]["component"])==bytes&&restored.bpm==123&&restored.tracks[0].clips[0].length==4,"compact project reopens with identical plugin state and arrangement");
     clearTimelineRange(restored);check(restored.loopStart==0&&restored.loopEnd==0&&restored.loop&&restored.tracks[0].notes.size()==1,"clearing the timeline range leaves transport loop mode and musical content intact");
-    for(auto text:{R"({"format":"VampDAW","version":6,"tracks":[{"pluginStates":[{"component":[256]}]}]})",R"({"format":"VampDAW","version":6,"tracks":[{"pluginStates":[{"component":[null]}]}]})",R"({"format":"VampDAW","version":7,"tracks":[)"}){
-        fs::path bad=L"work/test-results/storage-invalid.vamp";{std::ofstream f(bad);f<<text;}bool rejected=false;try{loadProject(bad);}catch(const std::runtime_error&){rejected=true;}check(rejected&&fs::file_size(bad)==strlen(text),"invalid project loading does not modify the original file");
+    for(auto text:{R"({"format":"Pluto","version":6,"tracks":[{"pluginStates":[{"component":[256]}]}]})",R"({"format":"Pluto","version":6,"tracks":[{"pluginStates":[{"component":[null]}]}]})",R"({"format":"Pluto","version":7,"tracks":[)"}){
+        fs::path bad=L"work/test-results/storage-invalid.pluto";{std::ofstream f(bad);f<<text;}bool rejected=false;try{loadProject(bad);}catch(const std::runtime_error&){rejected=true;}check(rejected&&fs::file_size(bad)==strlen(text),"invalid project loading does not modify the original file");
     }
     fs::remove(legacy);
     std::ofstream(L"work/test-results/project-storage.json")<<Json({{"passed",true},{"legacy_file_bytes",originalSize},{"compact_file_bytes",compactSize},{"state_bytes",stateBytes},{"load_ms",readMs},{"legacy_and_compact_state_identical",true},{"rmb_range_clear_preserves_content",true}}).dump(2);

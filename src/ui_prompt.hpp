@@ -4,7 +4,7 @@
 #include "model.hpp"
 #include "native_scale.hpp"
 #include <optional>
-namespace vamp {
+namespace pluto {
 struct TextPrompt{
     HWND window=nullptr,edit=nullptr;bool done=false,accepted=false;std::wstring value;double zoom=1;std::vector<HFONT>fonts;
     ~TextPrompt(){for(auto font:fonts)DeleteObject(font);}

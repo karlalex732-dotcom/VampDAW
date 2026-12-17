@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 inline bool isElektronOverbridge(const std::string&vendor,const std::string&name){auto lower=[](std::string s){for(auto&c:s)c=char(std::tolower(static_cast<unsigned char>(c)));return s;};auto v=lower(vendor),n=lower(name);return v.find("elektron")!=v.npos&&(n.find("digitakt")!=n.npos||n.find("digitone")!=n.npos||n.find("syntakt")!=n.npos||n.find("analog four")!=n.npos||n.find("analog rytm")!=n.npos||n.find("analog heat")!=n.npos||n.find("analog keys")!=n.npos);}
 struct PluginOutputRoute {int bus=0,channel=0;std::string name;};
 // Use the plugin's reported topology: firmware/Overbridge versions can differ.

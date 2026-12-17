@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace vamp::ui {
+namespace pluto::ui {
 using NativePalette=ButtonPalette;
 inline NativePalette nativePalette;
 inline bool hoverMotionEnabled=true;
@@ -51,7 +51,7 @@ inline void drawNativeWidget(HWND h,HDC dc,float glow=0){
     auto rounded=[&](float x,float y,float width,float height,COLORREF color){float d=std::min(10.f,std::min(width,height));if(d<=0)return;Gdiplus::GraphicsPath path;path.AddArc(x,y,d,d,180,90);path.AddArc(x+width-d,y,d,d,270,90);path.AddArc(x+width-d,y+height-d,d,d,0,90);path.AddArc(x,y+height-d,d,d,90,90);path.CloseFigure();Gdiplus::SolidBrush brush(nativeColor(color));g.FillPath(&brush,&path);};
     ButtonState state;state.enabled=enabled;state.focus=focus;state.primary=button&&type==BS_DEFPUSHBUTTON;
     state.selected=button&&(style&BS_PUSHLIKE)&&SendMessageW(h,BM_GETCHECK,0,0)==BST_CHECKED;
-    state.selected|=GetPropW(h,L"Vamp.Selected")!=nullptr;
+    state.selected|=GetPropW(h,L"Pluto.Selected")!=nullptr;
     state.pressed=button&&(SendMessageW(h,BM_GETSTATE,0,0)&BST_PUSHED);
     state.hover=hoverMotionEnabled&&hoverMotionLevel>0?glow:0;
     if(button&&(check||style&BS_PUSHLIKE)&&!radio)state.tone=ButtonTone::Positive;

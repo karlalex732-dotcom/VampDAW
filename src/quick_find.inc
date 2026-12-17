@@ -81,9 +81,9 @@
                 toolName(i,0)+L" "+toolName(i,1)+(i==20?L" LUFS mastering мастеринг":L""));
         }
         for(int i=0;i<int(project.tracks.size());i++)
-            add(QuickKind::Track,i,vamp::wide(channel(i).name),d(L"Track ",L"Дорожка ")+number(i+1),L"",I::AudioLines,L"track дорожка "+number(i+1));
+            add(QuickKind::Track,i,pluto::wide(channel(i).name),d(L"Track ",L"Дорожка ")+number(i+1),L"",I::AudioLines,L"track дорожка "+number(i+1));
         for(int i=0;i<int(project.markers.size());i++)
-            add(QuickKind::Marker,i,vamp::wide(project.markers[i].name),d(L"Marker ",L"Маркер ")+number(i+1),L"",I::ListMusic,L"marker маркер");
+            add(QuickKind::Marker,i,pluto::wide(project.markers[i].name),d(L"Marker ",L"Маркер ")+number(i+1),L"",I::ListMusic,L"marker маркер");
         quickFilter();syncStemPanel();SetFocus(window);
     }
     void closeQuickFind(){
@@ -148,7 +148,7 @@
         else if(!ctrl){
             NSEvent* event=NSApp.currentEvent;
             if(event&&event.type==NSEventTypeKeyDown&&event.characters.length&&event.characters.UTF8String){
-                auto characters=vamp::wide(event.characters.UTF8String);
+                auto characters=pluto::wide(event.characters.UTF8String);
                 for(wchar_t c:characters)quickType(c);
             }
         }

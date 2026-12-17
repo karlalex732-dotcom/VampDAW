@@ -37,7 +37,7 @@
 #include "parameter_physical.hpp"
 #include "ara_host.hpp"
 
-namespace vamp {
+namespace pluto {
 namespace SB=Steinberg; namespace V=Steinberg::Vst;
 #ifdef __APPLE__
 static const char*const PluginEditorPlatform=SB::kPlatformTypeNSView;
@@ -45,7 +45,7 @@ static const char*const PluginEditorPlatform=SB::kPlatformTypeNSView;
 static const char*const PluginEditorPlatform=SB::kPlatformTypeHWND;
 #endif
 // Opt-in, flushed load diagnostics also survive a fault inside a vendor module.
-static void pluginTrace(const std::string&stage){wchar_t file[32768]{};DWORD n=GetEnvironmentVariableW(L"VAMP_VST_TRACE",file,32768);if(n&&n<32768)std::ofstream(fs::path(file),std::ios::app)<<stage<<std::endl;}
+static void pluginTrace(const std::string&stage){wchar_t file[32768]{};DWORD n=GetEnvironmentVariableW(L"PLUTO_VST_TRACE",file,32768);if(n&&n<32768)std::ofstream(fs::path(file),std::ios::app)<<stage<<std::endl;}
 inline std::string vstStringUtf8(const Steinberg::Vst::TChar*text){std::u16string value;for(int i=0;i<128&&text[i];i++)value.push_back(char16_t(text[i]));return std::wstring_convert<std::codecvt_utf8_utf16<char16_t>,char16_t>{}.to_bytes(value);}
 inline bool equalId(const SB::TUID a,const SB::TUID b){return !memcmp(a,b,16);}
 #define STATIC_INTERFACE(IFACE,IID) SB::tresult PLUGIN_API queryInterface(const SB::TUID id,void**obj)override{if(equalId(id,IID)||equalId(id,SB::FUnknown_iid)){*obj=static_cast<IFACE*>(this);addRef();return SB::kResultOk;}*obj=nullptr;return SB::kNoInterface;} SB::uint32 PLUGIN_API addRef()override{return 1;} SB::uint32 PLUGIN_API release()override{return 1;}
@@ -190,7 +190,7 @@ bool Plugin::load(const fs::path&source,double rate,std::string&error,const AraT
 #ifdef __APPLE__
     ||extension==L".vst"
 #endif
-    ){vst2=std::make_unique<Vst2Host>();path=source;if(!vst2->load(source,rate,error)){vst2.reset();return false;}info=vst2->info;return true;}int nativeIndex=nativeEffectIndex(source);if(nativeIndex>=0){native=std::make_unique<NativeEffect>(nativeIndex,rate);auto&s=native->spec();info={s.name,"Karsei",s.category,false};path=source;return true;}
+    ){vst2=std::make_unique<Vst2Host>();path=source;if(!vst2->load(source,rate,error)){vst2.reset();return false;}info=vst2->info;return true;}int nativeIndex=nativeEffectIndex(source);if(nativeIndex>=0){native=std::make_unique<NativeEffect>(nativeIndex,rate);auto&s=native->spec();info={s.name,"Karsei",s.category,false};path=fs::path(wide(nativeVirtualPath(s.id)));return true;}
     try{impl=std::make_unique<Impl>();auto&h=*impl;h.rate=rate;path=source;h.openModule(source);
         SB::IPluginFactory3*f3=nullptr;if(h.factory->queryInterface(SB::IPluginFactory3_iid,(void**)&f3)==0){f3->setHostContext(static_cast<V::IHostApplication*>(&h));f3->release();}
         pluginTrace("createComponent");SB::PFactoryInfo fi{};h.factory->getFactoryInfo(&fi);info.vendor=fi.vendor;bool found=false;
@@ -240,10 +240,10 @@ void Plugin::process(float*l,float*r,int frames,const PluginNote*notes,int count
 }
 void Plugin::hideEditor(){if(unit)unit->hide();if(vst2)vst2->hideEditor();if(native&&native->window)ShowWindow(native->window,SW_HIDE);if(impl&&impl->window)ShowWindow(impl->window,SW_HIDE);}
 void Plugin::editor(HWND parent){if(unit){unit->editor();return;}if(vst2){vst2->editor(parent);return;}if(native){native->editor(parent);return;}if(!impl||!impl->controller)return;auto&h=*impl;if(h.window){ShowWindow(h.window,SW_SHOW);SetForegroundWindow(h.window);return;}
-    if(h.view){h.view->release();h.view=nullptr;}h.view=h.controller->createView(V::ViewType::kEditor);if(!h.view||h.view->isPlatformTypeSupported(PluginEditorPlatform)!=0){MessageBoxW(parent,L"This plugin has no compatible native editor.",L"VampDAW / VST3",MB_OK);return;}
+    if(h.view){h.view->release();h.view=nullptr;}h.view=h.controller->createView(V::ViewType::kEditor);if(!h.view||h.view->isPlatformTypeSupported(PluginEditorPlatform)!=0){MessageBoxW(parent,L"This plugin has no compatible native editor.",L"Pluto / VST3",MB_OK);return;}
     static bool registered=false;if(!registered){WNDCLASSW c{};c.lpfnWndProc=Impl::windowProc;c.hInstance=pluginUiModule();c.lpszClassName=hostedVst3Class;c.hCursor=LoadCursorW(nullptr,IDC_ARROW);RegisterClassW(&c);registered=true;}
     SB::ViewRect size{};h.view->getSize(&size);RECT rect{0,0,std::max(300,size.right-size.left),std::max(200,size.bottom-size.top)};AdjustWindowRect(&rect,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU,FALSE);
-    h.window=CreateWindowExW(0,hostedVst3Class,wide(info.name+" / VampDAW").c_str(),WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,parent,nullptr,pluginUiModule(),&h);
+    h.window=CreateWindowExW(0,hostedVst3Class,wide(info.name+" / Pluto").c_str(),WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,parent,nullptr,pluginUiModule(),&h);
     h.view->setFrame(&h);if(h.view->attached(
 #ifdef __APPLE__
         mac::pluginEditorParent(h.window),

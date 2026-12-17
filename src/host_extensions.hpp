@@ -1,6 +1,6 @@
 #pragma once
 #include "plugin.hpp"
-namespace vamp {
+namespace pluto {
 struct UnitChoice{std::string code,name;bool instrument=false;};
 class HostedUnit{
 public:

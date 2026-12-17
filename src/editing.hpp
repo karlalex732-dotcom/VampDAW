@@ -1,7 +1,7 @@
 #pragma once
 #include "model.hpp"
 #include <set>
-namespace vamp {
+namespace pluto {
 inline void clearTimelineRange(Project&p){p.loopStart=p.loopEnd=0;}
 using ClipSelection=std::set<std::pair<int,int>>;
 std::pair<double,double> playlistTimeRange(double anchor,double end,int bars,double grid=4);

@@ -6,9 +6,9 @@ if(argc>2&&std::wstring(argv[1])==L"--stem-ui-check"){
         auto require=[](bool ok,const std::string&message){if(!ok)throw std::runtime_error(message);};
         app->root=reportPath.parent_path()/L"stem-ui-data";app->stateRoot=app->root/L"settings";fs::create_directories(app->stateRoot);
         GdiplusStartupInput input;require(GdiplusStartup(&app->gdipToken,&input,nullptr)==Ok,"GDI+ initialization");
-        app->window=CreateWindowExW(0,L"STATIC",L"VampDAW internal regression test",WS_OVERLAPPED,0,0,1200,900,nullptr,nullptr,instance,nullptr);
+        app->window=CreateWindowExW(0,L"STATIC",L"Pluto internal regression test",WS_OVERLAPPED,0,0,1200,900,nullptr,nullptr,instance,nullptr);
         require(app->window!=nullptr,"Test parent creation");
-        auto before=projectJson(app->project,app->root/L"unchanged.vamp");int paints=0,panels=0,layouts=0,wheels=0;Json previews=Json::array();
+        auto before=projectJson(app->project,app->root/L"unchanged.pluto");int paints=0,panels=0,layouts=0,wheels=0;Json previews=Json::array();
         for(const auto&prefs:{Json(),Json::object(),Json({{"710","invalid"},{"711",UINT64_MAX},{"724",17},{"outputRoot",false}})}){
             app->stemPreferences=prefs;app->openStems();require(app->stemWindow&&app->stemPendingError.empty(),"Open with missing or malformed preferences");panels++;
             for(double scale:{.85,1.,1.5,2.})for(auto size:std::array<POINT,4>{{{380,340},{500,440},{720,520},{1100,640}}})for(int tab=0;tab<2;tab++){
@@ -34,7 +34,7 @@ if(argc>2&&std::wstring(argv[1])==L"--stem-ui-check"){
         }
         app->stemPreferences=Json::object();app->openStems();require(app->stemWindow&&app->stemPendingError.empty(),"Panel before callback exception check");
         app->selected=TrackCount+10;App::stemProc(app->stemWindow,WM_COMMAND,702,0);app->selected=0;
-        require(!app->stemPendingError.empty()&&!app->stemLabTab,"Callback exception contained");require(projectJson(app->project,app->root/L"unchanged.vamp")==before,"Project data unchanged");
+        require(!app->stemPendingError.empty()&&!app->stemLabTab,"Callback exception contained");require(projectJson(app->project,app->root/L"unchanged.pluto")==before,"Project data unchanged");
         app->stemPendingError.clear();app->openStems();require(app->stemLabTab&&app->stemPendingError.empty(),"Panel recovers after callback error");
         struct Preview{const wchar_t*name;int width,height,tab,language;double scale;};
         for(auto sample:std::array<Preview,5>{{{L"separation-en.png",960,540,0,0,1},{L"separation-ru.png",960,540,0,1,1},{L"fine-tuning-ru.png",720,460,1,1,1},{L"compact-ru.png",460,340,0,1,.85},{L"compact-fine-ru.png",460,340,1,1,.85}}}){

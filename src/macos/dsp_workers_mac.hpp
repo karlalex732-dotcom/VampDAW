@@ -9,7 +9,7 @@
 #include <vector>
 #include <memory>
 #include <algorithm>
-namespace vamp {
+namespace pluto {
 inline int availableDspProcessors(){unsigned n=0;size_t bytes=sizeof n;if(sysctlbyname("hw.logicalcpu",&n,&bytes,nullptr,0))n=std::thread::hardware_concurrency();return std::max(1,int(n));}
 inline int resolvedDspProcessors(int requested,int available){return requested<=0?std::max(1,available):std::clamp(requested,1,std::max(1,available));}
 class DspWorkers {

@@ -6,12 +6,13 @@
 #endif
 #include "project_reader.hpp"
 #include "project_media.hpp"
+#include "native_fx_identity.hpp"
 #include "sample_edit.hpp"
 #include <cstring>
 #include <map>
 #include <stdexcept>
 
-namespace vamp {
+namespace pluto {
 static thread_local std::map<fs::path,std::shared_ptr<Sample>>*projectSamples=nullptr;
 std::shared_ptr<Sample> readWav(const fs::path& path) {if(projectSamples){auto i=projectSamples->find(path.lexically_normal());if(i!=projectSamples->end())return i->second;}
     std::ifstream f(path,std::ios::binary); if(!f)throw std::runtime_error("Cannot open WAV: "+utf8(path.wstring()));
@@ -116,13 +117,15 @@ static Track readTrack(const Json&a,const fs::path&source,int bars){
     t.sampler=a.value("sampler",false);t.chromatic=a.value("chromatic",false);t.oneShot=a.value("oneShot",true);t.rootNote=(int)clamp(a.value("rootNote",36),0,96);t.sampleBpm=clamp(a.value("sampleBpm",0.),0,400);t.sampleKey=a.value("sampleKey","");if(a.contains("slices")){if(!a["slices"].is_array()||a["slices"].size()>32)throw std::runtime_error("Maximum 32 sampler pads");double duration=t.sample?t.sample->left.size()/double(t.sample->rate):0;for(auto&slice:a["slices"])if(slice.size()==5){double start=clamp(slice[0].get<double>(),0,duration),end=clamp(slice[1].get<double>(),start,duration);if(end>start)t.slices.push_back({start,end,(float)clamp(slice[2].get<double>(),-48,48),(float)clamp(slice[3].get<double>(),0,4),slice[4].get<bool>()});}}
     t.pluginSourceTrack=a.value("pluginSourceTrack",-1);t.pluginSourceSlot=a.value("pluginSourceSlot",0);t.pluginSourceBus=a.value("pluginSourceBus",0);t.pluginSourceChannel=a.value("pluginSourceChannel",0);
     if(a.contains("plugins"))t.pluginPaths=a["plugins"].get<std::vector<std::string>>();
-    if(a.contains("pluginStates"))t.pluginStates=a["pluginStates"].get<std::vector<Json>>();for(auto&state:t.pluginStates)compactPluginState(state);
+    if(a.contains("pluginStates"))t.pluginStates=a["pluginStates"].get<std::vector<Json>>();for(auto&path:t.pluginPaths)path=canonicalNativePath(path);
+    for(auto&state:t.pluginStates){normalizeNativeState(state);compactPluginState(state);}
+    normalizeNativeState(t.channelEqState);
     if(a.contains("pluginBypass"))t.pluginBypass=a["pluginBypass"].get<std::vector<bool>>();t.pluginBypass.resize(t.pluginPaths.size(),false);
     t.output=(int)clamp(a.value("output",MasterChannel),0,MasterChannel);t.monitor=a.value("monitor",false);t.armed=a.value("armed",false);t.inputPair=(int)clamp(a.value("inputPair",0),0,3);t.audioInput=a.value("audioInput",false);t.inputMode=(int)clamp(a.value("inputMode",0),0,2);t.asioInputPair=(int)clamp(a.value("asioInputPair",0),0,254);t.inputDevice=a.value("inputDevice","");
     if(a.contains("freeze")){auto&cache=a["freeze"];auto file=resolveProjectMediaPath(fs::path(wide(cache.value("audio",""))),source);t.freezeBpm=cache.value("bpm",0.);if(std::abs(t.freezeBpm)>1e-6)try{t.freezeAudio=readWav(file);t.frozen=true;}catch(const std::exception&){t.frozen=false;}}
     if(a.contains("sends")){if(a["sends"].size()>TrackCount)throw std::runtime_error("Too many sends");for(auto&s:a["sends"])t.sends.push_back({(int)clamp(s.value("target",MasterChannel),0,MasterChannel),(float)clamp(s.value("gain",.25),0,1.5),s.value("sidechain",false),s.value("preFader",false)});}return t;
 }
-Json projectJson(const Project&p,const fs::path&destination){bool ara=false;for(auto&t:p.tracks)for(auto&state:t.pluginStates)ara|=state.is_object()&&state.contains("ara");Json j={{"format","VampDAW"},{"version",10},{"name",p.name},{"bpm",p.bpm},{"bars",p.bars},{"loop",p.loop},{"rangeEnabled",p.rangeEnabled},{"loopStart",p.loopStart},{"loopEnd",p.loopEnd},{"master",trackJson(p.master,destination)},{"tracks",Json::array()}};
+Json projectJson(const Project&p,const fs::path&destination){bool ara=false;for(auto&t:p.tracks)for(auto&state:t.pluginStates)ara|=state.is_object()&&state.contains("ara");Json j={{"format","Pluto"},{"version",10},{"name",p.name},{"bpm",p.bpm},{"bars",p.bars},{"loop",p.loop},{"rangeEnabled",p.rangeEnabled},{"loopStart",p.loopStart},{"loopEnd",p.loopEnd},{"master",trackJson(p.master,destination)},{"tracks",Json::array()}};
     j["crossfadeShape"]=p.crossfadeShape;j["crossfadeLimit"]=p.crossfadeLimit;j["sceneNames"]=p.sceneNames;j["vcaNames"]=p.vcaNames;j["crossfades"]=p.crossfades;j["vcaDb"]=p.vcaDb;
     for(auto&ch:p.chords)j["chords"].push_back({ch.beat,ch.root,ch.quality});
     j["folders"]=Json::array();for(auto&f:p.folders)j["folders"].push_back({{"id",f.id},{"parent",f.parent},{"name",f.name},{"collapsed",f.collapsed},{"playlistHeight",f.playlistHeight}});j["markers"]=Json::array();for(auto&m:p.markers)j["markers"].push_back({m.beat,m.name,m.color});for(auto&t:p.tracks)j["tracks"].push_back(trackJson(t,destination));
@@ -131,7 +134,7 @@ Json projectJson(const Project&p,const fs::path&destination){bool ara=false;for(
     if(p.versions.size()>16)throw std::runtime_error("Maximum 16 project versions");j["versions"]=Json::array();for(auto&v:p.versions)if(v.snapshot){if(!v.snapshot->versions.empty()||v.snapshot->abWorking)throw std::runtime_error("Nested project versions are not supported");j["versions"].push_back({{"name",v.name},{"snapshot",projectJson(*v.snapshot,destination)}});}if(p.abWorking){if(!p.abWorking->versions.empty()||p.abWorking->abWorking)throw std::runtime_error("Nested A/B working snapshots are not supported");j["abWorking"]=projectJson(*p.abWorking,destination);}return j;}
 Project projectFromJson(const Json&j,const fs::path&source){
     struct SamplesScope{std::map<fs::path,std::shared_ptr<Sample>>samples;bool owner;SamplesScope():owner(projectSamples==nullptr){if(owner)projectSamples=&samples;}~SamplesScope(){if(owner)projectSamples=nullptr;}}scope;
-    int version=j.value("version",0);if(j.value("format","")!="VampDAW"||(version<1||version>10))throw std::runtime_error("Unsupported VampDAW project version");
+    int version=j.value("version",0);if((j.value("format","")!="Pluto"&&j.value("format","")!=legacyProjectFormat)||(version<1||version>10))throw std::runtime_error("Unsupported Pluto project version");
     Project p;p.rangeEnabled=j.value("rangeEnabled",true);
     p.crossfades=j.value("crossfades",false);p.crossfadeShape=(int)clamp(j.value("crossfadeShape",1),0,2);p.crossfadeLimit=clamp(j.value("crossfadeLimit",0.),0,30);
     for(auto key:{"sceneNames","vcaNames"})if(j.contains(key)&&j.at(key).is_array())

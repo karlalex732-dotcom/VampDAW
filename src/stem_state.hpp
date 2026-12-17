@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <stdexcept>
 
-namespace vamp {
+namespace pluto {
 // UI state can be absent before the first job, or come from older settings.
 inline bool stemFlag(const Json& object,const char* key,bool fallback=false) {
     if(!object.is_object())return fallback;

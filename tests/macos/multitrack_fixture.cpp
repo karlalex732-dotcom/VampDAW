@@ -1,11 +1,11 @@
 #define INIT_CLASS_IID
-#define VAMP_FACTORY_FIXTURE
+#define PLUTO_FACTORY_FIXTURE
 #include "engine.hpp"
 #include "pluginterfaces/base/ipluginbase.h"
 #include "pluginterfaces/base/ibstream.h"
 #include "../plugin_bus_tests.hpp"
 #include <cstring>
-using namespace vamp;namespace SB=Steinberg;namespace V=Steinberg::Vst;
+using namespace pluto;namespace SB=Steinberg;namespace V=Steinberg::Vst;
 namespace {
 class Fixture:public BusTestPlugin{
     SB::uint32 refs=1;

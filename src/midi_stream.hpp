@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <cstddef>
-namespace vamp {
+namespace pluto {
 // CoreMIDI packets may contain many messages and may split running-status data.
 class MidiStreamDecoder {
     uint8_t status=0,data[2]{};int used=0;bool sysex=false;

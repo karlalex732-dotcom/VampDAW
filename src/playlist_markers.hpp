@@ -1,6 +1,6 @@
 #pragma once
 #include "model.hpp"
-namespace vamp {
+namespace pluto {
 inline int sortPlaylistMarkers(Project&p,int selected){
     if(selected<0||selected>=(int)p.markers.size())return -1;
     double beat=p.markers[selected].beat;int next=0;for(int i=0;i<(int)p.markers.size();i++)if(p.markers[i].beat<beat||(p.markers[i].beat==beat&&i<selected))next++;

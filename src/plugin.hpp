@@ -2,7 +2,7 @@
 #include "model.hpp"
 #include <functional>
 
-namespace vamp {
+namespace pluto {
 class HostedUnit;
 class PluginBridge;
 class NativeEffect;

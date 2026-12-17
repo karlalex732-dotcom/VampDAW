@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace vamp::ui {
+namespace pluto::ui {
 // UI-thread envelope: finite transitions stop requesting frames once settled.
 struct HoverEnvelope {
     float value=0,from=0,target=0;

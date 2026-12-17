@@ -24,7 +24,7 @@ if(argc>2&&std::wstring(argv[1])==L"--obsidian-ui-check"){
             images.push_back(save(bitmap,L"states-theme-"+number(theme)));
         }
         app->uiTheme=0;app->applyTheme();
-        auto before=projectJson(app->project,app->root/L"unchanged.vamp");
+        auto before=projectJson(app->project,app->root/L"unchanged.pluto");
         for(int language:{0,1})for(int width:{1180,1440,1920})for(int mode:{0,1,2,3,4,7,9}){
             ui::language=language;app->width=width;app->height=900;app->work={24,168,(float)width-48,698};app->mode=mode;app->hits.clear();app->navBars.clear();
             Bitmap bitmap(width,900,PixelFormat32bppPARGB);{Graphics g(&bitmap);Painter p(g,app->fonts);p.fill({0,0,(float)width,900},bg);app->header(p);if(mode==0)app->playlist(p);if(mode==1)app->pianoRoll(p);if(mode==2)app->sequencer(p);if(mode==3)app->mixer(p,false);if(mode==4)app->audioEditor(p);if(mode==7)app->automationEditor(p);if(mode==9)app->arrangerView(p);}
@@ -32,7 +32,7 @@ if(argc>2&&std::wstring(argv[1])==L"--obsidian-ui-check"){
             if(mode==0||mode==1){int tools=0;float previous=-1000;for(const auto&hit:app->hits)if(hit.action==PianoTool){require(hit.rect.w==(mode==1?23:27)&&hit.rect.h==(mode==1?24:27),"Editors retain their intended compact icon controls");require(hit.rect.x-previous>=(mode==1?25:33),"Tool buttons retain separate hit areas and consistent spacing");require(hit.rect.x>=app->work.x&&hit.rect.x+hit.rect.w<=app->work.x+app->work.w,"Tool buttons stay inside their editor");previous=hit.rect.x;tools++;}require(tools==7,"All tools retain individual hit targets");}
             if(width==1440&&language==0)images.push_back(save(bitmap,L"editor-"+number(mode)));
         }
-        require(projectJson(app->project,app->root/L"unchanged.vamp")==before,"Restyling and drawing editors preserve project and audio data");
+        require(projectJson(app->project,app->root/L"unchanged.pluto")==before,"Restyling and drawing editors preserve project and audio data");
         ui::language=0;app->width=1440;app->height=900;
         for(auto example:std::array<std::pair<double,double>,4>{{{0,30},{36,125.5},{396,.999*1000},{3999.95,112}}}){
             app->project.bpm=example.second;app->engine.beat=example.first;Bitmap bitmap(1440,90,PixelFormat32bppPARGB);

@@ -8,7 +8,7 @@
 #include <chrono>
 #include <cstring>
 
-namespace vamp::mac {
+namespace pluto::mac {
 static AudioObjectPropertyAddress address(AudioObjectPropertySelector key,bool input=false){bool global=key==kAudioObjectPropertyName||key==kAudioDevicePropertyDeviceUID||key==kAudioDevicePropertyNominalSampleRate||key==kAudioDevicePropertyBufferFrameSize||key==kAudioDevicePropertyDeviceIsAlive;return{key,global?kAudioObjectPropertyScopeGlobal:input?kAudioObjectPropertyScopeInput:kAudioObjectPropertyScopeOutput,kAudioObjectPropertyElementMain};}
 template<class T>static T property(AudioObjectID device,AudioObjectPropertySelector key,bool input=false,T fallback={}){T value=fallback;UInt32 size=sizeof value;auto a=address(key,input);if(AudioObjectGetPropertyData(device,&a,0,nullptr,&size,&value))return fallback;return value;}
 static std::wstring stringProperty(AudioObjectID device,AudioObjectPropertySelector key){CFStringRef value=property<CFStringRef>(device,key);if(!value)return{};char text[4096]{};CFStringGetCString(value,text,sizeof text,kCFStringEncodingUTF8);CFRelease(value);return wide(text);}
@@ -28,7 +28,7 @@ struct Session{AudioDeviceID device=0;AudioDeviceIOProcID proc=nullptr;bool star
 static double latency(AudioDeviceID device,bool input,double rate){return 1000.*(property<UInt32>(device,kAudioDevicePropertyLatency,input)+property<UInt32>(device,kAudioDevicePropertySafetyOffset,input)+property<UInt32>(device,kAudioDevicePropertyBufferFrameSize,input))/rate;}
 }
 
-namespace vamp {
+namespace pluto {
 std::vector<AudioPort>audioPorts(bool input){std::vector<AudioPort>ports;for(auto id:mac::devices())if(mac::channels(id,input)>0)ports.push_back({mac::stringProperty(id,kAudioDevicePropertyDeviceUID),mac::stringProperty(id,kAudioObjectPropertyName)});return ports;}
 std::wstring defaultAudioId(bool input){return mac::stringProperty(mac::defaultDevice(input),kAudioDevicePropertyDeviceUID);}
 std::vector<AsioPort>asioPorts(){return{};}

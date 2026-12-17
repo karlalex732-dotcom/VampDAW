@@ -159,7 +159,7 @@ int GetDpiForWindow(HWND);HWND GetForegroundWindow();DWORD GetWindowThreadProces
 BOOL GetMonitorInfoW(HMONITOR,MONITORINFO*);HMONITOR MonitorFromWindow(HWND,DWORD);
 HWND GetAncestor(HWND,UINT);BOOL EnumThreadWindows(DWORD,BOOL(*)(HWND,LPARAM),LPARAM);
 void ShowScrollBar(HWND,int,BOOL);int SetScrollInfo(HWND,int,const SCROLLINFO*,BOOL);BOOL GetScrollInfo(HWND,int,SCROLLINFO*);int SetScrollPos(HWND,int,int,BOOL);
-inline HANDLE GetPropW(HWND h,LPCWSTR key){return GetProp(h,vampUtf8(key).c_str());}inline BOOL SetPropW(HWND h,LPCWSTR key,HANDLE value){return SetProp(h,vampUtf8(key).c_str(),value);}inline HANDLE RemovePropW(HWND h,LPCWSTR key){return RemoveProp(h,vampUtf8(key).c_str());}
+inline HANDLE GetPropW(HWND h,LPCWSTR key){return GetProp(h,plutoUtf8(key).c_str());}inline BOOL SetPropW(HWND h,LPCWSTR key,HANDLE value){return SetProp(h,plutoUtf8(key).c_str(),value);}inline HANDLE RemovePropW(HWND h,LPCWSTR key){return RemoveProp(h,plutoUtf8(key).c_str());}
 inline BOOL RedrawWindow(HWND h,const RECT*r,void*,UINT flags){InvalidateRect(h,r,FALSE);if(flags&RDW_UPDATENOW)UpdateWindow(h);return TRUE;}
 inline HINSTANCE GetModuleHandleExW(DWORD,LPCWSTR,HMODULE*out){*out=nullptr;return nullptr;}
 BOOL DrawTextW(HDC,LPCWSTR,int,RECT*,UINT);BOOL GetTextExtentPoint32W(HDC,LPCWSTR,int,SIZE*);
@@ -179,10 +179,10 @@ inline BOOL AdjustWindowRect(RECT*,DWORD,BOOL){return TRUE;}inline BOOL DwmSetWi
 inline HRESULT CoInitializeEx(void*,DWORD){return S_OK;}inline void CoUninitialize(){}inline void CoTaskMemFree(void*p){free(p);}inline void*LocalFree(void*p){free(p);return nullptr;}
 inline BOOL SetErrorMode(UINT){return TRUE;}inline DWORD GetLastError(){return PlutoGetLastError();}
 inline BOOL SetThreadPriority(HANDLE,int){return TRUE;}inline HANDLE GetCurrentThread(){return nullptr;}inline DWORD GetCurrentThreadId(){return 0;}
-inline BOOL CopyFileW(const char*a,const char*b,BOOL fail){std::error_code e;std::filesystem::copy_file(a,b,fail?std::filesystem::copy_options::none:std::filesystem::copy_options::overwrite_existing,e);return!e;}inline BOOL CopyFileW(LPCWSTR a,LPCWSTR b,BOOL fail){return CopyFileW(vampUtf8(a).c_str(),vampUtf8(b).c_str(),fail);}
-inline BOOL MoveFileExW(const char*a,const char*b,DWORD){std::error_code e;std::filesystem::rename(a,b,e);return!e;}inline BOOL MoveFileExW(LPCWSTR a,LPCWSTR b,DWORD f){return MoveFileExW(vampUtf8(a).c_str(),vampUtf8(b).c_str(),f);}
-inline BOOL DeleteFileW(const char*p){std::error_code e;return std::filesystem::remove(p,e);}inline BOOL DeleteFileW(LPCWSTR p){return DeleteFileW(vampUtf8(p).c_str());}
-inline HMODULE LoadLibraryW(LPCWSTR p){return LoadLibrary(vampUtf8(p).c_str());}
+inline BOOL CopyFileW(const char*a,const char*b,BOOL fail){std::error_code e;std::filesystem::copy_file(a,b,fail?std::filesystem::copy_options::none:std::filesystem::copy_options::overwrite_existing,e);return!e;}inline BOOL CopyFileW(LPCWSTR a,LPCWSTR b,BOOL fail){return CopyFileW(plutoUtf8(a).c_str(),plutoUtf8(b).c_str(),fail);}
+inline BOOL MoveFileExW(const char*a,const char*b,DWORD){std::error_code e;std::filesystem::rename(a,b,e);return!e;}inline BOOL MoveFileExW(LPCWSTR a,LPCWSTR b,DWORD f){return MoveFileExW(plutoUtf8(a).c_str(),plutoUtf8(b).c_str(),f);}
+inline BOOL DeleteFileW(const char*p){std::error_code e;return std::filesystem::remove(p,e);}inline BOOL DeleteFileW(LPCWSTR p){return DeleteFileW(plutoUtf8(p).c_str());}
+inline HMODULE LoadLibraryW(LPCWSTR p){return LoadLibrary(plutoUtf8(p).c_str());}
 inline BOOL EqualRect(const RECT*a,const RECT*b){return!memcmp(a,b,sizeof(RECT));}inline BOOL PtInRect(const RECT*r,POINT p){return p.x>=r->left&&p.x<r->right&&p.y>=r->top&&p.y<r->bottom;}
 inline HDC CreateCompatibleDC(HDC){return SWELL_CreateMemContext(nullptr,1,1);}inline BOOL DeleteDC(HDC h){SWELL_DeleteGfxContext(h);return TRUE;}
 inline int SaveDC(HDC h){CGContextSaveGState(static_cast<CGContextRef>(SWELL_GetCtxGC(h)));return 1;}inline BOOL RestoreDC(HDC h,int){CGContextRestoreGState(static_cast<CGContextRef>(SWELL_GetCtxGC(h)));return TRUE;}
@@ -224,7 +224,7 @@ inline int IntersectClipRect(HDC h,int l,int t,int r,int b){CGContextClipToRect(
 struct MEASUREITEMSTRUCT{UINT CtlType,CtlID,itemID,itemWidth,itemHeight;ULONG_PTR itemData;};
 int MapWindowPoints(HWND,HWND,POINT*,UINT);BOOL ValidateRect(HWND,const RECT*);int GetDlgCtrlID(HWND);BOOL DrawFocusRect(HDC,const RECT*);
 #define SetWindowPos(...) PlutoSetWindowPos(__VA_ARGS__)
-inline void*ShellExecuteW(HWND h,LPCWSTR verb,const char*file,LPCWSTR args,LPCWSTR folder,int show){auto path=vampWide(file?file:"");return ShellExecuteW(h,verb,path.c_str(),args,folder,show);}
+inline void*ShellExecuteW(HWND h,LPCWSTR verb,const char*file,LPCWSTR args,LPCWSTR folder,int show){auto path=plutoWide(file?file:"");return ShellExecuteW(h,verb,path.c_str(),args,folder,show);}
 
 inline BOOL PlutoGetClientRect(HWND h,RECT*r){if(!h||!r)return FALSE;::GetClientRect(h,r);return TRUE;}
 #define GetClientRect PlutoGetClientRect

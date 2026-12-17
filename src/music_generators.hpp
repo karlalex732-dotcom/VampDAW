@@ -7,7 +7,7 @@
 #include <map>
 #include <stdexcept>
 
-namespace vamp {
+namespace pluto {
 constexpr int DrumRoles=8;
 inline const wchar_t* drumRoleName(int i){static const wchar_t*n[]={L"Kick",L"Snare / clap",L"Closed hat",L"Open hat",L"Percussion",L"Tom",L"Crash",L"Ride"};return n[std::clamp(i,0,7)];}
 struct RhythmOptions{int style=5,bars=8,subgenre=0;double density=.7,swing=0,humanize=.15,variation=.35;bool fills=true;uint32_t seed=1;};

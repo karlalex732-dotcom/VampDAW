@@ -61,7 +61,7 @@
         return number(seconds,3)+d(L" s",L" с");
     }
     std::wstring labKeyName(const Track&t)const{
-        auto name=vamp::wide(t.sampleKey);
+        auto name=pluto::wide(t.sampleKey);
         if(ui::language){
             replaceBrandText(name,L" minor",L" минор");
             replaceBrandText(name,L" major",L" мажор");
@@ -123,7 +123,7 @@
         p.line(end-zeroW-12,y+46,end-zeroW-12,y+65,lineColor);
         labButton(p,{end-zeroW-6,y+41,zeroW,29},LabControl,LabSnap,I::Magnet,compact?L"0":d(L"Zero snap",L"К нулю"),labZero);
         auto length=labDuration(marked?range.second-range.first:duration);
-        p.text(vamp::wide(t.name),{x+3,y+79,w*.29f,25},13,textColor,true,0,false);
+        p.text(pluto::wide(t.name),{x+3,y+79,w*.29f,25},13,textColor,true,0,false);
         p.text(number(s.rate/1000.,1)+d(L" kHz",L" кГц")+L"   ·   "+labDuration(duration),{x+w*.30f,y+79,w*.32f,25},12,muted,false,0,false);
         const auto count=labSampleFrame(s,range.second)-labSampleFrame(s,range.first);
         auto info=marked?length+L"   ·   "+number(count)+d(L" frames",L" отсч."):d(L"Stereo",L"Стерео");
@@ -134,7 +134,7 @@
         audioWave={x,y+131,w,std::max(64.f,padY-y-180)};
         labWaveform(p,s,t);
         auto hint=ui::displayKeys(d(L"Drag the edges to refine  ·  Alt+click splits a slice  ·  Ctrl+wheel zooms",L"Тяни за края выделения  ·  Alt+клик делит срез  ·  Ctrl+колесо меняет масштаб"));
-        if(!audioAnalysisText.empty())hint=vamp::wide(audioAnalysisText);
+        if(!audioAnalysisText.empty())hint=pluto::wide(audioAnalysisText);
         if(labPending.valid())hint=d(L"Building stereo waveform",L"Подготовка стереоволны");
         if(sampleBusy)hint=d(L"Processing audio",L"Обработка аудио");
         if(editGesture&&drag.extra==30)hint=d(L"Start  ",L"Начало  ")+labDuration(range.first)+d(L"      End  ",L"      Конец  ")+labDuration(range.second);

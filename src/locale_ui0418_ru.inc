@@ -1,5 +1,5 @@
 {L"Edit with ARA / Melodyne / Vovious…",L"Редактировать через ARA / Melodyne / Vovious…"},
-{L"ARA editors / VampDAW",L"ARA-редакторы / VampDAW"},
+{L"ARA editors / Pluto",L"ARA-редакторы / Pluto"},
 {L"No ARA editors found. Rescan User plugins or choose an ARA VST3 file.",L"ARA-редакторы не найдены. Обнови список во вкладке «Твои плагины» или выбери ARA-файл VST3."},
 {L"ARA analysis",L"ARA-анализ"},
 {L"ARA stays first on the audio track",L"ARA остаётся первым на аудиодорожке"},

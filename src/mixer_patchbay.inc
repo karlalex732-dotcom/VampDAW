@@ -5,7 +5,7 @@
         auto candidate=project;
         try{if(slot>=0)candidate.tracks[selected].sends.erase(candidate.tracks[selected].sends.begin()+slot);else slot=configureMixerSend(candidate,selected,target,false);
             if(applyRouting(candidate)){sidechainFocusSource=selected;sidechainFocusSlot=slot;}}
-        catch(const std::exception&e){notify(vamp::wide(e.what()));}
+        catch(const std::exception&e){notify(pluto::wide(e.what()));}
     }
     void mixerPortMenu(int target){
         if(selected==MasterChannel||target==selected){notify(d(L"Select a source channel first",L"Сначала выберите канал-источник"));return;}
@@ -21,7 +21,7 @@
         try{if(command==6)candidate.tracks[source].sends.erase(candidate.tracks[source].sends.begin()+slot);
             else slot=configureMixerSend(candidate,source,target,command==3||command==4,command==2||command==4);
             if(applyRouting(candidate)){sidechainFocusSource=source;sidechainFocusSlot=command==6?-1:slot;}}
-        catch(const std::exception&e){notify(vamp::wide(e.what()));}
+        catch(const std::exception&e){notify(pluto::wide(e.what()));}
     }
     void mixerRouting(Painter&p,Rect r,float stripWidth){
         p.fill(r,panel,5);auto links=sidechainLinks();sidechainPage=(int)clamp(sidechainPage,0,std::max(0,int(links.size())-1));

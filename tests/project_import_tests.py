@@ -5,7 +5,7 @@ import gzip,hashlib,json,struct,subprocess,sys,wave
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'work/test-results/project-import';OUT.mkdir(parents=True,exist_ok=True)
 # Exercise the Windows sharing race between the native poller and atomic status.
 import ctypes,importlib.util,threading,time
-spec=importlib.util.spec_from_file_location('vamp_project_import',ROOT/'tools/project-import/import_project.py');adapter=importlib.util.module_from_spec(spec);spec.loader.exec_module(adapter)
+spec=importlib.util.spec_from_file_location('pluto_project_import',ROOT/'tools/project-import/import_project.py');adapter=importlib.util.module_from_spec(spec);spec.loader.exec_module(adapter)
 status_out=OUT/'locked-progress';status_out.mkdir(exist_ok=True);imp=adapter.Importer(OUT/'unread.als',status_out,ROOT/'tools/ffmpeg/bin/ffmpeg.exe');imp.status('First',0)
 k32=ctypes.WinDLL('kernel32',use_last_error=True);k32.CreateFileW.argtypes=[ctypes.c_wchar_p,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_void_p,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_void_p];k32.CreateFileW.restype=ctypes.c_void_p;k32.CloseHandle.argtypes=[ctypes.c_void_p]
 handle=k32.CreateFileW(str(status_out/'status.json'),0x80000000,3,None,3,0x80,None);assert handle not in (None,ctypes.c_void_p(-1).value)
@@ -40,12 +40,12 @@ def flp_file(version,record,tempo_events=None):
     return struct.pack('<4sIhHH',b'FLhd',6,0,1,96)+b'FLdt'+struct.pack('<I',len(data))+data
 flp=OUT/'Fixture.flp';flp.write_bytes(flp_file('21.0.0',60))
 old=OUT/'Fixture20.flp';old.write_bytes(flp_file('20.9.2',32))
-binary=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'build/VampDAW-0.4.9-ready.exe'
+binary=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'build/Pluto-0.4.9-ready.exe'
 for source in [als,flp,old]:
     before=hashlib.sha256(source.read_bytes()).hexdigest();folder=OUT/source.stem
     result=subprocess.run([str(binary),'--import-project-smoke',str(source),str(folder)],timeout=120,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     assert result.returncode==0,(source,result.returncode)
-    report=json.loads((folder/'host-check.json').read_text());p=json.loads((folder/'Imported.vamp').read_text())
+    report=json.loads((folder/'host-check.json').read_text());p=json.loads((folder/'Imported.pluto').read_text())
     assert report['passed'] and report['compiled_events']>=4 and p['bpm']==138
     assert hashlib.sha256(source.read_bytes()).hexdigest()==before
     if source.suffix=='.als':
@@ -58,7 +58,7 @@ tempo_cases=[('modern-first',ev(156,138375)+ev(66,0),138.375),('modern-last',ev(
 for name,events,bpm in tempo_cases:
     source=OUT/('Tempo-'+name+'.flp');source.write_bytes(flp_file('21.0.0',60,events));before=hashlib.sha256(source.read_bytes()).hexdigest();folder=OUT/('Tempo-'+name)
     result=subprocess.run([str(binary),'--import-project-smoke',str(source),str(folder)],timeout=120,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0));assert result.returncode==0,name
-    imported=json.loads((folder/'Imported.vamp').read_text());host=json.loads((folder/'host-check.json').read_text());assert imported['bpm']==bpm and host['bpm']==bpm and host['passed'],(name,imported['bpm'],host)
+    imported=json.loads((folder/'Imported.pluto').read_text());host=json.loads((folder/'host-check.json').read_text());assert imported['bpm']==bpm and host['bpm']==bpm and host['passed'],(name,imported['bpm'],host)
     assert hashlib.sha256(source.read_bytes()).hexdigest()==before
     if name in ('recovered-legacy','missing-tempo'):assert json.loads((folder/'report.json').read_text())['warnings']
 for name,events,expected in [('zero',ev(156,0),'0 BPM'),('too-high',ev(156,1000000),'1000 BPM')]:

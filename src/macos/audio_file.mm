@@ -2,7 +2,7 @@
 #include "../model.hpp"
 #include <AudioToolbox/AudioToolbox.h>
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 std::shared_ptr<Sample>readMacAudio(const fs::path&path){
     auto text=path.u8string();auto url=CFURLCreateFromFileSystemRepresentation(nullptr,reinterpret_cast<const UInt8*>(text.data()),text.size(),false);if(!url)throw std::runtime_error("Invalid audio path");
     ExtAudioFileRef file=nullptr;auto status=ExtAudioFileOpenURL(url,&file);CFRelease(url);if(status)throw std::runtime_error("Cannot open audio file (Core Audio "+std::to_string(status)+")");

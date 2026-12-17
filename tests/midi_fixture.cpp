@@ -1,5 +1,5 @@
 #define INIT_CLASS_IID
-#define VAMP_FACTORY_FIXTURE
+#define PLUTO_FACTORY_FIXTURE
 #include "engine.hpp"
 #include "pluginterfaces/base/ipluginbase.h"
 #include "pluginterfaces/base/ibstream.h"
@@ -9,7 +9,7 @@
 #include "pluginterfaces/vst/ivstevents.h"
 #include "plugin_bus_tests.hpp"
 #include <cstring>
-using namespace vamp;namespace SB=Steinberg;namespace V=Steinberg::Vst;
+using namespace pluto;namespace SB=Steinberg;namespace V=Steinberg::Vst;
 namespace {
 class MidiFixture final:public BusTestPlugin,public V::IEditController,public V::IMidiMapping{
     SB::uint32 refs=1;std::array<double,6>values{};
@@ -33,7 +33,7 @@ public:
 class Factory final:public SB::IPluginFactory{
 public:
     SB::tresult PLUGIN_API queryInterface(const SB::TUID id,void**out)override{*out=nullptr;if(memcmp(id,SB::IPluginFactory_iid,16)&&memcmp(id,SB::FUnknown_iid,16))return SB::kNoInterface;*out=this;return 0;}SB::uint32 PLUGIN_API addRef()override{return 1;}SB::uint32 PLUGIN_API release()override{return 1;}
-    SB::tresult PLUGIN_API getFactoryInfo(SB::PFactoryInfo*info)override{*info={};strcpy(info->vendor,"Karsei Test");return 0;}SB::int32 PLUGIN_API countClasses()override{return 1;}SB::tresult PLUGIN_API getClassInfo(SB::int32 i,SB::PClassInfo*info)override{if(i)return SB::kInvalidArgument;*info={};memcpy(info->cid,"VampMidiTest0001",16);strcpy(info->category,kVstAudioEffectClass);strcpy(info->name,"MIDI Mapping Fixture");return 0;}SB::tresult PLUGIN_API createInstance(SB::FIDString,SB::FIDString id,void**out)override{auto*p=new MidiFixture;auto result=p->queryInterface(id,out);p->release();return result;}
+    SB::tresult PLUGIN_API getFactoryInfo(SB::PFactoryInfo*info)override{*info={};strcpy(info->vendor,"Karsei Test");return 0;}SB::int32 PLUGIN_API countClasses()override{return 1;}SB::tresult PLUGIN_API getClassInfo(SB::int32 i,SB::PClassInfo*info)override{if(i)return SB::kInvalidArgument;*info={};memcpy(info->cid,"PlutoMidiTest0001",16);strcpy(info->category,kVstAudioEffectClass);strcpy(info->name,"MIDI Mapping Fixture");return 0;}SB::tresult PLUGIN_API createInstance(SB::FIDString,SB::FIDString id,void**out)override{auto*p=new MidiFixture;auto result=p->queryInterface(id,out);p->release();return result;}
 }factory;
 }
 extern "C" __declspec(dllexport) SB::IPluginFactory*PLUGIN_API GetPluginFactory(){return &factory;}

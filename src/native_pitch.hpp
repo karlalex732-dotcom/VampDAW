@@ -3,7 +3,7 @@
 #include <complex>
 #include <cmath>
 #include <algorithm>
-namespace vamp {
+namespace pluto {
 // Streaming phase vocoder. All storage is prepared before audio processing.
 class NativePitch {
     static constexpr int N=2048,Hop=512,Bins=N/2+1;

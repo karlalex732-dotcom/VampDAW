@@ -2,7 +2,7 @@
 #include "model.hpp"
 #include "queue.hpp"
 #include <thread>
-namespace vamp {
+namespace pluto {
 // Single producer and consumer. Each endpoint keeps its own clock and FIFO.
 class AsyncAudioBuffer {
     struct Frame{float l=0,r=0;};Spsc<Frame,65536>fifo;

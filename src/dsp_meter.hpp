@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
-namespace vamp {
+namespace pluto {
 struct DspMeter {
     double average=0,peak=0;bool initialized=false;
     void reset(){average=peak=0;initialized=false;}

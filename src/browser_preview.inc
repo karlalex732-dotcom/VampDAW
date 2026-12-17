@@ -52,7 +52,7 @@
         if(job.worker.joinable()||job.pending.empty())return;
         job.path=job.pending;job.done=false;job.error.clear();job.sample.reset();
         try{job.worker=std::thread([state=&job]{state->decode();});}
-        catch(const std::exception&e){cancelBrowserPreview();notify(vamp::wide(e.what()));}
+        catch(const std::exception&e){cancelBrowserPreview();notify(pluto::wide(e.what()));}
     }
     void playBrowserSound(float fraction=0){
         if(!browserHasSound())return;
@@ -86,9 +86,9 @@
         }
         if(job.pending!=job.path){startBrowserDecode();return;}
         job.pending.clear();clearBrowserTask();
-        if(!sample){notify(d(L"Preview failed · ",L"Ошибка прослушивания · ")+vamp::wide(job.error));return;}
+        if(!sample){notify(d(L"Preview failed · ",L"Ошибка прослушивания · ")+pluto::wide(job.error));return;}
         browserSound=std::move(sample);browserShape=job.shape;
-        try{playBrowserSound();}catch(const std::exception&e){notify(vamp::wide(e.what()));}
+        try{playBrowserSound();}catch(const std::exception&e){notify(pluto::wide(e.what()));}
     }
     void browserWaveform(Painter&p,Rect r){
         p.fill(r,bg,6);

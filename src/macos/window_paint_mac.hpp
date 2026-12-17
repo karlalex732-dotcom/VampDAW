@@ -1,6 +1,6 @@
 #pragma once
 #include "compat/windows.h"
-namespace vamp {
+namespace pluto {
 class WindowPaintBuffer{
     HWND window;PAINTSTRUCT paint{};HDC target;RECT rect{};bool supplied;
 public:HDC dc=nullptr;

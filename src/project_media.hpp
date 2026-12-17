@@ -1,7 +1,7 @@
 #pragma once
 #include "model.hpp"
 #include <set>
-namespace vamp {
+namespace pluto {
 // relative() returns an empty path without an error for different Windows drives.
 inline std::string projectMediaPath(const fs::path&file,const fs::path&destination){
     if(file.empty())return{};

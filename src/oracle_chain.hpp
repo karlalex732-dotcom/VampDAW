@@ -1,12 +1,13 @@
 #pragma once
 #include "assistant.hpp"
+#include "native_fx_identity.hpp"
 #include "plugin.hpp"
 #include <cctype>
 #include <cstring>
-namespace vamp {
+namespace pluto {
 inline std::string oracleKey(std::string s){std::string result;for(unsigned char c:s)if(std::isalnum(c))result+=(char)std::tolower(c);return result;}
 inline std::string oracleControlKey(std::string name,std::string unit){auto key=oracleKey(name),suffix=oracleKey(unit);if(!suffix.empty()&&key.size()>suffix.size()&&key.compare(key.size()-suffix.size(),suffix.size(),suffix)==0)key.resize(key.size()-suffix.size());for(auto prefix:{"compressor","compression","dynamics","equalizer","filter","comp","eq"}){size_t n=std::strlen(prefix);if(key.size()>n&&key.compare(0,n,prefix)==0&&key.rfind("compensation",0)!=0){key.erase(0,n);break;}}return key;}
-inline bool oracleExternalEffect(const Json&j){if(!j.is_object()||!j.value("ok",false)||j.value("instrument",false))return false;auto path=j.value("path","");auto name=oracleKey(j.value("name",""));return !path.empty()&&path.find("@vamp")==std::string::npos&&name.find("oraclerack")==std::string::npos;}
+inline bool oracleExternalEffect(const Json&j){if(!j.is_object()||!j.value("ok",false)||j.value("instrument",false))return false;auto path=j.value("path","");auto name=oracleKey(j.value("name",""));return !path.empty()&&nativePathId(path).empty()&&name.find("oraclerack")==std::string::npos;}
 inline int oracleRoleScore(int kind,const Json&entry){
     auto name=oracleKey(entry.value("name","")),category=oracleKey(entry.value("category",""));auto has=[&](const char*s){return name.find(s)!=std::string::npos;};auto cat=[&](const char*s){return category.find(s)!=std::string::npos;};
     switch(kind){

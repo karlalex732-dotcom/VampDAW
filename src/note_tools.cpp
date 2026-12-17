@@ -1,7 +1,7 @@
 #include "note_tools.hpp"
 #include <random>
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 bool scaleContains(int pitch,int root,int scale){static const std::vector<int>modes[]={{0,2,4,5,7,9,11},{0,2,3,5,7,8,10},{0,2,3,5,7,8,11},{0,2,3,5,7,9,10},{0,2,4,6,7,9,11},{0,1,3,5,7,8,10},{0,2,4,5,7,9,10},{0,1,3,5,6,8,10},{0,2,3,5,7,9,11},{0,2,4,5,7,8,11},{0,2,4,7,9},{0,3,5,7,10},{0,3,5,6,7,10},{0,1,2,3,4,5,6,7,8,9,10,11}};if(scale<0)return true;int note=(pitch-root+1200)%12;for(int n:modes[(int)clamp(scale,0,ScaleCount-1)])if(n==note)return true;return false;}
 
 std::vector<int>chordIntervals(int chord){switch(chord){case 0:return{0,4,7};case 1:return{0,3,7};case 2:return{0,4,7,11};case 3:return{0,3,7,10};case 4:return{0,4,7,10};case 5:return{0,2,7};case 6:return{0,5,7};case 7:return{0,3,6};case 8:return{0,4,8};case 9:return{0,7,12};case 10:return{0,4,7,14};default:return{0};}}

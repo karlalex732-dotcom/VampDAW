@@ -10,7 +10,7 @@
     }
     // TempoMap accepts unordered input. Match its sorted clock without
     // modifying the imported project simply by viewing a lane.
-    std::vector<vamp::Point> editorEnvelope()const{
+    std::vector<pluto::Point> editorEnvelope()const{
         auto points=automationPoints();
         if(tempoAutomation&&!std::is_sorted(points.begin(),points.end(),[](auto&a,auto&b){return a.beat<b.beat;})){
             if(project.tempoMap.front().beat>0&&std::any_of(project.tempoMap.begin(),project.tempoMap.end(),[](auto&v){return v.beat==0;}))
@@ -49,16 +49,16 @@
             return value>0?number(20*std::log10(value),2)+d(L" dB",L" дБ"):d(L"−∞ dB",L"−∞ дБ");
         return number(value*100,compact?0:1)+L"%";
     }
-    float automationLevel(const std::vector<vamp::Point>&points,double beat){
+    float automationLevel(const std::vector<pluto::Point>&points,double beat){
         if(!tempoAutomation)return points.empty()?automationBaseline():automationAt(points,beat);
         return (float)clamp((displayClock().bpmAt(beat)-tempoViewMin)/(tempoViewMax-tempoViewMin),0,1);
     }
-    static bool sameEnvelope(const std::vector<vamp::Point>&a,const std::vector<vamp::Point>&b){
+    static bool sameEnvelope(const std::vector<pluto::Point>&a,const std::vector<pluto::Point>&b){
         return a.size()==b.size()&&std::equal(a.begin(),a.end(),b.begin(),[](auto&v,auto&w){
             return std::abs(v.beat-w.beat)<1e-9&&v.value==w.value;
         });
     }
-    bool commitEnvelope(std::vector<vamp::Point> points,bool gesture=false,double shapeA=-1,double shapeB=-1){
+    bool commitEnvelope(std::vector<pluto::Point> points,bool gesture=false,double shapeA=-1,double shapeB=-1){
         if(points.size()>(tempoAutomation?2048u:100000u)){
             notify(d(L"Point limit reached. Zoom in or reduce the range.",L"Лимит точек. Увеличь масштаб или сократи диапазон."));
             return false;
@@ -112,7 +112,7 @@
         const double a=bounds.first,b=bounds.second,span=b-a;if(span<.001)return;
         auto src=editorEnvelope();
         const float left=automationLevel(src,a),right=automationLevel(src,b);
-        std::vector<vamp::Point> dst;dst.reserve(src.size()+64);
+        std::vector<pluto::Point> dst;dst.reserve(src.size()+64);
         for(auto&pt:src)if(pt.beat<a)dst.push_back(pt);
         dst.push_back({a,left});
         auto add=[&](double beat,double value){
@@ -127,8 +127,8 @@
                 if(shape==EnvelopeShape::Smooth){
                     // Evaluate the neighbouring line at the point's actual
                     // time, rather than assuming equally spaced automation.
-                    auto prev=i&&src[i-1].beat>a?src[i-1]:vamp::Point{a,left};
-                    auto next=i+1<src.size()&&src[i+1].beat<b?src[i+1]:vamp::Point{b,right};
+                    auto prev=i&&src[i-1].beat>a?src[i-1]:pluto::Point{a,left};
+                    auto next=i+1<src.size()&&src[i+1].beat<b?src[i+1]:pluto::Point{b,right};
                     double t=(pt.beat-prev.beat)/std::max(1e-9,next.beat-prev.beat);
                     v=.5*(pt.value+prev.value+(next.value-prev.value)*t);
                 }else v=1-v;

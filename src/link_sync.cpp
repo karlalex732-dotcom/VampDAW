@@ -11,7 +11,7 @@
 #define LINK_PLATFORM_UNIX 1
 #endif
 #include <ableton/Link.hpp>
-namespace vamp {
+namespace pluto {
 struct LinkSync::Session {
     ableton::Link link;
     explicit Session(double bpm):link(bpm){link.enable(true);}

@@ -4,7 +4,7 @@
 #include <vector>
 
 static void queueBatchTests(){
-    vamp::Mpsc<int,4> events;
+    pluto::Mpsc<int,4> events;
     std::vector<int> seen;
     auto collect=[&](int value){seen.push_back(value);};
     check(events.push(1)&&events.push(2),"Queue first MIDI batch");
@@ -34,7 +34,7 @@ static void queueBatchTests(){
             return *this;
         }
     };
-    vamp::Mpsc<Delayed,4> delayed;
+    pluto::Mpsc<Delayed,4> delayed;
     seen.clear();
     auto receive=[&](const Delayed&event){collect(event.value);};
     check(delayed.push({1,[&]{

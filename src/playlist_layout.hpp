@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <vector>
 #include <cmath>
-namespace vamp {
+namespace pluto {
 struct PlaylistLayout {
     std::vector<float>edges{0};float viewport=1;
     void reset(const std::vector<float>&heights,float height){viewport=std::max(1.f,height);edges.assign(1,0);for(float h:heights)edges.push_back(edges.back()+std::max(24.f,h));}

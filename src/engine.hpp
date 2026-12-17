@@ -8,7 +8,7 @@
 #include <thread>
 #include <mmsystem.h>
 
-namespace vamp {
+namespace pluto {
 struct Event {double beat=0;int track=0,pitch=60,id=0;float velocity=.75f;bool on=true;double sampleOffset=0,duration=0,fadeIn=0,fadeOut=0;float clipGain=1;double elapsed=0;float pan=0,fine=0;int channel=0;const Sample*audio=nullptr;uint64_t signature=0;uint32_t expression=0;bool equalPower=false; int fadeShape=0;bool switchOnly=false;};
 using PluginRack=std::array<std::vector<std::shared_ptr<Plugin>>,TrackCount+1>;
 struct StereoDelay{

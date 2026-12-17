@@ -19,7 +19,7 @@
             }
         }
         if(track>=0&&(failedTrack!=track||failedSlot!=slot))
-            notify(vamp::wide(plugins[track][slot]->info.name)+d(L" stopped · Open Production Tools to restart",L" остановлен · Нажми звёзды для перезапуска"));
+            notify(pluto::wide(plugins[track][slot]->info.name)+d(L" stopped · Open Production Tools to restart",L" остановлен · Нажми звёзды для перезапуска"));
         failedTrack=track;failedSlot=slot;
     }
     void focusFailed(){
@@ -101,7 +101,7 @@
         measuringMix=false;restoreAfterExport();
         if(exportError.empty()&&measuredMix>-100&&referenceLufs>-100){
             matchTarget=measuredMix;matchReference();notify(d(L"Reference matched · ",L"Уровень референса · ")+number(measuredMix,1)+L" LUFS");
-        }else notify(exportError.empty()?d(L"Signal too low to match",L"Слишком тихо для сравнения"):vamp::wide(exportError));
+        }else notify(exportError.empty()?d(L"Signal too low to match",L"Слишком тихо для сравнения"):pluto::wide(exportError));
         runCommand(108);selectTool(18);
     }
     void logSection(){
@@ -141,7 +141,7 @@
     void changeArticulation(Track&t){
         if(toolIndex>=(int)t.articulations.size())return;
         auto&pair=t.articulations[toolIndex];
-        auto name=TextPrompt::show(window,d(L"Articulation",L"Название штриха"),vamp::wide(pair.first));
+        auto name=TextPrompt::show(window,d(L"Articulation",L"Название штриха"),pluto::wide(pair.first));
         if(!name||name->empty())return;
         auto key=deskNumber(d(L"Switch note",L"Нота переключения"),pair.second,0,127);if(!key)return;
         for(auto&item:t.articulations)if(&item!=&pair&&item.second==int(*key))throw std::runtime_error("Keyswitch already assigned");

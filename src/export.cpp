@@ -10,7 +10,7 @@
 #include "app_paths.hpp"
 #include <mutex>
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 void renderWav(const RenderPlan&p,const fs::path&path,const ExportOptions&o,ExportControl*control){
     if(o.rate<8000||o.rate>192000||(o.bits!=16&&o.bits!=24&&o.bits!=32)||(o.channels!=1&&o.channels!=2))throw std::runtime_error("Unsupported WAV settings");double first=clamp(o.startBeat,0,p.length),last=o.endBeat>first?clamp(o.endBeat,first,p.length):p.length;if(last<=first)throw std::runtime_error("Export range is empty");
     RenderPlan offline=p;offline.headroom=o.loudness;std::unique_ptr<ProgramMeter>meter;if(o.loudness)meter=std::make_unique<ProgramMeter>(o.rate,o.channels);auto prepareEq=[&](RenderTrack&t){if(t.channelEq){auto eq=std::make_shared<NativeEffect>(0,o.rate);eq->restore(t.channelEq->state());t.channelEq=std::move(eq);}};for(auto&t:offline.tracks)prepareEq(t);prepareEq(offline.master);offline.loop=false;offline.length=last;auto renderer=std::make_unique<Renderer>();renderer->rate=o.rate;renderer->locate(p.clock.seconds(first)*o.rate);std::array<float,MaxBlock*2>buffer{};uint64_t music=(uint64_t)std::ceil(p.clock.duration(first,last)*o.rate),tail=(uint64_t)std::llround(clamp(o.tailSeconds,0,30)*o.rate),frames=music+tail,total=frames+p.latency,bytes=frames*o.channels*(o.bits/8);if(bytes>0xfffffff0ull)throw std::runtime_error("WAV exceeds the 4 GB RIFF limit");

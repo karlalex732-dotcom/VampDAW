@@ -6,7 +6,7 @@
 #include <string>
 #include "button_icons.hpp"
 
-namespace vamp::ui {
+namespace pluto::ui {
 // Signal icons: shared, inexpensive chrome for painted and native controls.
 // Theme colours remain user-controlled; no timers, textures or blurred surfaces.
 struct ButtonPalette {

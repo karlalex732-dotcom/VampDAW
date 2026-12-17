@@ -1,4 +1,4 @@
-"""VampDAW local stem worker. GPL-3.0-only; Demucs is MIT licensed.
+"""Pluto local stem worker. GPL-3.0-only; Demucs is MIT licensed.
 
 The parent passes a UTF-8 JSON job, never a shell command. Audio stays local.
 """

@@ -75,7 +75,7 @@
     void reportAudioImportFailure(std::exception_ptr failure){
         auto message=d(L"Audio import failed",L"Не удалось импортировать аудио");
         try{std::rethrow_exception(failure);}
-        catch(const std::exception&e){message+=L" · "+vamp::wide(e.what());}
+        catch(const std::exception&e){message+=L" · "+pluto::wide(e.what());}
         catch(...){}
         notify(message);
     }

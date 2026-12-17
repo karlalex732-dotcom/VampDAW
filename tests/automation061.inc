@@ -7,7 +7,7 @@
         project.meterMap={{0,7,8},{7,3,4},{16,5,4}};
         project.loopStart=5.125;project.loopEnd=13.625;project.rangeEnabled=true;
         const double a=project.loopStart,b=project.loopEnd;
-        const std::vector<vamp::Point> input={{0,.2f},{2.5,.9f},{6.625,.3f},{7.25,.78f},{10.4,.15f},{14,.58f},{24,.61f}};
+        const std::vector<pluto::Point> input={{0,.2f},{2.5,.9f},{6.625,.3f},{7.25,.78f},{10.4,.15f},{14,.58f},{24,.61f}};
         channel(0).automationEnabled=true;
         for(auto shape:{EnvelopeShape::Linear,EnvelopeShape::Ease,EnvelopeShape::Dip,EnvelopeShape::Swell,
                         EnvelopeShape::Pump,EnvelopeShape::Smooth,EnvelopeShape::Invert,EnvelopeShape::Reverse}){

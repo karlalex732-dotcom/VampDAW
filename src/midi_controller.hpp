@@ -1,7 +1,7 @@
 #pragma once
 #include "model.hpp"
 #include <cwctype>
-namespace vamp {
+namespace pluto {
 enum class ControllerProfile{Auto,Generic,Mackie,Arturia,Launchkey3,Akai,Native};
 enum class ControlAction{None,Play,Stop,Record,Loop,Click,Undo,Redo,Save,PreviousTrack,NextTrack,PreviousBank,NextBank,Seek,Volume,Pan,Mute,Solo,Arm,Plugin};
 struct ControllerEvent{ControlAction action=ControlAction::None;int index=-1;double value=0;bool relative=false;};

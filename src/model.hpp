@@ -16,9 +16,16 @@
 #include "json/json.hpp"
 #include "tempo_map.hpp"
 
-namespace vamp {
+namespace pluto {
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
+// Legacy strings belong only at file boundaries. All new data uses Pluto.
+inline constexpr const char* legacyProjectFormat="VampDAW";
+inline constexpr const wchar_t* legacyProductFolder=L"VampDAW";
+inline bool projectExtension(std::wstring ext){
+    for(auto& c:ext)if(c>=L'A'&&c<=L'Z')c+=L'a'-L'A';
+    return ext==L".pluto"||ext==L".vamp";
+}
 constexpr int TrackCount=512, MasterChannel=512, MaxBlock=4096, MaxVoices=4096, MaxBlockEvents=8192;
 constexpr double MinTempo=10.,MaxTempo=999.;
 inline double clamp(double x, double lo, double hi) { return std::max(lo, std::min(hi, x)); }
@@ -26,7 +33,7 @@ inline int barsForEnd(double beat){return (int)clamp(std::ceil(beat/4-1e-5),1,40
 inline std::wstring wide(const std::string& s) {
     if (s.empty()) return {};
 #ifndef _WIN32
-    return vampWide(s);
+    return plutoWide(s);
 #else
     int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
     std::wstring out(n, 0); MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &out[0], n); return out;
@@ -35,7 +42,7 @@ inline std::wstring wide(const std::string& s) {
 inline std::string utf8(const std::wstring& s) {
     if (s.empty()) return {};
 #ifndef _WIN32
-    return vampUtf8(s);
+    return plutoUtf8(s);
 #else
     int n = WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0, nullptr, nullptr);
     std::string out(n, 0); WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), &out[0], n, nullptr, nullptr); return out;

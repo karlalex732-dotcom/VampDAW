@@ -23,7 +23,7 @@
 <key>UTTypeIdentifier</key><string>com.karsei.pluto.project</string>
 <key>UTTypeConformsTo</key><array><string>public.data</string></array>
 <key>UTTypeDescription</key><string>Pluto Project</string>
-<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>vamp</string></array></dict>
+<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>pluto</string><string>vamp</string></array></dict>
 </dict></array>
 <key>NSLocalNetworkUsageDescription</key><string>Sync tempo and beat with nearby music apps when you switch on Link.</string>
 </dict></plist>

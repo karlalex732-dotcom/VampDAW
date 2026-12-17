@@ -1,7 +1,7 @@
 #pragma once
 #include "model.hpp"
 #include "transport_display.hpp"
-namespace vamp {
+namespace pluto {
 struct RulerLabel{double beat;std::wstring text;};
 struct PlaylistRuler{double labelStep=4,gridStep=1;std::vector<RulerLabel>labels;};
 inline PlaylistRuler playlistRuler(double start,double span,double width,double snap){PlaylistRuler out;if(!std::isfinite(start)||!std::isfinite(span)||!std::isfinite(width)||span<=0||width<=0)return out;double pixels=width/span;out.labelStep=1./16;while(out.labelStep*pixels<72&&out.labelStep<4096)out.labelStep*=2;out.gridStep=std::max(1./128,std::min(snap,out.labelStep));while(out.gridStep*pixels<10)out.gridStep*=2;int count=std::min(4096,(int)std::ceil(span/out.labelStep)+1);double first=std::ceil((start-1e-7)/out.labelStep)*out.labelStep;for(int i=0;i<count;i++){double beat=first+i*out.labelStep;if(beat>start+span+1e-7)break;auto digits=transportDigits(beat);auto text=digits[0];if(out.labelStep<4)text+=L"."+digits[1];if(out.labelStep<1)text+=L"."+digits[2];out.labels.push_back({beat,text});}return out;}

@@ -163,7 +163,7 @@
     void automationCurve(Painter&p,Rect r,double start,double span,bool inlineView){
         if(r.w<2||r.h<2||span<=0)return;
         auto&t=channel(selected);
-        std::vector<vamp::Point> tempo;
+        std::vector<pluto::Point> tempo;
         if(tempoAutomation)tempo=editorEnvelope();
         const auto&points=tempoAutomation?tempo:t.automation;
         bool enabled=tempoAutomation||(t.automationRead&&(t.automationEnabled||points.empty()));
@@ -280,7 +280,7 @@
         const float meterWidth=std::min(w*.23f,150.f);
         const float focusRight=contentRight-133-meterWidth;
         p.fill({x,y+3,3,18},tone,1);
-        p.text(selected==MasterChannel?d(L"Master",L"Мастер"):number(selected+1)+L"   "+vamp::wide(t.name),
+        p.text(selected==MasterChannel?d(L"Master",L"Мастер"):number(selected+1)+L"   "+pluto::wide(t.name),
                {x+12,y,focusRight-x-20,24},15,textColor,true,0,false);
         p.fill({focusRight,y+10,meterWidth,4},lineColor,2);
         if(level>0)p.fill({focusRight,y+10,meterWidth*level,4},tone,2);
@@ -288,7 +288,7 @@
         p.text(automationUnits(level),{contentRight-121,y,107,24},13,reading?tone:muted,true,2,false);
         float at=y+33;
         button(p,L"Channel ▾",{x,at,100,24},AutomationChannel);
-        button(p,tempoAutomation?L"TEMPO / BPM":vamp::wide(t.automationName)+L" ▾",{x+105,at,w-405,24},AutoTarget,true,selected,tone);
+        button(p,tempoAutomation?L"TEMPO / BPM":pluto::wide(t.automationName)+L" ▾",{x+105,at,w-405,24},AutoTarget,true,selected,tone);
         button(p,L"Last touched",{x+w-294,at,30,24},AutoLastTouched);
         button(p,L"Tempo",{x+w-256,at,35,24},AutoTempo,tempoAutomation);
         if(!tempoAutomation){
@@ -303,8 +303,8 @@
         float laneRow=!tempoAutomation&&!t.automationLanes.empty()?30.f:0;
         if(laneRow){
             int count=std::min(3,(int)t.automationLanes.size());float cell=w/(count+1);
-            button(p,vamp::wide(t.automationName),{x,y+99,cell-5,23},AutoTarget,true,selected);
-            for(int i=0;i<count;i++)button(p,vamp::wide(t.automationLanes[i].name),
+            button(p,pluto::wide(t.automationName),{x,y+99,cell-5,23},AutoTarget,true,selected);
+            for(int i=0;i<count;i++)button(p,pluto::wide(t.automationLanes[i].name),
                 {x+(i+1)*cell,y+99,cell-5,23},AutoLaneSelect,false,i);
         }
         const float top=work.y+123+laneRow;

@@ -4,7 +4,7 @@
 #include <limits>
 #include <stdexcept>
 #include <vector>
-namespace vamp {
+namespace pluto {
 struct TempoPoint {double beat=0,bpm=120;bool ramp=false;};
 struct MeterPoint {double beat=0;int numerator=4,denominator=4;};
 struct MusicalPosition {int bar=1,beat=1,tick=0;};

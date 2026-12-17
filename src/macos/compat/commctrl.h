@@ -19,9 +19,9 @@ struct NMLVDISPINFOW{NMHDR hdr{};LVITEMW item;};
 struct NMLVODSTATECHANGE{NMHDR hdr{};int iFrom=0,iTo=0;UINT uNewState=0,uOldState=0;};
 #define LVN_ODSTATECHANGED (LVN_FIRST-15)
 #define LVS_EX_INFOTIP 0x400
-inline void ListView_InsertColumn(HWND h,int n,const LVCOLUMNW*p){auto text=vampUtf8(p->pszText?p->pszText:L"");LVCOLUMN a{p->mask,p->fmt,p->cx,text.data(),int(text.size()),p->iSubItem};ListView_InsertColumn(h,n,&a);}
-inline BOOL Header_SetItem(HWND h,int n,HDITEMW*p){HDITEM a{};memcpy(&a,p,sizeof a);auto text=vampUtf8(p->pszText?p->pszText:L"");a.pszText=text.data();return Header_SetItem(h,n,&a);}
-inline BOOL Header_GetItem(HWND h,int n,HDITEMW*p){HDITEM a{};a.mask=p->mask;char text[4096]{};a.pszText=text;a.cchTextMax=4095;BOOL result=Header_GetItem(h,n,&a);auto target=p->pszText;int count=p->cchTextMax;memcpy(p,&a,sizeof a);p->pszText=target;p->cchTextMax=count;if(target&&count){auto wide=vampWide(text);int size=std::min(count-1,int(wide.size()));std::copy_n(wide.data(),size,target);target[size]=0;}return result;}
+inline void ListView_InsertColumn(HWND h,int n,const LVCOLUMNW*p){auto text=plutoUtf8(p->pszText?p->pszText:L"");LVCOLUMN a{p->mask,p->fmt,p->cx,text.data(),int(text.size()),p->iSubItem};ListView_InsertColumn(h,n,&a);}
+inline BOOL Header_SetItem(HWND h,int n,HDITEMW*p){HDITEM a{};memcpy(&a,p,sizeof a);auto text=plutoUtf8(p->pszText?p->pszText:L"");a.pszText=text.data();return Header_SetItem(h,n,&a);}
+inline BOOL Header_GetItem(HWND h,int n,HDITEMW*p){HDITEM a{};a.mask=p->mask;char text[4096]{};a.pszText=text;a.cchTextMax=4095;BOOL result=Header_GetItem(h,n,&a);auto target=p->pszText;int count=p->cchTextMax;memcpy(p,&a,sizeof a);p->pszText=target;p->cchTextMax=count;if(target&&count){auto wide=plutoWide(text);int size=std::min(count-1,int(wide.size()));std::copy_n(wide.data(),size,target);target[size]=0;}return result;}
 #ifndef LVSICF_NOSCROLL
 #define LVSICF_NOSCROLL 2
 #endif

@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <commctrl.h>
 
-namespace vamp {
+namespace pluto {
 // Only user-initiated closes restore focus. Background cleanup must never
 // activate the application or undo an explicit minimize by the user.
 inline void closePanelWindow(HWND panel,bool destroy=false){

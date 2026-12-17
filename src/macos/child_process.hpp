@@ -11,7 +11,7 @@
 #include <chrono>
 #include <stdexcept>
 extern char**environ;
-namespace vamp::mac {
+namespace pluto::mac {
 // Every worker has its own process group. Cancellation kills only that worker.
 class ChildProcess{
     pid_t pid=-1;bool finished=false;int code=-1;

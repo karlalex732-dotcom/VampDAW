@@ -2,7 +2,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
-namespace vamp {
+namespace pluto {
 template<typename T,size_t N> class Spsc {
     std::array<T,N> data{};std::atomic<size_t> read{0},write{0};
 public:

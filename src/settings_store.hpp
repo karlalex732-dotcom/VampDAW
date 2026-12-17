@@ -3,7 +3,7 @@
 #include <cwctype>
 #include <stdexcept>
 
-namespace vamp {
+namespace pluto {
 inline std::wstring folderIdentity(const std::string&path){auto value=fs::path(wide(path)).lexically_normal().wstring();while(value.size()>3&&(value.back()==L'/'||value.back()==L'\\'))value.pop_back();for(auto&c:value)c=c==L'/'?L'\\':std::towlower(c);return value;}
 inline Json cleanFolderList(const Json&value){Json out=Json::array();std::vector<std::wstring>seen;if(value.is_array())for(auto&item:value)if(item.is_string()){auto text=item.get<std::string>();if(text.empty())continue;auto key=folderIdentity(text);if(std::find(seen.begin(),seen.end(),key)==seen.end()){seen.push_back(key);out.push_back(text);}}return out;}
 inline Json mergeFolderLists(const Json&base,const Json&local,const Json&remote){
@@ -12,7 +12,7 @@ inline Json mergeFolderLists(const Json&base,const Json&local,const Json&remote)
 }
 class SettingsStore{
     Json baseline=Json::object();
-    struct Lock{HANDLE h=nullptr;explicit Lock(const fs::path&path){uint64_t hash=1469598103934665603ull;auto name=path.lexically_normal().wstring();for(auto c:name){hash^=std::towlower(c);hash*=1099511628211ull;}auto id=L"Local\\VampDAW.Settings."+std::to_wstring(hash);h=CreateMutexW(nullptr,FALSE,id.c_str());if(!h)throw std::runtime_error("Cannot lock settings");auto status=WaitForSingleObject(h,2500);if(status!=WAIT_OBJECT_0&&status!=WAIT_ABANDONED){CloseHandle(h);h=nullptr;throw std::runtime_error("Settings are busy. Try again.");}}~Lock(){if(h){ReleaseMutex(h);CloseHandle(h);}}};
+    struct Lock{HANDLE h=nullptr;explicit Lock(const fs::path&path){uint64_t hash=1469598103934665603ull;auto name=path.lexically_normal().wstring();for(auto c:name){hash^=std::towlower(c);hash*=1099511628211ull;}auto id=L"Local\\Pluto.Settings."+std::to_wstring(hash);h=CreateMutexW(nullptr,FALSE,id.c_str());if(!h)throw std::runtime_error("Cannot lock settings");auto status=WaitForSingleObject(h,2500);if(status!=WAIT_OBJECT_0&&status!=WAIT_ABANDONED){CloseHandle(h);h=nullptr;throw std::runtime_error("Settings are busy. Try again.");}}~Lock(){if(h){ReleaseMutex(h);CloseHandle(h);}}};
     static bool readFile(const fs::path&p,Json&out){try{std::ifstream f(p,std::ios::binary);if(!f)return false;f>>out;return out.is_object();}catch(...){return false;}}
 public:
     bool recovered=false;

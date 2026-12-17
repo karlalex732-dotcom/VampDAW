@@ -1,6 +1,6 @@
 #pragma once
 // The existing editor painters render directly into Quartz/CoreText on macOS.
-// This facade implements only the drawing vocabulary used by VampDAW.
+// This facade implements only the drawing vocabulary used by Pluto.
 #include "windows.h"
 #include <CoreGraphics/CoreGraphics.h>
 #include <CoreText/CoreText.h>

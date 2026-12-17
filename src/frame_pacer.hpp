@@ -7,7 +7,7 @@
 #include <thread>
 #include <array>
 #include <algorithm>
-namespace vamp {
+namespace pluto {
 inline constexpr UINT FramePulseMessage=WM_APP+35;
 inline constexpr std::array<int,8>UiFrameLimits{60,90,120,144,165,180,210,240};
 inline int normalizedFrameLimit(int value){value=std::clamp(value,60,240);return *std::min_element(UiFrameLimits.begin(),UiFrameLimits.end(),[&](int a,int b){return std::abs(a-value)<std::abs(b-value);});}

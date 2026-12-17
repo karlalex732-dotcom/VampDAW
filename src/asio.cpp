@@ -5,7 +5,7 @@
 #pragma pack(pop)
 #include <cstring>
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 std::vector<AsioPort>asioPorts(){std::vector<AsioPort>ports;HKEY root;if(RegOpenKeyExW(HKEY_LOCAL_MACHINE,L"SOFTWARE\\ASIO",0,KEY_READ|KEY_WOW64_64KEY,&root)!=ERROR_SUCCESS)return ports;wchar_t name[256];for(DWORD index=0;;index++){DWORD size=256;if(RegEnumKeyExW(root,index,name,&size,nullptr,nullptr,nullptr,nullptr)!=ERROR_SUCCESS)break;HKEY key;if(RegOpenKeyExW(root,name,0,KEY_READ,&key)!=ERROR_SUCCESS)continue;wchar_t id[256]{},description[256]{};DWORD bytes=sizeof id;if(RegQueryValueExW(key,L"CLSID",nullptr,nullptr,(BYTE*)id,&bytes)==ERROR_SUCCESS){bytes=sizeof description;RegQueryValueExW(key,L"Description",nullptr,nullptr,(BYTE*)description,&bytes);std::wstring label=description[0]?description:name;if(!_wcsicmp(id,L"{188135E1-7171-3434-854F-01A3C71F3DF9}"))label=L"System Audio ASIO";ports.push_back({id,label});}RegCloseKey(key);}RegCloseKey(root);return ports;}
 int asioSampleBytes(int format){int type=format&15;return format>=0&&format<32&&(type<=4||(type>=8&&type<=11))?(type==0?2:type==1?3:type==4?8:4):0;}
 float asioReadSample(const void*buffer,int sample,int format){int bytes=asioSampleBytes(format);if(!buffer||!bytes)return 0;auto*p=(const uint8_t*)buffer+sample*bytes;uint64_t raw=0;bool little=format>=16;for(int i=0;i<bytes;i++)raw|=uint64_t(p[i])<<((little?i:bytes-1-i)*8);int type=format&15;double value=0;if(type==3){uint32_t bits=(uint32_t)raw;float f;memcpy(&f,&bits,4);value=f;}else if(type==4)memcpy(&value,&raw,8);else{int significant=type>=8?type==8?16:type==9?18:type==10?20:24:bytes*8;int64_t n=(int64_t)(raw<<(64-significant))>>(64-significant);value=n/std::ldexp(1.,significant-1);}return std::isfinite(value)?(float)clamp(value,-8,8):0;}

@@ -2,7 +2,7 @@
 #include "model.hpp"
 #include <complex>
 
-namespace vamp {
+namespace pluto {
 // The same transfer function drives audio and the equalizer response display.
 struct NativeBiquad {
     double b0=1,b1=0,b2=0,a1=0,a2=0,z1=0,z2=0;

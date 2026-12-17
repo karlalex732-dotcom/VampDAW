@@ -2,7 +2,7 @@
 #include "native_fx.hpp"
 #include <sstream>
 #include <iomanip>
-namespace vamp {
+namespace pluto {
 int configureOracleEffect(Plugin&fx,const AssistantStep&step,Json*controls){
     if(controls)*controls=Json::array();
     if(step.kind<0||step.kind>=46)throw std::runtime_error("Invalid Oracle role");for(auto&s:step.settings)if(s.first<0||s.first>=(int)nativeSpecs()[step.kind].parameters.size()||!std::isfinite(s.second))throw std::runtime_error("Invalid Oracle parameter");
@@ -21,7 +21,7 @@ int configureOracleEffect(Plugin&fx,const AssistantStep&step,Json*controls){
     }return mapped;
 }
 std::shared_ptr<Plugin>loadOracleEffect(const AssistantStep&step,double rate,int*mapped,Json*controls){
-    if(step.kind<0||step.kind>=46)throw std::runtime_error("Invalid Oracle effect role");auto plug=std::make_shared<Plugin>();std::string error;fs::path path=step.path.empty()?fs::path(L"@vamp")/(wide(nativeSpecs()[step.kind].id)+L".vampfx"):fs::path(wide(step.path));if(!plug->load(path,rate,error))throw std::runtime_error(error);if(plug->instrument())throw std::runtime_error("Oracle needs audio effects, not instruments");int count=configureOracleEffect(*plug,step,controls);if(!plug->prepare(rate))throw std::runtime_error("Oracle effect could not prepare processing");std::array<float,64>l{},r{};plug->process(l.data(),r.data(),64,nullptr,0,0,120,false);if(mapped)*mapped=count;return plug;
+    if(step.kind<0||step.kind>=46)throw std::runtime_error("Invalid Oracle effect role");auto plug=std::make_shared<Plugin>();std::string error;fs::path path=step.path.empty()?fs::path(wide(nativeVirtualPath(nativeSpecs()[step.kind].id))):fs::path(wide(step.path));if(!plug->load(path,rate,error))throw std::runtime_error(error);if(plug->instrument())throw std::runtime_error("Oracle needs audio effects, not instruments");int count=configureOracleEffect(*plug,step,controls);if(!plug->prepare(rate))throw std::runtime_error("Oracle effect could not prepare processing");std::array<float,64>l{},r{};plug->process(l.data(),r.data(),64,nullptr,0,0,120,false);if(mapped)*mapped=count;return plug;
 }
 OraclePreparedChain buildOracleChain(const AssistantPlan&plan,double rate,const AssistantCapture*capture,const std::function<void(size_t,size_t)>&progress,double tempo,double beat){
     if(!std::isfinite(tempo)||tempo<=0)tempo=120;if(!std::isfinite(beat))beat=0;

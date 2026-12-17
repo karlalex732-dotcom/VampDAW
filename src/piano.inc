@@ -173,7 +173,7 @@
                     }
                     if(n.articulation>=0&&r.w>32&&r.y>=piano.y+13){
                         for(auto&entry:t.articulations)if(entry.second==n.articulation){
-                            p.text(vamp::wide(entry.first),{r.x+2,r.y-13,r.w-4,12},10,textColor,true,0,false);break;
+                            p.text(pluto::wide(entry.first),{r.x+2,r.y-13,r.w-4,12},10,textColor,true,0,false);break;
                         }
                     }
                     if(r.w>39&&r.h>10)p.text(noteName(n.pitch),{r.x+7,r.y,r.w-13,r.h},r.h>=14?11:8,ink,true,0,false);

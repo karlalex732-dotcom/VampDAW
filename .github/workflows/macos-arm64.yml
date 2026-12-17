@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native-arm64:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -19,7 +19,7 @@ jobs:
       - name: Check native architecture
         run: |
           test "$(uname -m)" = arm64
-          test "$(sw_vers -productVersion | cut -d. -f1)" = 27
+          test "$(sw_vers -productVersion | cut -d. -f1)" -ge 26
           sw_vers
           xcodebuild -version
       - uses: actions/cache/restore@v6
@@ -33,7 +33,7 @@ jobs:
           path: packaging/macos/runtime
           key: pluto-arm64-runtime-v1-${{ hashFiles('packaging/macos/prepare-runtime.sh', 'packaging/macos/requirements-stems.txt', 'tools/stems/**', 'tools/project-import/*.py') }}
       - name: Configure
-        run: cmake -S . -B build/macos-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DVAMP_BUILD_TESTS=ON
+        run: cmake -S . -B build/macos-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DPLUTO_BUILD_TESTS=ON
       - name: Compile
         shell: bash
         run: |

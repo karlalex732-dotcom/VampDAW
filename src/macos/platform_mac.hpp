@@ -1,7 +1,7 @@
 #pragma once
 #include "../model.hpp"
 #include <utility>
-namespace vamp::mac {
+namespace pluto::mac {
 fs::path chooseFolder(HWND);
 void initializeApplication();
 void showMainWindow(HWND window);

@@ -3,7 +3,7 @@
 #include "queue.hpp"
 #include "aggregate.hpp"
 #include <thread>
-namespace vamp {
+namespace pluto {
 class WaveWriter {
     std::ofstream file;uint64_t count=0,lastHeader=0;int rate,channels;bool finished=false;
     void header(uint32_t size);

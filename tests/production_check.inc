@@ -15,7 +15,7 @@
     auto&u=song.tracks[1];u.clips={{0,3},{2,3}};for(auto&c:u.clips)c.audio=sample;
     autoCrossfade(u,songClock(song));require(std::abs(u.clips[0].fadeOut-.5)<1e-5,"Automatic crossfade");
     u.clips[0].take=1;u.clips[1].take=2;setComp(u,2,2,3,songClock(song));require(u.clips.size()==4&&u.clips[1].muted,"Take comping");
-    auto file=folder/"review.vamp";saveProject(song,file);
+    auto file=folder/"review.pluto";saveProject(song,file);
     auto restored=loadProject(file);auto&r=restored.tracks.at(0);
     require(r.mpe&&r.notes.at(0).expression.size()==1&&r.articulations.size()==1&&r.zones.size()==3&&r.scenes[1]==1&&r.vca==2&&restored.tracks.at(1).clips.at(0).take==1,"Production project round trip");
     auto scene=scenePreview(restored,app->plugins,1,48000);require(!scene->events.empty()&&scene->loop,"Scene preview");
@@ -33,7 +33,7 @@
     copy.crossfadeShape=2;copy.crossfadeLimit=.025;copy.vcaNames[1]="Strings";copy.sceneNames[1]="Verse";
     appendScene(copy,1,nextSection(copy),6.5);
     require(voice.clips.back().name=="Verse"&&voice.clips.back().length==6.5&&voice.clips.back().beat==8,"Timed scene capture");
-    saveProject(copy,folder/"extended.vamp");auto again=loadProject(folder/"extended.vamp");auto&saved=again.tracks[0];
+    saveProject(copy,folder/"extended.pluto");auto again=loadProject(folder/"extended.pluto");auto&saved=again.tracks[0];
     require(again.vcaNames[1]=="Strings"&&again.sceneNames[1]=="Verse"&&again.crossfadeShape==2&&std::abs(again.crossfadeLimit-.025)<1e-5&&saved.chordRoot&&saved.arpOrder==2&&saved.arpGate==.5f,"Extended project round trip");
     require(!chooseZone(saved.zones,30,30,0)&&chooseZone(saved.zones,48,30,0)&&std::abs(saved.zones[0].gain-.7)<1e-4,"Layer key range and gain");
     require(harmonizedPitch(65,song.chords,0,true)==60&&harmonizedPitch(65,song.chords,0)==64,"Root-only bass");

@@ -2,7 +2,7 @@
 #include "loudness.hpp"
 #include <future>
 #include <set>
-namespace vamp {
+namespace pluto {
 inline std::wstring safeStemName(const Track&t,int index){
     auto s=wide(t.name);for(auto&c:s)if(c<32||std::wstring(L"\\/:*?\"<>|").find(c)!=std::wstring::npos)c=L'_';
     if(s.size()>72){s.resize(72);if(s.back()>=0xd800&&s.back()<=0xdbff)s.pop_back();}

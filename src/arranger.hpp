@@ -4,7 +4,7 @@
 #include <random>
 #include <cwctype>
 #include <stdexcept>
-namespace vamp {
+namespace pluto {
 enum class ArrangeRole{Auto,Drums,Bass,Harmony,Lead,Vocals,Texture,Fx,Ignore};
 inline const wchar_t*arrangeRoleName(ArrangeRole r){const wchar_t*names[]={L"Auto",L"Drums",L"Bass",L"Harmony",L"Lead",L"Vocals",L"Texture",L"FX",L"Ignore"};return names[(int)r];}
 struct ArrangeOptions{int style=0,bars=64,density=75,variation=60;uint32_t seed=1;bool append=false,protectVocals=true,fills=true;std::vector<ArrangeRole>roles;};

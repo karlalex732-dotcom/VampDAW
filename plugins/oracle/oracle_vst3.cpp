@@ -14,7 +14,7 @@
 #include <cstring>
 #include <sstream>
 #include <iomanip>
-using namespace vamp;namespace SB=Steinberg;namespace V=Steinberg::Vst;
+using namespace pluto;namespace SB=Steinberg;namespace V=Steinberg::Vst;
 namespace {
 const SB::FUID processorId(0x4B617273,0x65694F72,0x61636C65,0x52616331);
 std::atomic<int>instanceCount{0};HMODULE dllModule=nullptr;

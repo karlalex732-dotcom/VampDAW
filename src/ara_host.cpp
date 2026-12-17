@@ -6,7 +6,7 @@
 #include <cstring>
 #include <limits>
 #include <objbase.h>
-namespace vamp {
+namespace pluto {
 using namespace ARA;
 namespace {
 // The API requires a stable pointer to the debug callback, even when the callback is null.
@@ -71,7 +71,7 @@ struct AraHost::Impl{
     static void ARA_CALL enableCycle(ARAPlaybackControllerHostRef host,ARABool enabled){((Impl*)host)->transport.cycle=enabled?1:0;}
     inline static const ARAPlaybackControllerInterface playbackInterface{sizeof(ARAPlaybackControllerInterface),play,stop,locate,cycleRange,enableCycle};
     explicit Impl(Steinberg::FUnknown*component,const AraTrackContext&initial){
-        IPlugInEntryPoint*entry=nullptr;IPlugInEntryPoint2*entry2=nullptr;if(component->queryInterface(IPlugInEntryPoint_iid,(void**)&entry)!=0)throw std::runtime_error("This VST3 does not expose an ARA factory");factory=entry->getFactory();entry->release();runtime=vamp::runtime(factory);
+        IPlugInEntryPoint*entry=nullptr;IPlugInEntryPoint2*entry2=nullptr;if(component->queryInterface(IPlugInEntryPoint_iid,(void**)&entry)!=0)throw std::runtime_error("This VST3 does not expose an ARA factory");factory=entry->getFactory();entry->release();runtime=pluto::runtime(factory);
         if(component->queryInterface(IPlugInEntryPoint2_iid,(void**)&entry2)!=0)throw std::runtime_error("This VST3 does not support ARA 2 binding");
         try{host={sizeof host,(ARAAudioAccessControllerHostRef)this,&audioInterface,(ARAArchivingControllerHostRef)this,&archiveInterface,(ARAContentAccessControllerHostRef)this,&contentInterface,(ARAModelUpdateControllerHostRef)this,&updateInterface,(ARAPlaybackControllerHostRef)this,&playbackInterface};ARADocumentProperties properties{sizeof properties,initial.document.c_str()};auto instance=factory->createDocumentControllerWithDocument(&host,&properties);if(!instance||instance->structSize<kARADocumentControllerInstanceMinSize)throw std::runtime_error("ARA document creation failed");doc=instance->documentControllerRef;api=instance->documentControllerInterface;if(!doc||!api||api->structSize<ARA_IMPLEMENTED_STRUCT_SIZE(ARADocumentControllerInterface,storeObjectsToArchive)||!api->createRegionSequence||!api->storeObjectsToArchive||!api->restoreObjectsFromArchive)throw std::runtime_error("Incomplete ARA 2 document interface");
             auto roles=(ARAPlugInInstanceRoleFlags)(kARAPlaybackRendererRole|kARAEditorRendererRole|kARAEditorViewRole);extension=entry2->bindToDocumentControllerWithRoles(doc,roles,roles);if(!extension||extension->structSize<ARA_IMPLEMENTED_STRUCT_SIZE(ARAPlugInExtensionInstance,editorViewInterface)||!extension->playbackRendererInterface)throw std::runtime_error("ARA renderer binding failed");entry2->release();entry2=nullptr;sync(initial);

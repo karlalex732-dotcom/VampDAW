@@ -1,6 +1,6 @@
 #pragma once
 #include "plugin.hpp"
-namespace vamp {
+namespace pluto {
 class Vst2Host{
     struct Impl;std::unique_ptr<Impl>h;
 public:

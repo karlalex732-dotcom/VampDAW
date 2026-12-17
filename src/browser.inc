@@ -1,9 +1,9 @@
     Json seenAutoPluginRoots=Json::array();
     void loadCachedPluginCatalog(){
         catalog=Json::array();
-        try{std::ifstream cache(stateRoot/L"plugin-catalog.json");Json saved;if(cache){cache>>saved;if(saved.is_array())catalog=std::move(saved);}}catch(...){}
+        try{std::ifstream cache(stateRoot/L"plugin-catalog.json");Json saved;if(cache){cache>>saved;if(saved.is_array()){for(auto&item:saved)normalizeNativeEntry(item);catalog=std::move(saved);}}}catch(...){}
     }
-    size_t importDawPluginFolders(bool restore=false){if(restore)seenAutoPluginRoots=Json::array();std::set<std::wstring>seen,existing;for(auto&value:seenAutoPluginRoots)if(value.is_string())seen.insert(pluginPathKey(vamp::wide(value.get<std::string>())));for(auto&root:pluginRoots)existing.insert(pluginPathKey(root));size_t count=0;for(auto&folder:discoverPluginFolders()){auto key=pluginPathKey(folder.path);if(seen.insert(key).second){seenAutoPluginRoots.push_back(utf8(folder.path.wstring()));if(existing.insert(key).second){pluginRoots.push_back(folder.path);count++;}}}if(count){folderSelected[1]=(int)pluginRoots.size()-1;folderScroll[1]=std::max(0,(int)pluginRoots.size()-folderVisible);}return count;}
+    size_t importDawPluginFolders(bool restore=false){if(restore)seenAutoPluginRoots=Json::array();std::set<std::wstring>seen,existing;for(auto&value:seenAutoPluginRoots)if(value.is_string())seen.insert(pluginPathKey(pluto::wide(value.get<std::string>())));for(auto&root:pluginRoots)existing.insert(pluginPathKey(root));size_t count=0;for(auto&folder:discoverPluginFolders()){auto key=pluginPathKey(folder.path);if(seen.insert(key).second){seenAutoPluginRoots.push_back(utf8(folder.path.wstring()));if(existing.insert(key).second){pluginRoots.push_back(folder.path);count++;}}}if(count){folderSelected[1]=(int)pluginRoots.size()-1;folderScroll[1]=std::max(0,(int)pluginRoots.size()-folderVisible);}return count;}
 #ifdef __APPLE__
     fs::path chooseFolder(){return mac::chooseFolder(window);}
 #else
@@ -52,14 +52,14 @@
         }else if(browserTab!=3){
             browserStarSet.clear();
             for(auto&entry:favoritePlugins)if(libraryPluginValid(entry))browserStarSet.insert(favoriteKey(entry.value("path","")));
-            const bool instruments=(browserTab==1?vampBrowserSub:browserSub)==0;
+            const bool instruments=(browserTab==1?plutoBrowserSub:browserSub)==0;
             auto append=[&](const std::string&path,const std::string&name,bool instrument){
                 if(browserStarsOnly&&!browserStarSet.count(favoriteKey(path)))return;
-                browserEntries.push_back({vamp::wide(path),vamp::wide(name),false,instrument});
+                browserEntries.push_back({pluto::wide(path),pluto::wide(name),false,instrument});
             };
 #ifdef __APPLE__
             if(browserTab==4){
-                for(auto&unit:audioUnits())if(unit.instrument==instruments&&query.matches(vamp::wide(unit.name)+L" AU Audio Unit"))
+                for(auto&unit:audioUnits())if(unit.instrument==instruments&&query.matches(pluto::wide(unit.name)+L" AU Audio Unit"))
                     append(unit.code,unit.name,unit.instrument);
             }else
 #endif
@@ -173,7 +173,7 @@
     }
     void browserPanel(Painter&p,float panelWidth){
         glassCard(p,{12,144,panelWidth-12,height-178},crimson);
-        const wchar_t*tabs[]={L"User Sounds",L"Vamp Plugins",L"User Plugins",L"Tracks",L"Audio Units"};
+        const wchar_t*tabs[]={L"User Sounds",L"Pluto Plugins",L"User Plugins",L"Tracks",L"Audio Units"};
 #ifdef __APPLE__
         const int count=5;
 #else
@@ -187,7 +187,7 @@
         if(browserTab==3){projectTree(p,panelWidth,y);return;}
         const bool sounds=browserTab==0;
         if(!sounds){
-            int sub=browserTab==1?vampBrowserSub:browserSub;
+            int sub=browserTab==1?plutoBrowserSub:browserSub;
             float cell=(w-8)/3;
             button(p,L"Instruments",{x,y,cell,27},BrowserSub,sub==0,0);
             button(p,L"FX",{x+4+cell,y,cell,27},BrowserSub,sub==1,1);
@@ -271,7 +271,7 @@
 #include "macos/catalog_mac.inc"
 #else
     void beginCatalog(){LoadingOperation loading(*this,L"Finding plugins");if(!catalogDone){notify(L"A plugin scan is already running");return;}if(catalogWorker.joinable())catalogWorker.join();importDawPluginFolders();saveSettings();std::vector<fs::path>roots=pluginRoots;for(auto&path:paths.pluginDirectories())roots.push_back(path);catalog.clear();catalogScanned=0;catalogTotal=0;catalogDone=false;catalogCancel=false;wchar_t binary[32768]{};GetModuleFileNameW(nullptr,binary,32768);auto host=fs::path(binary),directory=stateRoot,bundled=paths.binaries/L"plugins";fs::create_directories(stateRoot/L"work/catalog");catalogWorker=std::thread([this,roots,host,directory,bundled]{std::vector<fs::path>files;try{files=findPlugins(roots);}catch(...){catalogDone=true;PostMessageW(window,WM_APP+8,0,0);return;}catalogTotal=(int)files.size();for(size_t i=0;i<files.size()&&!catalogCancel;i++){auto output=directory/L"work/catalog"/(std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(i)+L".json");std::wstring command=L"\""+host.wstring()+L"\" --catalog \""+files[i].wstring()+L"\" \""+output.wstring()+L"\"";STARTUPINFOW startup{sizeof startup};startup.dwFlags=STARTF_USESHOWWINDOW;startup.wShowWindow=SW_HIDE;PROCESS_INFORMATION process{};Json result={{"path",utf8(files[i].wstring())},{"ok",false},{"name",utf8(files[i].stem().wstring())}};
-                if(CreateProcessW(host.c_str(),command.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,directory.c_str(),&startup,&process)){DWORD wait=WAIT_TIMEOUT;for(int elapsed=0;elapsed<15000&&!catalogCancel;elapsed+=100){wait=WaitForSingleObject(process.hProcess,100);if(wait!=WAIT_TIMEOUT)break;}if(wait==WAIT_TIMEOUT){TerminateProcess(process.hProcess,1);WaitForSingleObject(process.hProcess,1000);result["error"]="scan timeout";}else{DWORD exit=1;GetExitCodeProcess(process.hProcess,&exit);try{std::ifstream f(output);if(f)f>>result;else result["error"]="plugin scanner exited without a result";}catch(...){result["error"]="invalid scan result";}result["exitCode"]=exit;}CloseHandle(process.hThread);CloseHandle(process.hProcess);}std::error_code ec;fs::remove(output,ec);result["vamp"]=files[i].wstring().find(bundled.wstring()+L"\\")==0;auto data=result.dump();while(!catalogCancel&&!catalogResults.push(data))Sleep(10);PostMessageW(window,WM_APP+8,0,0);}catalogDone=true;PostMessageW(window,WM_APP+8,0,0);});}
+                if(CreateProcessW(host.c_str(),command.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,directory.c_str(),&startup,&process)){DWORD wait=WAIT_TIMEOUT;for(int elapsed=0;elapsed<15000&&!catalogCancel;elapsed+=100){wait=WaitForSingleObject(process.hProcess,100);if(wait!=WAIT_TIMEOUT)break;}if(wait==WAIT_TIMEOUT){TerminateProcess(process.hProcess,1);WaitForSingleObject(process.hProcess,1000);result["error"]="scan timeout";}else{DWORD exit=1;GetExitCodeProcess(process.hProcess,&exit);try{std::ifstream f(output);if(f)f>>result;else result["error"]="plugin scanner exited without a result";}catch(...){result["error"]="invalid scan result";}result["exitCode"]=exit;}CloseHandle(process.hThread);CloseHandle(process.hProcess);}std::error_code ec;fs::remove(output,ec);result["pluto"]=files[i].wstring().find(bundled.wstring()+L"\\")==0;auto data=result.dump();while(!catalogCancel&&!catalogResults.push(data))Sleep(10);PostMessageW(window,WM_APP+8,0,0);}catalogDone=true;PostMessageW(window,WM_APP+8,0,0);});}
 #endif
     bool browserCatalogDirty=false;
     ULONGLONG browserCatalogPaintTime=0;

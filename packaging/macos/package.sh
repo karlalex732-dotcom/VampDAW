@@ -10,7 +10,7 @@ cp "$root/assets/pluto-realistic.icns" "$resources/pluto-realistic.icns"
 cp "$root/assets/pluto-realistic.png" "$resources/pluto-realistic.png"
 cp "$root/third_party/link/LICENSE.md" "$resources/licenses/Link-GPL.txt"
 cp "$root/third_party/link/LICENSE_1_0.txt" "$resources/licenses/Asio-BSL.txt"
-cp "$root/LICENSE.txt" "$resources/licenses/VampDAW-GPLv3.txt"
+cp "$root/LICENSE.txt" "$resources/licenses/Pluto-GPLv3.txt"
 cp "$root/THIRD_PARTY_NOTICES.txt" "$resources/licenses/THIRD_PARTY_NOTICES.txt"
 if [[ -f "$root/packaging/macos/ffmpeg" ]]; then
   [[ "$(lipo -archs "$root/packaging/macos/ffmpeg")" == arm64 ]] || { echo 'Encoder must be native arm64.' >&2; exit 1; }
@@ -21,7 +21,7 @@ fi
 if [[ -d "$root/packaging/macos/runtime/tools" ]]; then
   cp -R "$root/packaging/macos/runtime/tools" "$resources/"
 fi
-identity="${VAMP_SIGN_IDENTITY:--}"
+identity="${PLUTO_SIGN_IDENTITY:--}"
 # Sign actual Mach-O leaves explicitly. Python headers/data are resources, not code bundles.
 while IFS= read -r -d '' binary; do
   if file -b "$binary" | grep -q 'Mach-O'; then
@@ -29,8 +29,8 @@ while IFS= read -r -d '' binary; do
     codesign --verify --strict "$binary"
   fi
 done < <(find "$app/Contents" -type f -print0)
-if [[ -n "${VAMP_SIGN_IDENTITY:-}" ]]; then
-  codesign --force --options runtime --entitlements "$root/packaging/macos/entitlements.plist" --sign "$VAMP_SIGN_IDENTITY" "$app"
+if [[ -n "${PLUTO_SIGN_IDENTITY:-}" ]]; then
+  codesign --force --options runtime --entitlements "$root/packaging/macos/entitlements.plist" --sign "$PLUTO_SIGN_IDENTITY" "$app"
 else
   codesign --force --sign - "$app"
 fi

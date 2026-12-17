@@ -1,12 +1,12 @@
 #pragma once
 #ifdef __APPLE__
 #include "macos/native_style_mac.hpp"
-namespace vamp::ui {inline BOOL trackPopupMenu(HMENU h,UINT flags,int x,int y,int reserved,HWND owner,const RECT*exclude){return ::TrackPopupMenu(h,flags,x,y,reserved,owner,exclude);}}
+namespace pluto::ui {inline BOOL trackPopupMenu(HMENU h,UINT flags,int x,int y,int reserved,HWND owner,const RECT*exclude){return ::TrackPopupMenu(h,flags,x,y,reserved,owner,exclude);}}
 #else
 #include "native_window_style.hpp"
 #include <memory>
 #include <set>
-namespace vamp::ui {
+namespace pluto::ui {
 struct PopupSession {
     struct Item{HMENU menu;UINT position,type;ULONG_PTR original;std::wstring label;bool submenu=false;};
     std::vector<std::unique_ptr<Item>>items;std::set<Item*>owned;float scale=1;

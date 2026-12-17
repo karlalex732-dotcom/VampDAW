@@ -28,7 +28,7 @@ if(-not (Test-Path -LiteralPath (Join-Path $devkit 'gcc.exe'))){
     if($process.ExitCode -ne 0){throw 'Compiler extraction failed'}
 }
 $env:PATH=$devkit+';'+$env:PATH
-$env:VAMP_BUILD_JOBS=[Math]::Max(1,[Math]::Min(32,$Jobs))
+$env:PLUTO_BUILD_JOBS=[Math]::Max(1,[Math]::Min(32,$Jobs))
 & (Join-Path $devkit 'sh.exe') 'packaging/build-codecs.sh'
-if($LASTEXITCODE -ne 0){throw 'Codec build failed; see work/codec-src/*/*-vamp.log'}
+if($LASTEXITCODE -ne 0){throw 'Codec build failed; see work/codec-src/*/*-pluto.log'}
 Write-Host 'Audio encoder: work\codec-prefix\bin\ffmpeg.exe'

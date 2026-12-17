@@ -1,6 +1,6 @@
 #pragma once
 #include "model.hpp"
-namespace vamp {
+namespace pluto {
 inline float metronomeSample(int sound,double age,bool accent,uint32_t&noise){
     if(age<0||age>.075)return 0;constexpr double tau=6.283185307179586;
     double value=0,frequency=accent?1800:1100;
