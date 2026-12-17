@@ -9,7 +9,9 @@
 #include <stdexcept>
 using namespace vamp;
 static void check(bool passed,const char*message){if(!passed)throw std::runtime_error(message);}
+#include "../queue_batch_tests.hpp"
 int main(int argc,char**argv){try{
+    queueBatchTests();
     check(sizeof(void*)==8,"64-bit host");check(isElektronOverbridge("Elektron","Digitakt"),"Digitakt MKI recognition");check(isElektronOverbridge("Elektron Music Machines","Digitone"),"Digitone MKI recognition");check(!isElektronOverbridge("Other","Digitakt"),"Vendor identity required");
     MidiStreamDecoder midi;std::vector<uint32_t>messages;uint8_t a[]={0x90,60},b[]={100,64,110,0xf8,0x80,60,0};midi.push(a,sizeof a,[&](auto n){messages.push_back(n);});midi.push(b,sizeof b,[&](auto n){messages.push_back(n);});check(messages.size()==4&&messages[0]==0x643c90&&messages[1]==0x6e4090&&messages[2]==0xf8&&messages[3]==0x003c80,"CoreMIDI packet framing and realtime");
     check(nativeSpecs().size()==47&&nativeSpecs()[0].id=="blood-eq"&&nativeSpecs()[0].name=="Orbit EQ","Pluto effects retain old project IDs");

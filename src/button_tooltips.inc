@@ -2,9 +2,16 @@
     ButtonHelp buttonHelp(const Hit&h)const{
         auto help=[](const wchar_t*en,const wchar_t*ru,const wchar_t*detail=L"",const wchar_t*detailRu=L"",const wchar_t*key=L""){return ButtonHelp{ui::language?ru:en,ui::language?detailRu:detail,key};};
         switch(h.action){
+        case LabControl:return labControlHelp(h.index);
+        case QuickFind:return help(L"Quick search",L"Быстрый поиск",L"Find commands, tools, tracks or markers.",L"Найди команду, инструмент, дорожку или маркер.",L"Ctrl+K");
+        case PlayFollow:return help(L"Follow playhead",L"Следить за воспроизведением",L"Scroll to keep playback in view.",L"Автоматическая прокрутка за курсором.");
+        case FitMusic:return help(L"Fit music",L"Показать музыку",L"Fit selection or all clips. Click again to restore.",L"Выделение или все клипы. Нажми ещё раз для возврата.");
+        case Select:if(h.index==MasterChannel&&h.rect.y<90)return help(L"Master output",L"Мастер",L"Stereo peak in dBFS. Click to inspect.",L"Стереопик в dBFS. Нажми для выбора канала.");break;
+        case SequenceMap:return help(L"Pattern overview",L"Обзор паттерна",L"Drag to navigate all 64 pattern bars.",L"Перетащи, чтобы перейти к любому из 64 тактов паттерна.");
+        case SongMap:return help(L"Song overview",L"Обзор песни",L"Drag to scroll. Double-click to fit the song.",L"Перетащи для прокрутки. Двойной щелчок покажет всю песню.");
         case BrowserTab:switch(h.index){case 0:return help(L"Your Sounds",L"Твои звуки");case 1:return help(L"Pluto plug-ins",L"Плагины Pluto");case 2:return help(L"Your plug-ins",L"Твои плагины");case 3:return help(L"Tracks & folders",L"Дорожки и папки");default:return help(L"Audio Units",L"Audio Units");}
         case BrowserSub:return h.index?help(L"Effects",L"Эффекты"):help(L"Instruments",L"Инструменты");
-        case BrowserLoad:return help(L"Load selection",L"Загрузить выбранное");
+        case BrowserLoad:return help(L"Load selection",L"Загрузить выбранное",L"Use the up and down arrows to browse.",L"Листай список стрелками вверх и вниз.",L"Enter");
         case OpenDesk:if(h.index==6)return help(L"Production Tools",L"Создание музыки",L"Recording, MIDI, live performance and mixing.",L"Запись, MIDI, выступление и сведение.");return help(L"Project tools",L"Инструменты проекта");
         case AudioTools:return help(L"Audio tools",L"Обработка аудио");
         case AudioSlice:return help(L"Slice audio",L"Нарезать аудио");
@@ -58,11 +65,14 @@
         case ClosePane:case CloseSettings:case CloseExport:return help(L"Close panel",L"Закрыть панель",L"Reopen it from the Window menu.",L"Открыть панель снова можно в меню «Окно».");
         case BrowserToggle:return help(L"Library",L"Библиотека",L"Show / hide your sounds and plug-in library.",L"Показать или скрыть библиотеку звуков и плагинов.");
         case BrowserItem:return {h.label,L"",L""};
-        case BrowserSearch:return help(L"Search library",L"Поиск в библиотеке");
+        case BrowserSearch:return help(L"Search library",L"Поиск в библиотеке",L"Combine words in any order, including the format.",L"Введи слова в любом порядке. Можно указать формат.",L"Ctrl+F");
         case BrowserClear:return help(L"Clear search",L"Очистить поиск");
         case BrowserParent:return help(L"Parent folder",L"Родительская папка",L"Go up one level in the sound library.",L"Перейти на уровень выше в библиотеке звуков.");
-        case BrowserStar:return help(L"Favorites",L"Избранное",L"Add or remove this plug-in from Favorites.",L"Добавить плагин в избранное или убрать из списка.");
-        case BrowserPreview:case AudioPlay:return help(L"Preview audio",L"Прослушать аудио");
+        case BrowserStar:if(h.index==1)return browserStarsOnly?help(L"Show all plug-ins",L"Показать все плагины"):help(L"Show favorites only",L"Только избранные");
+            return help(L"Favorites",L"Избранное",L"Add or remove this plug-in from Favorites.",L"Добавить плагин в избранное или убрать из списка.");
+        case BrowserPreview:if(h.index==1)return help(L"Play from here",L"Слушать отсюда");
+            return help(L"Preview / Stop",L"Прослушать / Остановить",L"Click the waveform to start anywhere.",L"Нажми на волну, чтобы слушать с этого места.",L"→");
+        case AudioPlay:return help(L"Preview audio",L"Прослушать аудио");
         case AudioStop:return help(L"Stop preview",L"Остановить прослушивание");
         case AddSoundFolder:return help(L"Add sound folder",L"Добавить папку звуков");
         case AddPluginFolder:return help(L"Add plug-in folder",L"Добавить папку плагинов");

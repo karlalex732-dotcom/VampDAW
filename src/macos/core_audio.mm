@@ -45,7 +45,16 @@ void Engine::run(){@autoreleasepool{
         mac::check(AudioDeviceCreateIOProcID(session.device,[](AudioDeviceID,const AudioTimeStamp*,const AudioBufferList*input,const AudioTimeStamp*,AudioBufferList*output,const AudioTimeStamp*,void*opaque)->OSStatus{
             auto&c=*static_cast<Context*>(opaque);auto&e=*c.self;for(UInt32 b=0;b<output->mNumberBuffers;b++)if(output->mBuffers[b].mData)memset(output->mBuffers[b].mData,0,output->mBuffers[b].mDataByteSize);
             int total=mac::frames(output);if(total<=0)return noErr;int inputCount=std::min(64,e.asioInputs.load());const auto*plan=e.plan.load(std::memory_order_seq_cst);if(!plan)return noErr;
-            auto begin=std::chrono::steady_clock::now();if(e.rewind.exchange(false))e.renderer.reset();double target=e.seek.exchange(-1);if(target>=0)e.renderer.locate(plan->clock.seconds(target)*e.renderer.rate);if(e.midiPanic.exchange(false))e.renderer.killNotes();e.renderer.midiOut=e.output.load();MidiCommand midi;while(e.midiQueue.pop(midi))e.renderer.live(*plan,midi);
+            auto begin=std::chrono::steady_clock::now();
+            e.renderer.midiOut=e.output.load();
+            const bool reset=e.rewind.exchange(false);
+            if(reset)e.renderer.reset();
+            double target=e.seek.exchange(-1);
+            if(target>=0)e.renderer.locate(plan->clock.seconds(target)*e.renderer.rate);
+            const bool panic=e.midiPanic.exchange(false);
+            if(panic)e.renderer.killNotes();
+            // Both transport panic and queue overflow invalidate pending Note On.
+            e.midiQueue.consumeBatch(reset||panic,[&](const MidiCommand&midi){e.renderer.live(*plan,midi);});
             for(int offset=0;offset<total;offset+=MaxBlock){int n=std::min(MaxBlock,total-offset);for(int ch=0;ch<inputCount;ch++){for(int i=0;i<n;i++)c.input[ch][i]=mac::read(input,ch,offset+i);c.pointers[ch]=c.input[ch].data();}int pair=std::max(0,e.asioInput.load());const float*l=pair<inputCount?c.pointers[pair]:nullptr,*r=pair+1<inputCount?c.pointers[pair+1]:l;
                 e.capture.ingest(l,r,n);
                 e.renderBlock(*plan,c.out.data(),n,l,r,c.pointers.data(),inputCount);int destination=std::max(0,e.asioOutput.load());for(int i=0;i<n;i++){mac::write(output,destination,offset+i,c.out[i*2]);mac::write(output,destination+1,offset+i,c.out[i*2+1]);}}

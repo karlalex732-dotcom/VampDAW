@@ -63,7 +63,7 @@
             float pulse=(float)std::pow(std::max(0.,1-std::fmod(std::max(0.,engine.beat.load()),1.)),3);
             const auto play=transportPlayButton();
             p.circle(play.x+play.w-5,play.y+headerLift()+play.h*.5f,1+1.5f*pulse,Color((BYTE)(55+110*pulse),73,201,139));
-            if(mode==2){auto grid=sequencerGrid();double step=engine.beat.load()*4-sequencerPage*16-sequencerStepStart;float x=grid.x+(float)std::floor(step)*sequencerStepWidth();if(step>=0&&x<grid.x+grid.w){float w=std::min(sequencerStepWidth(),grid.x+grid.w-x);p.fill({x,grid.y,std::max(0.f,w),grid.h},Color((BYTE)(8+10*pulse),110,159,232));p.line(x,grid.y-3,x+w,grid.y-3,Color((BYTE)(100+100*pulse),110,159,232),2);}}
+
             if(mode==7&&automationPlot.w>0){float x=automationPlot.x+(float)((engine.beat.load()-automationStart)/automationSpan)*automationPlot.w;if(x>=automationPlot.x&&x<=automationPlot.x+automationPlot.w){p.fill({x-2,automationPlot.y,4,automationPlot.h},Color((BYTE)(20+20*pulse),72,199,199));p.circle(x,automationPlot.y-4,2.5f,Color(255,72,199,199));}}
         }
         if(mode==1&&piano.h>0){for(int note:keyPitch)if(note>=octave&&note<octave+pianoKeys){float y=piano.y+(octave+pianoKeys-1-note)*pianoRow;p.line(piano.x,y+pianoRow*.5f,piano.x+std::min(40.f,piano.w),y+pianoRow*.5f,Color(80,73,201,139),1);}}

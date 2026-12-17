@@ -1,4 +1,6 @@
 // Exact UI labels. Keep project strings, identifiers and device names out of this table.
+    {L"Automation shapes", L"Automation shapes", L"Формы автоматизации"},
+    {L"Find commands", L"Find commands", L"Поиск команд"},
     {L"Cinema transitions", L"Animated transitions, control highlights and signal paths. Set the frame rate in Themes.", L"Переходы, подсветка регуляторов и движение сигнала. Частота кадров настраивается в разделе «Темы»."},
     {L"Обрезать", L"Trim", L"Обрезать"},
     {L"32 bit float", L"32-bit Float", L"32 бита Float"},

@@ -41,14 +41,22 @@
             else ui::drawPreviewIcon(p.g,{r.x+(action==Play&&!active?1.f:0.f),r.y+offset,r.w,r.h},actionIcon(action,index),RGB(tone.GetR(),tone.GetG(),tone.GetB()),action==Play?21.f:18.f);
             addHit(action,r,index,0,label);return;
         }
+        // Only compact tools collapse to a glyph. Full-width form actions retain their verbs.
+        const bool verb=(r.w>=86&&action==DeskCommand&&index>=1100&&index<1110)||
+            (r.w>=126&&(action==Devices||action==PlaylistCustomize||action==ReplayIntro||
+             action==DiscoverPluginFolders||action==AddSoundFolder||action==AddPluginFolder));
+        const bool iconAlone=!verb&&iconOnly(action,label);
+        if(!active&&r.w>=64&&r.h>=23&&(!iconAlone||verb)&&action!=StartExport){
+            p.fill(r,alpha(blend(raised,textColor,.025f),182),std::min(8.f,r.h*.25f));
+        }
         auto ink=buttonSurface(p,r,active,action==StartExport,accent,buttonActionTone(action,index));
-        if(!active&&action!=StartExport&&iconOnly(action,label)){
+        if(!active&&action!=StartExport&&iconAlone){
             ink=action==Record||action==ArmAudio?rgbColor(0xff89aa):action==OpenDesk?crimson:blend(textColor,muted,.56f*(1-state.hover));
         }
         auto nativeInk=RGB(ink.GetR(),ink.GetG(),ink.GetB());
         if(action==PianoTool&&index>=0&&index<=6){ui::drawEditorTool(p.g,{r.x,r.y+offset,r.w,r.h},index,nativeInk);addHit(action,r,index,0,label);return;}
         auto symbol=actionIcon(action,index);
-        if(symbol!=ui::ButtonIcon::None&&iconOnly(action,label)){ui::drawPreviewIcon(p.g,{r.x,r.y+offset,r.w,r.h},symbol,nativeInk,r.h>=29?21:r.h>=24?18:15);addHit(action,r,index,0,label);return;}
+        if(symbol!=ui::ButtonIcon::None&&iconAlone){ui::drawPreviewIcon(p.g,{r.x,r.y+offset,r.w,r.h},symbol,nativeInk,r.h>=29?21:r.h>=24?18:15);addHit(action,r,index,0,label);return;}
         if(ui::drawButtonSymbol(p.g,{r.x,r.y+offset,r.w,r.h},label,nativeInk)){addHit(action,r,index,0,label);return;}
         auto text=label;ui::ButtonIcon icon=symbol;bool caret=false;
         if(!text.empty()&&(text.back()==L'▾'||text.back()==L'▼')){caret=true;text.pop_back();while(!text.empty()&&text.back()==L' ')text.pop_back();}

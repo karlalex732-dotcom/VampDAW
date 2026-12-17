@@ -53,7 +53,7 @@ class PlaylistWaveformCache {
     struct Entry{std::weak_ptr<Sample>sample;std::shared_ptr<const PlaylistWaveform>peaks;uint64_t used=0;};
     struct Job{std::shared_ptr<Sample>sample;HWND notify=nullptr;};
     std::mutex mutex;std::condition_variable wake;std::map<const Sample*,Entry>entries;std::deque<Job>queue;
-    std::thread worker;std::atomic<bool>cancel{false};uint64_t clock=0;
+    std::thread worker;std::atomic<bool>cancel{false};uint64_t clock=0;std::atomic<uint64_t> revision{0};
     void trim(){
         size_t bytes=0;for(auto i=entries.begin();i!=entries.end();)if(i->second.sample.expired())i=entries.erase(i);else{if(i->second.peaks)bytes+=i->second.peaks->bytes();++i;}
         while(bytes>96ull*1024*1024){auto oldest=entries.end();for(auto i=entries.begin();i!=entries.end();++i)if(i->second.peaks&&(oldest==entries.end()||i->second.used<oldest->second.used))oldest=i;if(oldest==entries.end())break;bytes-=oldest->second.peaks->bytes();entries.erase(oldest);}
@@ -61,11 +61,12 @@ class PlaylistWaveformCache {
     void run(){
         for(;;){Job job;{std::unique_lock<std::mutex>lock(mutex);wake.wait(lock,[&]{return cancel||!queue.empty();});if(cancel)return;job=std::move(queue.front());queue.pop_front();}
             std::shared_ptr<const PlaylistWaveform>peaks;try{peaks=PlaylistWaveform::build(*job.sample,&cancel);}catch(...){}
-            {std::lock_guard<std::mutex>lock(mutex);auto entry=entries.find(job.sample.get());if(entry!=entries.end()){entry->second.peaks=std::move(peaks);entry->second.used=++clock;}trim();}
+            {std::lock_guard<std::mutex>lock(mutex);auto entry=entries.find(job.sample.get());if(entry!=entries.end()){entry->second.peaks=std::move(peaks);entry->second.used=++clock;}trim();++revision;}
             if(!cancel&&job.notify&&IsWindow(job.notify))InvalidateRect(job.notify,nullptr,FALSE);
         }
     }
 public:
+    uint64_t version()const{return revision.load(std::memory_order_acquire);}
     ~PlaylistWaveformCache(){stop();}
     void stop(){cancel=true;wake.notify_all();if(worker.joinable())worker.join();std::lock_guard<std::mutex>lock(mutex);queue.clear();entries.clear();}
     std::shared_ptr<const PlaylistWaveform>get(const std::shared_ptr<Sample>&sample,HWND notify=nullptr){

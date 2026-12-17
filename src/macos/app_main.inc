@@ -96,6 +96,9 @@ int main(int argc,char**argv){@autoreleasepool{
         bool correctFont=family&&CFEqual(family,CFSTR("Manrope"));if(family)CFRelease(family);
         if(!correctFont)throw std::runtime_error("Embedded Manrope font is unavailable");
         view->uiTheme=3;view->applyTheme();view->project=demoProject();configureMixerSend(view->project,0,1,true);configureMixerSend(view->project,0,2,false);view->publish();for(int mode=0;mode<6;mode++){view->mode=mode;screenshot(view->window,"editor-"+std::to_string(mode));}
+        view->mode=7;screenshot(view->window,"automation");
+        view->openQuickFind();view->quickQuery=L"midi";view->quickFilter();screenshot(view->window,"quick-find");
+        view->closeQuickFind();view->mode=0;
         view->runCommand(108);view->selectTool(4);screenshot(view->window,"production");
         view->selectTool(15);screenshot(view->window,"audio-units");
         for(auto&choice:audioUnits())if(choice.code=="61756678-6c706173-6170706c.plutoau"){

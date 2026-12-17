@@ -1,7 +1,8 @@
     ui::ButtonIcon actionIcon(Action a,int index=0)const{
         using I=ui::ButtonIcon;switch(a){
         case Play:return engine.playing?I::Pause:I::Play;case Stop:case AudioStop:return I::Square;
-        case Record:case ArmAudio:return I::Circle;case AudioPlay:case BrowserPreview:return I::Play;
+        case Record:case ArmAudio:return I::Circle;case AudioPlay:return I::Play;
+        case BrowserPreview:return browserPlaying||!browserJob.pending.empty()?I::Square:I::Play;
         case Open:return I::FolderOpen;case Save:return I::Save;case Undo:return I::Undo2;case Redo:return I::Redo2;
         case Export:case StartExport:case AudioExport:return I::Upload;case Import:case ExchangeMidi:return I::Download;
         case AutoLastTouched:return I::MousePointer2;case Loop:return I::Repeat2;case Motion:return I::Moon;
@@ -10,7 +11,7 @@
         case RemovePlugin:case ClearSource:case FolderRemove:case SidechainRemove:case ClearAuto:return I::Trash2;
         case ClosePane:case CloseSettings:case CloseExport:case BrowserClear:return I::X;
         case RescanCatalog:case DiscoverPluginFolders:return I::RefreshCw;
-        case BrowserSearch:return I::Search;case BrowserToggle:return I::Library;case Plugins:return I::Plug;case Devices:return I::USB;
+        case PlayFollow:return I::ArrowUpRight;case FitMusic:return I::MoveHorizontal;case QuickFind:case BrowserSearch:return I::Search;case BrowserToggle:return I::Library;case Plugins:return I::Plug;case Devices:return I::USB;
         case Mute:return I::VolumeX;case Solo:return I::Headphones;case MonitorAudio:return I::AudioLines;case MixerFreeze:return I::Snowflake;
         case BypassPlugin:case AutoEnable:case ChannelAutomation:return I::Power;
         case ToggleFx:return channelConst(index).fxCollapsed?I::Eye:I::EyeOff;
@@ -53,7 +54,7 @@
     }
     bool iconOnly(Action a,const std::wstring&label=L"")const{
         switch(a){
-        case BrowserToggle:case Tab:case StudioMenu:case Plugins:case Devices:case BrowserTab:case BrowserSub:case BrowserLoad:case BrowserParent:
+        case PlayFollow:case FitMusic:case BrowserToggle:case Tab:case StudioMenu:case Plugins:case Devices:case BrowserTab:case BrowserSub:case BrowserLoad:case BrowserParent:
         case OpenGenerator:case OpenDesk:case Import:case ExchangeMidi:case AddSoundFolder:case AddPluginFolder:case DiscoverPluginFolders:
         case ProjectFolderGroup:case ProjectFolderNew:case FolderRemove:case FolderUp:case FolderDown:
         case AudioPlay:case AudioStop:case AudioTools:case AudioSlice:case AudioAnalyze:case AudioToPattern:case AudioSeparate:case AudioExport:

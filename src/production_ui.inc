@@ -17,10 +17,10 @@
     int toolDrag=-1;
     double toolFrom=0,toolTo=0,toolBegin=0,toolEnd=0;
     std::vector<ExpressionPoint>curveInput;
-    std::wstring toolName(int i){
+    std::wstring toolName(int i,int language=-1){
         static const wchar_t*en[]={L"",L"Plug-in isolation",L"Takes & comping",L"Punch recording",L"Crossfades",L"Input latency",L"Audio to MIDI",L"Chord track",L"MIDI effects",L"Sample layers",L"Auto sampler",L"Note expression",L"Articulations",L"Scenes",L"Ableton Link",L"Audio Units",L"DAWproject",L"VCA groups",L"Reference",L"Stem export",L"Master loudness"};
         static const wchar_t*ru[]={L"",L"Изоляция плагинов",L"Дубли и компинг",L"Запись по диапазону",L"Кроссфейды",L"Задержка входа",L"Аудио в MIDI",L"Аккорды",L"MIDI-эффекты",L"Слои сэмплера",L"Автосэмплер",L"Экспрессия нот",L"Артикуляции",L"Сцены",L"Ableton Link",L"Audio Units",L"DAWproject",L"VCA-группы",L"Референс",L"Экспорт дорожек",L"Громкость мастера"};
-        return d(en[i],ru[i]);
+        return (language<0?ui::language:language)?ru[i]:en[i];
     }
     int toolCategory(){return productionTool<=5?0:productionTool<=12?1:productionTool<=16?2:3;}
     std::vector<int>takeIds(){
@@ -440,15 +440,11 @@
         deskBox={(width-w)*.5f,(height-h)*.5f,w,h};auto r=deskBox;
         float x=r.x+18,y=r.y+12,sidebar=std::min(208.f,w*.26f),a=x+sidebar+20,b=w-sidebar-56;
         float pitch=std::min(42.f,(h-124)/7);
-        p.fill(r,panel,12);p.line(x,r.y,x+w-36,r.y,crimson,2);
+        glassCard(p,r,crimson);
         p.bat(x+17,y+17,.5f,crimson);
         p.text(d(L"Production Tools",L"Создание музыки"),{x+44,y,260,32},18,textColor,true,0,false);
         auto&t=channel(selected);
         auto key=[&](std::wstring s,Rect box,int id,bool active=false){
-            if(id>=1100&&id<1110&&actionIcon(DeskCommand,id)!=ui::ButtonIcon::None&&box.w>72){
-                float old=box.w;box.w=std::min(70.f,box.h*1.65f);
-                box.x+=(old-box.w)*(old>b*.95f?.5f:old>b*.44f?(box.x>a+5?0.f:1.f):.5f);
-            }
             button(p,s,box,DeskCommand,active,id);
         };
         key(L"‹",{r.x+w-364,y,28,30},1192);
@@ -600,13 +596,24 @@
                     for(int col=0;col<8;col++){
                         int pat=tr.scenes[col];key(pat?number(pat):L"+",{a+left+u*col,yy,u-4,pitch-6},6000+j*8+col,pat!=0);
                     }
-                }else key(name,{a+(j/4)*b*.5f,yy,b*.5f-5,pitch-6},3000+k,stemTracks.count(k));
+                }else{
+                    Rect tile{a+(j/4)*b*.5f,yy,b*.5f-5,pitch-6};
+                    bool on=stemTracks.count(k)!=0;auto tone=trackColor(k);
+                    p.fill(tile,blend(raised,tone,on?.18f:.025f),6);
+                    float cx=tile.x+16,cy=tile.y+tile.h*.5f;
+                    p.fill({cx-7,cy-7,14,14},on?tone:muted,4);
+                    if(on){p.line(cx-4,cy,cx-1,cy+3,bg,1.8f);p.line(cx-1,cy+3,cx+4,cy-3,bg,1.8f);}
+                    else p.fill({cx-6,cy-6,12,12},panel,3);
+                    p.text(name,{tile.x+31,tile.y,tile.w-39,tile.h},12,on?textColor:blend(muted,textColor,.48f),on,0,false);
+                    addHit(DeskCommand,tile,3000+k,0,name);
+                }
             }
             key(L"‹",{a,row(5),32,pitch-6},1190);key(L"›",{a+38,row(5),32,pitch-6},1191);
             float v=(b-78)/(scenes?4:2);
             auto bottom=[&](int pos,std::wstring s,int id){key(s,{a+78+pos*v,row(5),v-5,pitch-6},1100+id,scenes&&(pos==0||pos==3&&sceneCapture));};
             if(scenes){bottom(0,d(L"Launch",L"Запустить"),1);bottom(1,d(L"Stop",L"Стоп"),2);bottom(2,d(L"Append",L"В плейлист"),3);bottom(3,sceneCapture?d(L"Finish",L"Завершить"):d(L"Record",L"Записать"),4);}
-            else{bottom(0,d(L"Tail ",L"Хвост ")+number(tailTime,1)+L" s",4);bottom(1,d(L"Export ",L"Экспорт ")+number(stemTracks.size()),5);}
+            else{bottom(0,d(L"Tail ",L"Хвост ")+number(tailTime,1)+L" s",4);if(!stemTracks.empty())bottom(1,d(L"Export ",L"Экспорт ")+number(stemTracks.size()),5);
+                else p.text(d(L"Select tracks to export",L"Выбери дорожки для экспорта"),{a+78+v,row(5),v-5,pitch-6},11,muted,false,1,false);}
             break;}
         case 14:label(0,linkSync.enabled()?number(linkSync.tempo(),2)+L" BPM      ·      "+d(L"Peers ",L"Подключений ")+number(linkSync.peers()):d(L"Sync with apps on the same local network.",L"Синхронизация с приложениями в локальной сети."),true);
             cell(2,0,2,linkSync.enabled()?d(L"Disconnect",L"Отключить"):d(L"Enable Link",L"Включить Link"),1,linkSync.enabled());

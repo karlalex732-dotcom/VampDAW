@@ -124,8 +124,8 @@ inline float automationAt(const std::vector<Point>& points, double beat) {
 }
 template<class Emit>inline void visitAutomationBlock(const std::vector<Point>&points,double beat,double step,int frames,double loopLength,Emit emit,double loopStart=0){
     for(int first=0;first<frames;){double local=beat+first*step;if(loopLength>0){if(local>=loopLength)local=loopStart+std::fmod(local-loopLength,loopLength-loopStart);if(local<0)local=0;}int count=frames-first;
-        if(loopLength>0&&step>0)count=std::min(count,std::max(1,(int)std::ceil((loopLength-local)/step-1e-8)));
-        emit(first,automationAt(points,local));if(step>0){auto point=std::upper_bound(points.begin(),points.end(),local,[](double beat,const Point&p){return beat<p.beat;});for(;point!=points.end();point++){int offset=(int)std::llround((point->beat-local)/step);if(offset>=count-1)break;if(offset>0)emit(first+offset,point->value);}}
+        if(loopLength>0&&step>0){double until=(loopLength-local)/step-1e-8;if(until<=1)count=1;else if(until<count)count=(int)std::ceil(until);}
+        emit(first,automationAt(points,local));if(step>0){auto point=std::upper_bound(points.begin(),points.end(),local,[](double beat,const Point&p){return beat<p.beat;});for(;point!=points.end();point++){double distance=(point->beat-local)/step;if(!(distance<count))break;int offset=(int)std::llround(distance);if(offset>=count-1)break;if(offset>0)emit(first+offset,point->value);}}
         if(count>1)emit(first+count-1,automationAt(points,local+(count-1)*step));first+=count;
     }
 }

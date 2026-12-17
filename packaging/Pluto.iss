@@ -1,5 +1,5 @@
 #define AppVersion "0.6.0-alpha"
-#define AppNumericVersion "0.6.0.0"
+#define AppNumericVersion "0.6.0.608"
 #ifndef Stage
   #define Stage "..\build\installer-stage"
 #endif
@@ -8,7 +8,7 @@
 AppId={{7BBDD913-F06B-47DC-9F60-C167E33D348C}
 AppName=Pluto
 AppVersion={#AppVersion}
-AppVerName=Pluto Alpha 0.6.0
+AppVerName=Pluto Alpha 0.6.0 · 608
 AppPublisher=Karsei
 VersionInfoCompany=Karsei
 VersionInfoVersion={#AppNumericVersion}

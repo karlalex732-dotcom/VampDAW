@@ -15,6 +15,7 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
         auto paint=[&]{HDC dc=GetDC(app->window);app->paint(dc);ReleaseDC(app->window,dc);};
         auto capture=[&](const std::wstring&name){Bitmap image(app->paintBitmap,nullptr);UINT count=0,size=0;GetImageEncodersSize(&count,&size);std::vector<BYTE>data(size);auto encoders=(ImageCodecInfo*)data.data();GetImageEncoders(count,size,encoders);auto file=destination.parent_path()/L"pluto-previews"/(name+L".png");fs::create_directories(file.parent_path());for(UINT n=0;n<count;n++)if(!wcscmp(encoders[n].MimeType,L"image/png"))require(image.Save(file.c_str(),&encoders[n].Clsid,nullptr)==Ok,"Save UI preview");};
         require(app->auroraLimb!=nullptr,"Pluto horizon is embedded");
+        #include "workspace608_check.inc"
         if(argc>3){
             auto original=app->project;
             app->project=loadProject(fs::absolute(argv[3]));app->mode=0;app->publish();
@@ -30,6 +31,7 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
                     }
                 }
             }
+            #include "orbit608_preview.inc"
             app->project=std::move(original);app->mode=3;app->publish();ui::language=0;
         }
         auto fontDC=GetDC(app->window);

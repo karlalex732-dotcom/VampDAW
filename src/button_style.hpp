@@ -89,7 +89,14 @@ inline void drawButtonChrome(Gdiplus::Graphics&g,Gdiplus::RectF rect,const Butto
     auto colours=buttonColours(p,state);auto face=colours.face;
     auto save=g.Save();g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
     Gdiplus::GraphicsPath outer;buttonPath(outer,rect,buttonRadius(rect));
-    if(state.selected||state.primary||state.hover>.001f||state.pressed){Gdiplus::SolidBrush fill(buttonColor(face));g.FillPath(&fill,&outer);}
+    if((state.selected||state.primary)&&rect.Height>=23){
+        const auto tone=buttonStateAccent(p,state);
+        Gdiplus::LinearGradientBrush light(Gdiplus::PointF(rect.X,rect.Y-1),Gdiplus::PointF(rect.X,rect.GetBottom()+1),
+            buttonColor(buttonMix(face,tone,.045f)),buttonColor(buttonMix(face,p.panel,.27f)));
+        g.FillPath(&light,&outer);
+    }else if(state.selected||state.primary||state.hover>.001f||state.pressed){
+        Gdiplus::SolidBrush fill(buttonColor(face));g.FillPath(&fill,&outer);
+    }
     if(rect.Height>=21&&rect.Width>=20&&(state.selected||state.primary||state.hover>.001f)){
         Gdiplus::GraphicsPath contour;
         buttonPath(contour,{rect.X+.6f,rect.Y+.6f,rect.Width-1.2f,rect.Height-1.2f},buttonRadius(rect)-.5f);

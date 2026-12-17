@@ -25,10 +25,32 @@
     }
     void drawPlaylistClipChrome(Painter&p,const Clip&c,Rect r,Color color,const std::string&label,bool audio,bool chosen){
         bool hover=hoverMouseInside&&r.contains(gestureX,gestureY)&&arrangement.contains(gestureX,gestureY);auto hit=hover?playlistClipHit(gestureX,gestureY):PlaylistClipHit{};
-        float header=std::min(18.f,r.h);p.fill({r.x,r.y,r.w,header},alpha(color,c.muted?14:hover&&hit.edit==PlaylistClipEdit::Move?78:44),2);p.line(r.x,r.y+header,r.x+r.w,r.y+header,alpha(color,75));
-        bool showKeys=!audio&&r.w>96&&r.h>30;
-        if(showKeys)ui::drawPreviewIcon(p.g,{r.x+r.w-19,r.y,14,header},ui::ButtonIcon::Piano,RGB(color.GetR(),color.GetG(),color.GetB()),12);
-        if(r.w>=30){float pad=audio&&r.w>=40&&r.h>=22?20.f:7.f;p.text(vamp::wide(label)+(audio&&c.warp?L"  ↔":L""),{r.x+pad,r.y,r.w-pad-(showKeys?24:8),header},10+2*(float)playlistZoomY,blend(color,textColor,.64f),false,0,false);}
+        float header=std::min(18.f,r.h);
+        if(c.muted)p.fill(r,alpha(bg,148));
+        auto ink=c.muted?muted:blend(color,textColor,.57f);
+        float left=std::max(r.x,arrangement.x),right=std::min(r.x+r.w,arrangement.x+arrangement.w);
+        float span=right-left;
+        if(r.h>24&&span>=28){
+            p.fill({left,r.y,span,header},alpha(color,c.muted?13:chosen?64:hover?75:42),2);
+            p.line(left,r.y+header,right,r.y+header,alpha(color,78));
+        }
+        if(span>=30){
+            bool handles=audio&&r.w>=40&&r.h>=16&&(chosen||hover);
+            float pad=handles?20.f:7.f;
+            bool icon=span>=99&&r.h>=31;
+            if(icon)ui::drawPreviewIcon(p.g,{right-(handles?31.f:19.f),r.y,14,header},
+                c.muted?ui::ButtonIcon::VolumeX:audio?ui::ButtonIcon::AudioLines:ui::ButtonIcon::Piano,RGB(ink.GetR(),ink.GetG(),ink.GetB()),12);
+            float labelWidth=span-pad-(icon?(handles?35:23):handles?20:5);
+            if(labelWidth>15){
+                if(audio||r.h<=24){
+                    // Local contrast preserves the full-height sample drawing outside its short caption.
+                    float width=std::min(labelWidth,12+p.labelWidth(vamp::wide(label),11,true));
+                    p.fill({left+pad-3,r.y+1,width,header-2},alpha(bg,178),3);
+                }
+                p.text(vamp::wide(label)+(audio&&c.warp?L"  ↔":L""),{left+pad,r.y,labelWidth,header},
+                       10.8f+2*(float)playlistZoomY,ink,chosen,0,false);
+            }
+        }
         if(!audio)return;auto clock=songClock(project);float bottom=r.y+r.h-1,top=r.y+std::min(header,r.h*.3f);
         auto fade=[&](bool in){double seconds=in?c.fadeIn:c.fadeOut;if(seconds<=0||bottom<=top)return;double b=in?clock.beat(clock.seconds(c.beat)+seconds):clock.beat(clock.seconds(c.beat+c.length)-seconds);float at=r.x+(float)((b-c.beat)/c.length)*r.w,edge=in?r.x:r.x+r.w;
             float px=edge,py=bottom;

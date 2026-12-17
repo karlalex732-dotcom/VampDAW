@@ -9,7 +9,7 @@
     std::map<Plugin*,std::weak_ptr<Plugin>>dirtyPluginStates;uint64_t pluginStateReads=0;
     std::map<int,std::weak_ptr<NativeEffect>>dirtyChannelEqs;ULONGLONG channelEqEditTime=0;bool committingChannelEq=false;
     int pluginInsertSlot=-1,pluginInsertTrack=-1,focusedFxTrack=-1,focusedFxSlot=-1;
-    double playlistZoomX=.35,playlistZoomY=.25,waveformZoom=1;
+    double playlistZoomX=.5,playlistZoomY=.25,waveformZoom=1;
     bool playlistTwoRows=false;unsigned playlistToolMask=0x7f;bool playlistTrackMarquee=false,playlistTracksFocused=false;
     std::set<int>playlistSelectedTracks;
     int rangeGesture=0;double rangeOriginalA=0,rangeOriginalB=0;
@@ -55,7 +55,7 @@
         addHit(ScalarSlider,r,id);
     }
     void beginScalar(Hit h,float x,float y){drag=h;editGesture=true;SetCapture(window);moveScalar(x,y);}
-    void moveScalar(float x,float y){double value=clamp((x-drag.rect.x-5)/std::max(1.f,drag.rect.w-10),0,1);switch(drag.index){case 0:pianoKeyHeight=(float)(4+32*value);break;case 1:playlistZoomX=value;visibleBars=std::pow(2.,8-10*value);break;case 2:playlistZoomY=value;break;case 3:waveformZoom=std::pow(16.,value);break;case 4:automationStrength=value;break;}InvalidateRect(window,nullptr,FALSE);}
+    void moveScalar(float x,float y){double value=clamp((x-drag.rect.x-5)/std::max(1.f,drag.rect.w-10),0,1);switch(drag.index){case 0:pianoKeyHeight=(float)(4+32*value);break;case 1:setPlaylistScale(std::pow(2.,8-10*value),.5);break;case 2:playlistZoomY=value;break;case 3:waveformZoom=std::pow(16.,value);break;case 4:automationStrength=value;break;}InvalidateRect(window,nullptr,FALSE);}
     float automationBaseline()const{auto&t=channelConst(selected);if(t.automationTarget==1)return (float)clamp((t.pan+1)*.5,0,1);if(t.automationTarget==2){int slot=t.automationSlot;if(pluginExists(selected,slot)){double value=plugins[selected][slot]->parameterValue(t.automationParam);if(std::isfinite(value))return (float)clamp(value,0,1);}return .5f;}return 1;}
     float automationValueY(Rect r,float value)const{float inset=std::min(6.f,r.h*.2f);return r.y+inset+(1-value)*std::max(1.f,r.h-inset*2);}
     float automationValueAtY(Rect r,float y)const{float inset=std::min(6.f,r.h*.2f);return (float)clamp(1-(y-r.y-inset)/std::max(1.f,r.h-inset*2),0,1);}

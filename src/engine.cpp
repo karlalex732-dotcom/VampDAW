@@ -311,7 +311,21 @@ void Engine::renderBlock(const RenderPlan&p,float*out,int frames,const float*l,c
         }
     }
     if(aggregateEnabled)for(int pair=0;pair<3;pair++)if(!aggregateOutputIds[pair].empty()&&aggregateOutput[pair].state==1){int source=aggregateSources[pair];if(source==MasterChannel)aggregateOutput[pair].buffer.push(out,frames);else if(source>=0&&source<(int)p.tracks.size())aggregateOutput[pair].buffer.push(p.tracks[source].dsp->postL.data(),p.tracks[source].dsp->postR.data(),frames);}}
-void Engine::audition(std::unique_ptr<RenderPlan>p){auto*old=previewPlan.exchange(p.release(),std::memory_order_seq_cst);if(!worker.joinable())delete old;else if(old)retired.push_back({old,epoch.load(std::memory_order_seq_cst)});previewRestart=true;previewPlaying=true;}
+void Engine::audition(std::unique_ptr<RenderPlan>p){
+    auto*old=previewPlan.exchange(p.release(),std::memory_order_seq_cst);
+    if(!worker.joinable())delete old;
+    else {
+        // Browsing can run for hours without publishing a new song. Reclaim
+        // old plans here too, on the UI thread, with publish()'s grace period.
+        const auto now=epoch.load(std::memory_order_seq_cst);
+        if(old)retired.push_back({old,now});
+        for(auto i=retired.begin();i!=retired.end();){
+            if(now>i->epoch+4){delete i->plan;i=retired.erase(i);}
+            else ++i;
+        }
+    }
+    previewRestart=true;previewPlaying=true;
+}
 #ifdef _WIN32
 void Engine::run(){
     if(deviceId.rfind(L"asio:",0)==0){runAsio();return;}

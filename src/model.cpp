@@ -1,6 +1,8 @@
 #include "editing.hpp"
 #ifdef __APPLE__
 #include "macos/compat/windows.h"
+#include <cerrno>
+#include <stdio.h>
 #endif
 #include "project_reader.hpp"
 #include "project_media.hpp"
@@ -36,7 +38,7 @@ std::shared_ptr<Sample> readWav(const fs::path& path) {if(projectSamples){auto i
     if(projectSamples)(*projectSamples)[path.lexically_normal()]=sample;return sample;
 }
 static std::shared_ptr<Sample>readProjectAudio(const fs::path&file,const fs::path&source){
-    fs::path path=file.empty()?fs::path{}:(file.is_absolute()?file:source.parent_path()/file).lexically_normal();
+    fs::path path=resolveProjectMediaPath(file,source);
     if(projectSamples&&!path.empty()){auto i=projectSamples->find(path);if(i!=projectSamples->end())return i->second;}
     try{if(path.empty())throw std::runtime_error("The previous version saved an empty audio path");return readAudio(path);}catch(const std::runtime_error&e){auto missing=std::make_shared<Sample>();missing->path=path;missing->missing=true;missing->loadError=e.what();if(projectSamples&&!path.empty())(*projectSamples)[path]=missing;return missing;}
 }
@@ -117,7 +119,7 @@ static Track readTrack(const Json&a,const fs::path&source,int bars){
     if(a.contains("pluginStates"))t.pluginStates=a["pluginStates"].get<std::vector<Json>>();for(auto&state:t.pluginStates)compactPluginState(state);
     if(a.contains("pluginBypass"))t.pluginBypass=a["pluginBypass"].get<std::vector<bool>>();t.pluginBypass.resize(t.pluginPaths.size(),false);
     t.output=(int)clamp(a.value("output",MasterChannel),0,MasterChannel);t.monitor=a.value("monitor",false);t.armed=a.value("armed",false);t.inputPair=(int)clamp(a.value("inputPair",0),0,3);t.audioInput=a.value("audioInput",false);t.inputMode=(int)clamp(a.value("inputMode",0),0,2);t.asioInputPair=(int)clamp(a.value("asioInputPair",0),0,254);t.inputDevice=a.value("inputDevice","");
-    if(a.contains("freeze")){auto&cache=a["freeze"];fs::path file=wide(cache.value("audio",""));if(file.is_relative())file=source.parent_path()/file;t.freezeBpm=cache.value("bpm",0.);if(std::abs(t.freezeBpm)>1e-6)try{t.freezeAudio=readWav(file);t.frozen=true;}catch(const std::exception&){t.frozen=false;}}
+    if(a.contains("freeze")){auto&cache=a["freeze"];auto file=resolveProjectMediaPath(fs::path(wide(cache.value("audio",""))),source);t.freezeBpm=cache.value("bpm",0.);if(std::abs(t.freezeBpm)>1e-6)try{t.freezeAudio=readWav(file);t.frozen=true;}catch(const std::exception&){t.frozen=false;}}
     if(a.contains("sends")){if(a["sends"].size()>TrackCount)throw std::runtime_error("Too many sends");for(auto&s:a["sends"])t.sends.push_back({(int)clamp(s.value("target",MasterChannel),0,MasterChannel),(float)clamp(s.value("gain",.25),0,1.5),s.value("sidechain",false),s.value("preFader",false)});}return t;
 }
 Json projectJson(const Project&p,const fs::path&destination){bool ara=false;for(auto&t:p.tracks)for(auto&state:t.pluginStates)ara|=state.is_object()&&state.contains("ara");Json j={{"format","VampDAW"},{"version",10},{"name",p.name},{"bpm",p.bpm},{"bars",p.bars},{"loop",p.loop},{"rangeEnabled",p.rangeEnabled},{"loopStart",p.loopStart},{"loopEnd",p.loopEnd},{"master",trackJson(p.master,destination)},{"tracks",Json::array()}};
@@ -156,17 +158,124 @@ Project projectFromJson(const Json&j,const fs::path&source){
     if(j.contains("master"))p.master=readTrack(j["master"],source,p.bars);else p.master.volume=(float)clamp(j.value("masterVolume",.8),0,1.5);p.master.name="Master";p.master.external=false;
     if(version<=5){auto migrate=[](Track&t){if(t.output==256)t.output=MasterChannel;for(auto&s:t.sends)if(s.target==256)s.target=MasterChannel;};for(auto&t:p.tracks)migrate(t);migrate(p.master);}if(j.contains("folders")){auto&folders=j.at("folders");if(!folders.is_array()||folders.size()>1024)throw std::runtime_error("Invalid folder list");for(auto&f:folders)p.folders.push_back({f.at("id").get<int>(),f.value("parent",-1),f.value("name","Folder"),f.value("collapsed",false),(float)clamp(f.value("playlistHeight",0.),0,600)});}validateTrackFolders(p);for(auto&t:p.tracks){if(t.output!=(int)MasterChannel&&t.output>=(int)p.tracks.size())throw std::runtime_error("Invalid track routing target");for(auto&s:t.sends)if(s.target!=MasterChannel&&s.target>=(int)p.tracks.size())throw std::runtime_error("Invalid send target");}return p;
 }
+// An existing .tmp can be another instance's save or a previous recovery
+// copy. Reserve a new sibling exclusively and only ever clean up our own file.
+namespace {
+class ProjectOutput {
+    fs::path temporary;
+    bool keep=false;
+#ifdef _WIN32
+    HANDLE file=INVALID_HANDLE_VALUE;
+    bool closeFile(){
+        if(file==INVALID_HANDLE_VALUE)return true;
+        HANDLE f=file;file=INVALID_HANDLE_VALUE;
+        return CloseHandle(f)!=0;
+    }
+#else
+    int file=-1;
+    bool closeFile(){
+        if(file<0)return true;
+        int fd=file;file=-1;
+        return ::close(fd)==0;
+    }
+#endif
+public:
+    explicit ProjectOutput(const fs::path&target){
+        static std::atomic<unsigned>serial{0};
+        for(int attempt=0;attempt<32;attempt++){
+            temporary=target.parent_path()/("Pluto-save-"+std::to_string(GetCurrentProcessId())+"-"+
+                std::to_string(GetTickCount64())+"-"+std::to_string(serial++)+".tmp");
+            if(temporary==target)continue;
+#ifdef _WIN32
+            file=CreateFileW(temporary.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+            if(file!=INVALID_HANDLE_VALUE)return;
+            if(GetLastError()!=ERROR_FILE_EXISTS)break;
+#else
+            file=::open(temporary.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0666);
+            if(file>=0)return;
+            if(errno!=EEXIST)break;
+#endif
+        }
+        throw std::runtime_error("Cannot create a temporary file in the project folder");
+    }
+    ProjectOutput(const ProjectOutput&)=delete;
+    ProjectOutput&operator=(const ProjectOutput&)=delete;
+    ~ProjectOutput(){
+        closeFile();
+        if(!keep)DeleteFileW(temporary.c_str());
+    }
+    void write(const char*data,size_t bytes){
+        while(bytes){
+            const auto part=std::min<size_t>(bytes,16*1024*1024);
+#ifdef _WIN32
+            DWORD n=0;
+            if(!WriteFile(file,data,static_cast<DWORD>(part),&n,nullptr)||!n)
+                throw std::runtime_error("Cannot write project data. Check free disk space.");
+#else
+            auto n=::write(file,data,part);
+            if(n<0&&errno==EINTR)continue;
+            if(n<=0)throw std::runtime_error("Cannot write project data. Check free disk space.");
+#endif
+            data+=n;bytes-=n;
+        }
+    }
+    void finish(const fs::path&target,bool replaceProject){
+        // Errors can be deferred until the kernel flushes or closes the file.
+#ifdef _WIN32
+        bool flushed=FlushFileBuffers(file)!=0;
+#else
+        int result;
+        do{result=::fsync(file);}while(result<0&&errno==EINTR);
+        bool flushed=result==0;
+#endif
+        bool closed=closeFile();
+        if(!flushed||!closed)throw std::runtime_error("Cannot finish writing project data. Check free disk space.");
+        if(replaceProject){
+            keep=true;
+            if(!MoveFileExW(temporary.c_str(),target.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))
+                throw std::runtime_error("Cannot replace project file. Recovery copy: "+utf8(temporary.wstring()));
+        }else{
+#ifdef _WIN32
+            if(!MoveFileExW(temporary.c_str(),target.c_str(),MOVEFILE_WRITE_THROUGH))
+#else
+            if(::renamex_np(temporary.c_str(),target.c_str(),RENAME_EXCL)!=0)
+#endif
+                throw std::runtime_error("Cannot finish project audio asset");
+            keep=true;
+        }
+    }
+};
+}
 static bool persistMemoryAudio(const Project&p,const fs::path&project){
     static std::atomic<unsigned>serial{0};std::set<Sample*>seen;bool saved=false;
-    auto save=[&](const std::shared_ptr<Sample>&s){if(!s||s->missing||!s->path.empty()||!seen.insert(s.get()).second)return;if(s->left.empty()||s->left.size()!=s->right.size()||s->left.size()>64ull*1024*1024||s->rate<8000||s->rate>384000)throw std::runtime_error("Cannot save invalid in-memory audio");auto folder=project.parent_path()/L"assets";fs::create_directories(folder);auto file=folder/(L"Audio-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())+L"-"+std::to_wstring(serial++)+L".wav");auto temporary=file;temporary+=L".tmp";
-        try{{std::ofstream out(temporary,std::ios::binary);auto u16=[&](uint16_t v){out.write((char*)&v,2);};auto u32=[&](uint32_t v){out.write((char*)&v,4);};uint32_t bytes=(uint32_t)(s->left.size()*8);out.write("RIFF",4);u32(bytes+36);out.write("WAVEfmt ",8);u32(16);u16(3);u16(2);u32(s->rate);u32(s->rate*8);u16(8);u16(32);out.write("data",4);u32(bytes);std::array<float,MaxBlock*2>buffer{};for(size_t at=0;at<s->left.size();at+=MaxBlock){size_t n=std::min<size_t>(MaxBlock,s->left.size()-at);for(size_t i=0;i<n;i++){buffer[i*2]=s->left[at+i];buffer[i*2+1]=s->right[at+i];}out.write((char*)buffer.data(),n*8);}out.flush();if(!out)throw std::runtime_error("Cannot save project audio asset");}if(!MoveFileExW(temporary.c_str(),file.c_str(),MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Cannot finish project audio asset");s->path=fs::absolute(file);saved=true;}catch(...){DeleteFileW(temporary.c_str());throw;}};
+    auto save=[&](const std::shared_ptr<Sample>&s){
+        if(!s||s->missing||!s->path.empty()||!seen.insert(s.get()).second)return;
+        if(s->left.empty()||s->left.size()!=s->right.size()||s->left.size()>64ull*1024*1024||s->rate<8000||s->rate>384000)
+            throw std::runtime_error("Cannot save invalid in-memory audio");
+        auto folder=project.parent_path()/L"assets";fs::create_directories(folder);
+        auto file=folder/(L"Audio-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())+L"-"+std::to_wstring(serial++)+L".wav");
+        ProjectOutput out(file);
+        auto u16=[&](uint16_t v){out.write((char*)&v,2);};
+        auto u32=[&](uint32_t v){out.write((char*)&v,4);};
+        uint32_t bytes=(uint32_t)(s->left.size()*8);
+        out.write("RIFF",4);u32(bytes+36);out.write("WAVEfmt ",8);u32(16);u16(3);u16(2);
+        u32(s->rate);u32(s->rate*8);u16(8);u16(32);out.write("data",4);u32(bytes);
+        std::array<float,MaxBlock*2>buffer{};
+        for(size_t at=0;at<s->left.size();at+=MaxBlock){
+            size_t n=std::min<size_t>(MaxBlock,s->left.size()-at);
+            for(size_t i=0;i<n;i++){buffer[i*2]=s->left[at+i];buffer[i*2+1]=s->right[at+i];}
+            out.write((char*)buffer.data(),n*8);
+        }
+        out.finish(file,false);s->path=fs::absolute(file);saved=true;
+    };
     auto track=[&](const Track&t){save(t.sample);save(t.freezeAudio);for(auto&z:t.zones)save(z.sample);for(auto&c:t.clips){save(c.audio);save(c.warpReference);}};auto snapshot=[&](const Project&v){for(auto&t:v.tracks)track(t);track(v.master);};snapshot(p);for(auto&v:p.versions)if(v.snapshot)snapshot(*v.snapshot);if(p.abWorking)snapshot(*p.abWorking);return saved;
 }
 void saveProject(const Project&p,const fs::path&path){
     auto document=projectJson(p,path);if(persistMemoryAudio(p,path))document=projectJson(p,path);
-    auto temporary=path;temporary+=L".tmp";auto text=document.dump();
-    {std::ofstream f(temporary,std::ios::binary);if(!f||!f.write(text.data(),text.size()))throw std::runtime_error("Cannot save project");}
-    if(!MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Cannot replace project file");
+    auto text=document.dump();
+    ProjectOutput out(path);
+    out.write(text.data(),text.size());
+    out.finish(path,true);
 }
 Project loadProject(const fs::path&path){std::ifstream f(path,std::ios::binary);if(!f)throw std::runtime_error("Cannot open project");try{ProjectReader reader;if(!Json::sax_parse(f,&reader))throw std::runtime_error(reader.error.empty()?"Invalid project data. Open a backup or recovery copy.":reader.error);return projectFromJson(reader.result,path);}catch(const Json::exception&){throw std::runtime_error("Invalid project data. Open a backup or recovery copy.");}}
 }

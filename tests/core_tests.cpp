@@ -20,6 +20,7 @@ static void check(bool value,const char*message){if(!value)throw std::runtime_er
 #include "mixer_editing_tests.hpp"
 #include "track_folder_tests.hpp"
 #include "dsp_meter_tests.hpp"
+#include "queue_batch_tests.hpp"
 #include "storage_tests.hpp"
 #include "project_media_tests.hpp"
 #include "project_pool_tests.hpp"
@@ -91,6 +92,7 @@ int main(int argc,char**argv){try{
     fs::create_directories(L"work/test-results");exportWav(*shortPlan,L"work/test-results/render.wav",48000);auto sample=readWav(L"work/test-results/render.wav");check(sample->rate==48000&&sample->left.size()>100000,"24-bit WAV export/import");
     saveProject(p,L"work/test-results/roundtrip.vamp");auto saved=loadProject(L"work/test-results/roundtrip.vamp");check(saved.tracks[0].automation.size()==6,"atomic save/load");
     {std::array<float,1024>l{},rr{};for(int i=0;i<1024;i++){l[i]=(float)sin(i*.13)*.8f;rr[i]=-.5f*l[i];}WaveWriter recorder(L"work/test-results/take.wav",44100);for(int b=0;b<4;b++)recorder.write(l.data(),rr.data(),1024);recorder.finish();auto take=readWav(L"work/test-results/take.wav");check(take->rate==44100&&take->left.size()==4096,"disk recording header and length");for(int i=0;i<4096;i++)check(std::abs(take->left[i]-l[i%1024])<2e-7&&std::abs(take->right[i]-rr[i%1024])<2e-7,"recorded stereo samples");Project input;input.tracks.resize(1);input.tracks[0].monitor=true;auto monitorPlan=compile(input);r->reset();r->render(*monitorPlan,audio.data(),512,false,l.data(),rr.data());double monitored=0;for(float v:audio)monitored+=v*v;check(monitored>0&&r->peaks[0]>0,"live audio reaches track and master while stopped");input.tracks[0].mute=true;auto mutedInput=compile(input);r->reset();r->render(*mutedInput,audio.data(),512,false,l.data(),rr.data());for(float v:audio)check(v==0,"monitor respects mute");}
+    queueBatchTests();
     Spsc<int,8>queue;for(int i=0;i<7;i++)check(queue.push(i),"MIDI queue push");check(!queue.push(7),"MIDI queue capacity");for(int i=0,v=0;i<7;i++){check(queue.pop(v),"MIDI queue pop");check(v==i,"MIDI queue ordering");}
     {Mpsc<int,128>events;auto produce=[&](int base){for(int i=0;i<10000;i++)while(!events.push(base+i))std::this_thread::yield();};std::thread first(produce,0),second(produce,10000);std::array<bool,20000>seen{};bool valid=true;for(int received=0;received<20000;){int value;if(events.pop(value)){if(value<0||value>=20000||seen[value])valid=false;else seen[value]=true;received++;}else std::this_thread::yield();}first.join();second.join();check(valid,"concurrent MIDI producers preserve every message once");}
     for(int format:{0,1,2,3,4,8,9,10,11,16,17,18,19,20,24,25,26,27}){std::array<uint8_t,32>bytes{};for(int i=0;i<4;i++){float value=i==0?-.75f:i==1?-.1f:i==2?.25f:.9f;asioWriteSample(bytes.data(),i,format,value);check(std::abs(asioReadSample(bytes.data(),i,format)-value)<.00005,"ASIO PCM format round trip");}}check(asioSampleBytes(32)==0,"ASIO DSD rejected");
