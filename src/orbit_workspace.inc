@@ -1,8 +1,12 @@
     // Layout shared by the transport, inspector and floating panels.
     void glassCard(Painter&p,Rect r,Color accent){
-        p.fill({r.x+1,r.y+5,r.w,r.h},Color(78,0,3,10),14);
-        p.fill(r,blend(lineColor,accent,.19f),14);
-        p.fill({r.x+1,r.y+1,r.w-2,r.h-2},panel,13);
+        // Avoid painting three full-height layers behind each panel on every frame.
+        GraphicsPath outline;
+        ui::buttonPath(outline,{r.x+.5f,r.y+.5f,r.w-1,r.h-1},13.5f);
+        SolidBrush face(panel);
+        p.g.FillPath(&face,&outline);
+        Pen edge(blend(lineColor,accent,.19f),1.f);
+        p.g.DrawPath(&edge,&outline);
         const float h=std::min(86.f,r.h*.30f);
         LinearGradientBrush light(PointF(0,r.y+1),PointF(0,r.y+h+1),alpha(accent,21),alpha(accent,0));
         GraphicsPath path;

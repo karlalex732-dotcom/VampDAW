@@ -31,6 +31,61 @@ inline fs::path resolveProjectMediaPath(const fs::path&file,const fs::path&sourc
     return path;
 }
 struct MissingMedia{std::string owner;std::shared_ptr<Sample>sample;};
-inline std::vector<MissingMedia>missingProjectMedia(const Project&p){std::vector<MissingMedia>out;std::set<const Sample*>seen;auto add=[&](const std::shared_ptr<Sample>&s,const std::string&owner){if(s&&s->missing&&seen.insert(s.get()).second)out.push_back({owner,s});};auto track=[&](const Track&t){add(t.sample,t.name);for(auto&c:t.clips){add(c.audio,t.name+" / "+c.name);add(c.warpReference,t.name+" / Warp reference");}};for(auto&t:p.tracks)track(t);track(p.master);return out;}
-inline void relinkProjectMedia(Project&p,std::shared_ptr<Sample>old,std::shared_ptr<Sample>replacement){auto track=[&](Track&t){if(t.sample==old)t.sample=replacement;for(auto&c:t.clips){if(c.audio==old)c.audio=replacement;if(c.warpReference==old)c.warpReference=replacement;c.warpAudio.reset();c.warpKey=0;}};for(auto&t:p.tracks)track(t);track(p.master);for(auto&v:p.versions)if(v.snapshot){v.snapshot=std::make_shared<Project>(*v.snapshot);relinkProjectMedia(*v.snapshot,old,replacement);}if(p.abWorking){p.abWorking=std::make_shared<Project>(*p.abWorking);relinkProjectMedia(*p.abWorking,old,replacement);}}
+inline double projectSliceLimit(const std::shared_ptr<Sample>&sample){
+    if(!sample)return 0;
+    // The true end of offline media is unknown. Use the same time ceiling
+    // as clip offsets until the user locates a playable source.
+    if(sample->missing)return 86400.;
+    return sample->rate>0?sample->left.size()/double(sample->rate):0;
+}
+inline std::vector<MissingMedia>missingProjectMedia(const Project&p){
+    std::vector<MissingMedia>out;
+    std::set<const Sample*>seen;
+    auto add=[&](const std::shared_ptr<Sample>&s,const std::string&owner){
+        if(s&&s->missing&&seen.insert(s.get()).second)out.push_back({owner,s});
+    };
+    auto track=[&](const Track&t){
+        add(t.sample,t.name);
+        for(const auto&z:t.zones)if(z.sample&&z.sample->missing)
+            add(z.sample,t.name+" / MIDI "+std::to_string(z.first)+"–"+std::to_string(z.last)+
+                " · Vel "+std::to_string(z.low)+"–"+std::to_string(z.high));
+        for(auto&c:t.clips){
+            add(c.audio,t.name+" / "+c.name);
+            add(c.warpReference,t.name+" / Warp reference");
+        }
+    };
+    for(auto&t:p.tracks)track(t);
+    track(p.master);
+    return out;
+}
+inline void relinkProjectMedia(Project&p,std::shared_ptr<Sample>old,std::shared_ptr<Sample>replacement){
+    auto track=[&](Track&t){
+        if(t.sample==old){
+            t.sample=replacement;
+            const double limit=projectSliceLimit(replacement);
+            for(auto&slice:t.slices){
+                // A pad past the end of a shorter WAV becomes silent. Removing
+                // it would remap every subsequent pad to a different MIDI note.
+                slice.start=clamp(slice.start,0,limit);
+                slice.end=clamp(slice.end,slice.start,limit);
+            }
+        }
+        for(auto&z:t.zones)if(z.sample==old)z.sample=replacement;
+        for(auto&c:t.clips){
+            if(c.audio==old)c.audio=replacement;
+            if(c.warpReference==old)c.warpReference=replacement;
+            c.warpAudio.reset();c.warpKey=0;
+        }
+    };
+    for(auto&t:p.tracks)track(t);
+    track(p.master);
+    for(auto&v:p.versions)if(v.snapshot){
+        v.snapshot=std::make_shared<Project>(*v.snapshot);
+        relinkProjectMedia(*v.snapshot,old,replacement);
+    }
+    if(p.abWorking){
+        p.abWorking=std::make_shared<Project>(*p.abWorking);
+        relinkProjectMedia(*p.abWorking,old,replacement);
+    }
+}
 }

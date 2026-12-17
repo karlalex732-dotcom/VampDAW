@@ -107,7 +107,7 @@ Name: "{userdesktop}\Pluto"; Filename: "{app}\Pluto.exe"; WorkingDir: "{app}"; T
 Root: HKCU; Subkey: "Software\Classes\Pluto.Project"; ValueType: string; ValueData: "Pluto Project"; Flags: uninsdeletekey; Tasks: fileassoc
 Root: HKCU; Subkey: "Software\Classes\Pluto.Project\DefaultIcon"; ValueType: string; ValueData: """{app}\Pluto.exe"",0"; Tasks: fileassoc
 Root: HKCU; Subkey: "Software\Classes\Pluto.Project\shell\open\command"; ValueType: string; ValueData: """{app}\Pluto.exe"" ""%1"""; Tasks: fileassoc
-Root: HKCU; Subkey: "Software\Classes\.pluto\OpenWithProgids"; ValueType: none; ValueName: "Pluto.Project"; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\.pluto\OpenWithProgids"; ValueType: string; ValueName: "Pluto.Project"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
 
 [Run]
 Filename: "{app}\Pluto.exe"; Description: "{cm:LaunchProgram,Pluto}"; Flags: nowait postinstall skipifsilent

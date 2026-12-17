@@ -148,6 +148,18 @@ if(argc>2&&std::wstring(argv[1])==L"--pluto-ui-check"){
             for(int locale=0;locale<2;locale++)for(bool compact:{false,true}){
                 ui::language=locale;app->transportCompact=compact;app->mode=1;
                 paint();
+                for(int column=0;column<5;++column){
+                    auto n=app->counterNumbers[column],label=app->counterLabels[column];
+                    require(std::abs(n.x+n.w*.5f-label.x-label.w*.5f)<.001f,"Each number is centered above its own label");
+                    require(n.y==app->counterNumbers[0].y&&label.y==app->counterLabels[0].y,"Both readout rows remain level");
+                    require(n.y+n.h<=label.y+2.f&&label.y+label.h<=app->transportCenter()+app->transportHeight()*.5f,"Counter fits both transport heights");
+                }
+                if(size==2){
+                    const double savedTempo=app->project.bpm,savedBeat=app->engine.beat.load();
+                    app->project.bpm=compact?128.75:112;app->engine.beat.store(compact?353.625:0);
+                    paint();capture(std::wstring(L"counter-")+(locale?L"ru":L"en")+(compact?L"-compact":L"-full"));
+                    app->project.bpm=savedTempo;app->engine.beat.store(savedBeat);paint();
+                }
                 std::vector<Rect> controls;
                 const float toolbarCenter=108;
                 for(const auto&hit:app->hits)if(hit.rect.y<144&&transportHit(hit.action)){

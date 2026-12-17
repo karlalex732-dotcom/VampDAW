@@ -32,6 +32,7 @@
         inspectorWidth=panel("inspectorWidth",defaultInspectorWidth,234,minInspectorWidth,380);
     }
     float browserWidth=defaultBrowserWidth,inspectorWidth=defaultInspectorWidth,mixerDockHeight=143,automationHeight=58,velocityHeight=77;
+    std::array<Rect,5> counterNumbers{},counterLabels{};
     Rect tempoRect{};ULONGLONG tempoEditTime=0;
     Rect instrumentDrop{};fs::path browserDragPath;bool browserDragging=false;
     int hoverTool=-1;bool hoverVisible=false,tooltipsEnabled=true;ULONGLONG hoverStarted=0;Rect hoverRect{};Hit hoverHit{None,{}};std::wstring hoverTitle,hoverDetail,hoverShortcut;Rect tooltipBox{};

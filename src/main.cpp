@@ -158,10 +158,27 @@ struct Painter{
     }
     void mono(const std::wstring& value,Rect r,float size=21,Color color=textColor,bool bold=false){
         if(value.empty())return;
-        float digitWidth=size*.65f,total=digitWidth*value.size();
-        if(total>r.w){digitWidth=r.w/value.size();size=digitWidth/.65f;total=r.w;}
-        float x=r.x+(r.w-total)*.5f;
-        for(auto glyph:value){text(std::wstring(1,glyph),{x,r.y,digitWidth,r.h},size,color,bold,1,false);x+=digitWidth;}
+        // A shared face and fixed digit advance keep time displays stable during playback.
+        auto units=[](wchar_t ch){return ch==L'.'?.30f:ch==L'/'?.46f:.68f;};
+        float length=0;
+        for(auto ch:value)length+=units(ch);
+        size=std::min(size,(r.w-4.f)/length);
+        auto* font=face(size,bold);
+        float x=r.x+(r.w-size*length)*.5f;
+        auto draw=[&](auto* format,auto* brush){
+            for(wchar_t ch:value){
+                const float advance=size*units(ch);
+                const wchar_t glyph[]={ch,0};
+                Rect slot{x-2,r.y,advance+4,r.h};
+                g.DrawString(glyph,1,font,slot.f(),format,brush);
+                x+=advance;
+            }
+        };
+        if(resources){draw(resources->format(1,true),resources->brush(color));return;}
+        SolidBrush brush(color);StringFormat format(StringFormat::GenericTypographic());
+        format.SetAlignment(StringAlignmentCenter);format.SetLineAlignment(StringAlignmentCenter);
+        format.SetFormatFlags(StringFormatFlagsNoWrap);format.SetTrimming(StringTrimmingNone);
+        draw(&format,&brush);
     }
     void circle(float x,float y,float radius,Color c){SolidBrush b(c);g.FillEllipse(&b,x-radius,y-radius,radius*2,radius*2);}
     void bat(float x,float y,float scale,Color c){
@@ -357,10 +374,7 @@ struct App{
         button(p,engine.playing?L"Ⅱ":L"▶",play,Play,engine.playing);
         button(p,L"■",{play.x+42,y,40,h},Stop);
         button(p,L"●",{play.x+84,y,40,h},Record,recording);
-        const float digitY=center-(transportCompact?16.f:21.f);
-        const float digitHeight=transportCompact?19.f:25.f;
-        const float labelY=center+(transportCompact?3.f:5.f);
-        auto clock=displayClock();
+        const auto& clock=displayClock();
         const double currentBeat=engine.beat.load();
         const auto position=clock.musical(currentBeat);
         const auto meter=clock.meterAt(currentBeat);
@@ -370,29 +384,25 @@ struct App{
             if(digits.size()<places)digits.insert(0,places-digits.size(),L'0');
             return digits;
         };
-        struct Readout { float x,width,size;const wchar_t* label;std::wstring value; };
-        const Readout cells[]={
-            {10,60,20,L"BAR",padded(position.bar,4)},
-            {82,34,20,L"BEAT",padded(position.beat,2)},
-            {128,34,20,L"TICK",padded(position.tick/10,2)},
-            {178,86,20,L"BPM",number(bpm,std::abs(bpm-std::round(bpm))>.0001?2:0)},
-            {274,60,20,L"METER",number(meter.numerator)+L"/"+number(meter.denominator)}
-        };
-        for(const auto&cell:cells){
-            p.mono(cell.value,{lcdX+cell.x,digitY,cell.width,digitHeight},
-                   transportCompact?cell.size*.81f:cell.size,cell.x==178?crimson:textColor,true);
-            p.text(cell.label,{lcdX+cell.x,labelY,cell.width,transportCompact?12.f:14.f},
-                   transportCompact?9.f:10.5f,blend(muted,textColor,.19f),false,1);
+        // Both rows are defined by the same five edges, independent of the text.
+        constexpr float edges[]={0,72,128,184,268,lcdWidth};
+        const std::wstring labels[]={d(L"BAR",L"ТАКТ"),d(L"BEAT",L"ДОЛЯ"),d(L"TICK",L"ТИК"),L"BPM",d(L"METER",L"РАЗМЕР")};
+        const std::wstring values[]={padded(position.bar,4),padded(position.beat,2),padded(position.tick/10,2),
+            number(bpm,std::abs(bpm-std::round(bpm))>.0001?2:0),number(meter.numerator)+L"/"+number(meter.denominator)};
+        const float numberHeight=transportCompact?20.f:26.f,labelHeight=transportCompact?13.f:16.f;
+        const float numberCenter=center-(transportCompact?6.f:8.f),labelCenter=center+(transportCompact?9.f:11.f);
+        for(int i=0;i<5;++i){
+            const float x=lcdX+edges[i],w=edges[i+1]-edges[i];
+            counterNumbers[i]={x,numberCenter-numberHeight*.5f,w,numberHeight};
+            counterLabels[i]={x,labelCenter-labelHeight*.5f,w,labelHeight};
+            if(i==3)p.fill({x+1,lcdTop+2,w-2,readoutHeight-4},alpha(crimson,12),4);
+            if(i)p.line(x,lcdTop+6,x,lcdTop+readoutHeight-6,blend(lineColor,muted,.14f));
+            p.mono(values[i],counterNumbers[i],transportCompact?15.5f:18.f,i==3?crimson:textColor,true);
+            p.text(labels[i],counterLabels[i],transportCompact?9.5f:10.5f,blend(muted,textColor,.30f),false,1,false);
         }
-        for(const float x:{76.f,122.f}){
-            const float m=digitY+digitHeight*.5f;
-            p.circle(lcdX+x,m-3,1.05f,muted);p.circle(lcdX+x,m+3,1.05f,muted);
-        }
-        for(const float x:{172.f,270.f})
-            p.line(lcdX+x,lcdTop+7,lcdX+x,lcdTop+readoutHeight-7,lineColor);
-        tempoRect={lcdX+173,lcdTop,96,readoutHeight};
+        tempoRect={counterNumbers[3].x,lcdTop,counterNumbers[3].w,readoutHeight};
         addHit(TempoDisplay,tempoRect);tempoRect.y+=lift;
-        addHit(TimeSignature,{lcdX+271,lcdTop,68,readoutHeight},0,0,L"Time signature");
+        addHit(TimeSignature,{counterNumbers[4].x,lcdTop,counterNumbers[4].w,readoutHeight},0,0,L"Time signature");
         button(p,L"Loop",{playbackX+6,y,40,h},Loop,project.loop);
         metronomeButton(p,{playbackX+49,y,48,h});
         p.line(playbackX+102,y+4,playbackX+102,y+h-4,lineColor);
@@ -500,7 +510,15 @@ struct App{
     #include "bounce.inc"
     bool ensureSaved(){if(warpBusy){notify(L"Wait for Warp processing to finish");return false;}if(sampleBusy){notify(L"Дождись окончания обработки аудио перед сменой проекта");return false;}if(exportBusy){exportControl.cancel=true;notify(L"Отмена рендера… дождись окончания перед закрытием");return false;}finishMidiRecording();finishAudioRecording();if(!modified)return true;int result=MessageBoxW(window,L"Сохранить изменения проекта?",L"Pluto",MB_YESNOCANCEL|MB_ICONQUESTION);if(result==IDCANCEL)return false;if(result==IDYES)return save();return true;}
     void capturePluginStates(bool all=true){commitPluginEdits(true);if(!all)return;pollChannelEq(true);bool restart=false,playing=engine.playing;try{syncAraTracks(restart);for(int t:channelIds()){if(channel(t).frozen)continue;auto previous=channel(t).pluginStates;channel(t).pluginStates.clear();channel(t).isolated.resize(plugins[t].size());for(size_t slot=0;slot<plugins[t].size();slot++){channel(t).isolated[slot]=!!plugins[t][slot]->bridge;Json state=plugins[t][slot]->state();if(state.is_null()&&slot<previous.size())state=previous[slot];channel(t).pluginStates.push_back(state);}}}catch(...){if(restart){engine.start(desiredAudio);engine.playing=playing;}throw;}if(restart){engine.start(desiredAudio);engine.playing=playing;}}
-    bool save(){finishMidiRecording();finishAudioRecording();try{fs::path path=projectPath;if(path.empty())path=fileDialog(true,L"Pluto project (*.pluto)\0*.pluto\0\0",L"pluto",root/L"projects"/(pluto::wide(project.name)+L".pluto"));if(path.empty())return false;
+    bool save(){finishMidiRecording();finishAudioRecording();try{fs::path path=projectPath;
+        const bool migrate=!path.empty()&&lower(path.extension().wstring())!=L".pluto";
+        if(path.empty()||migrate){
+            auto suggested=root/L"projects"/(pluto::wide(project.name)+L".pluto");
+            if(migrate){suggested=path;suggested.replace_extension(L".pluto");}
+            path=fileDialog(true,L"Pluto project (*.pluto)\0*.pluto\0\0",L"pluto",suggested);
+            if(path.empty())return false;
+            if(lower(path.extension().wstring())!=L".pluto"){notify(d(L"Save the project as .pluto",L"Сохрани проект с расширением .pluto"));return false;}
+        }
             LoadingOperation loading(*this,L"Saving project",path.filename().wstring());bool playing=engine.playing;engine.stop();capturePluginStates();project.name=utf8(path.stem().wstring());saveProject(project,path);projectPath=path;modified=false;publish();engine.start(desiredAudio);engine.playing=playing;notify(L"Проект сохранён: "+path.filename().wstring());return true;
         }catch(const std::exception&e){engine.start(desiredAudio);error(e.what());return false;}}
     void syncPlugins(const Project*previous=nullptr){LoadingOperation loading(*this,L"Restoring plugins");size_t loadedCount=0,totalCount=0;for(int t:channelIds())totalCount+=channel(t).pluginPaths.size();bool wasPlaying=engine.playing.load();engine.stop();for(int i=(int)project.tracks.size();i<TrackCount;i++)plugins[i].clear();for(int t:channelIds()){if(channel(t).frozen){loadedCount+=channel(t).pluginPaths.size();plugins[t].clear();continue;}auto&paths=channel(t).pluginPaths;bool same=paths.size()==plugins[t].size();if(same)for(size_t s=0;s<paths.size();s++)same&=(s<channel(t).isolated.size()&&channel(t).isolated[s])==!!plugins[t][s]->bridge&&pluto::wide(paths[s])==plugins[t][s]->path.wstring()&&((s<channel(t).pluginStates.size()&&channel(t).pluginStates[s].is_object()&&channel(t).pluginStates[s].contains("ara"))==plugins[t][s]->araActive());if(same){const Track*prior=previous?(t==MasterChannel?&previous->master:t<(int)previous->tracks.size()?&previous->tracks[t]:nullptr):nullptr;for(size_t s=0;s<channel(t).pluginStates.size()&&s<plugins[t].size();s++){if(prior&&s<prior->pluginStates.size()&&prior->pluginStates[s]==channel(t).pluginStates[s])continue;if(plugins[t][s]->araActive())plugins[t][s]->syncAra(makeAraTrackContext(project,t));plugins[t][s]->restore(channel(t).pluginStates[s]);}loadedCount+=paths.size();loading.update(pluto::wide(channel(t).name),totalCount?loadedCount/double(totalCount):1);continue;}plugins[t].clear();
@@ -856,12 +874,12 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int){
     try{
         if(argc==3&&std::wstring(argv[1])==L"--pluto-worker"){SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);return runBridge(argv[2]);}
         int workstationResult=workstationUiCheck(instance,argc,argv);if(workstationResult>=0)return workstationResult;
+#include "../tests/playlist_waveform_ui_check.inc"
 #ifdef PLUTO_LEGACY_UI_CHECKS
 #include "../tests/button_style_ui_check.inc"
 #include "../tests/stem_ui_check.inc"
 #include "../tests/sequencer_ui_check.inc"
 #include "../tests/music_generator_ui_check.inc"
-#include "../tests/playlist_waveform_ui_check.inc"
         #include "../tests/playlist_clip_ui_check.inc"
         #include "../tests/loading_footer_check.inc"
         #include "../tests/frame_settings_check.inc"

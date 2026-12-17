@@ -56,6 +56,61 @@ static void portableMedia608Tests(const fs::path&parent){
     old["sample"]=old["clips"][0][11]=old["clips"][0][15]=old["zones"][0][3]=old["freeze"]["audio"]=legacy;
     auto restored=projectFromJson(encoded,file);verify(restored);
     inspectPaths(projectJson(restored,file),relative);
+    {
+        auto offlineDoc=encoded;
+        auto&sampler=offlineDoc["tracks"][0];
+        sampler.erase("freeze");sampler.erase("zones");sampler.erase("clips");
+        sampler["sampler"]=true;
+        sampler["sample"]="assets/offline-pads.wav";
+        const double frame=1./48000,duration=5./48000;
+        sampler["slices"]=Json::array({
+            Json::array({frame,3*frame,-7.,.5,true}),
+            Json::array({1.,2.,3.,.75,false}),
+            Json::array({2*frame,7*frame,5.,.25,true})});
+        auto offline=projectFromJson(offlineDoc,file);
+        const auto&pads=offline.tracks[0].slices;
+        check(offline.tracks[0].sample->missing&&pads.size()==3&&pads[1].start==1&&pads[1].end==2,
+              "Offline WAVs preserve pad boundaries");
+        auto savedOffline=projectFromJson(projectJson(offline,file),file);
+        check(savedOffline.tracks[0].slices.size()==3&&savedOffline.tracks[0].slices[1].end==2,
+              "Saving while offline does not discard slice metadata");
+        relinkProjectMedia(savedOffline,savedOffline.tracks[0].sample,readWav(wav));
+        auto linked=projectFromJson(projectJson(savedOffline,file),file);
+        const auto&fixed=linked.tracks[0].slices;
+        check(fixed.size()==3&&!linked.tracks[0].sample->missing&&fixed[0].start==frame&&
+              fixed[0].end==3*frame&&fixed[0].reverse&&fixed[0].semitones==-7&&fixed[0].gain==.5f&&
+              fixed[1].start==duration&&fixed[1].end==duration&&fixed[2].start==2*frame&&
+              fixed[2].end==duration&&fixed[2].semitones==5&&fixed[2].reverse,
+              "Relinking a shorter WAV clips pad boundaries without shifting MIDI assignments");
+    }
+    {
+        auto layerDoc=encoded;
+        auto&zones=layerDoc["tracks"][0]["zones"];
+        zones.push_back(Json::array({62,1,63,"assets/missing-layer.wav",60,64,.75}));
+        zones.push_back(Json::array({62,64,127,"assets/missing-layer.wav",60,64,.5}));
+        auto layered=projectFromJson(layerDoc,file);
+        const auto missing=missingProjectMedia(layered);
+        auto&layers=layered.tracks.at(0).zones;
+        check(missing.size()==1&&missing[0].sample==layers.at(1).sample&&
+              missing[0].sample==layers.at(2).sample&&missing[0].owner.find("Vel")!=std::string::npos,
+              "Offline velocity layers with a shared WAV prompt for one replacement");
+        const auto originalLayer=layers.at(0).sample;
+        auto before=std::make_shared<Project>(layered);
+        layered.versions.push_back({"Before",before});
+        layered.abWorking=before;
+        const auto replacement=readWav(wav);
+        relinkProjectMedia(layered,missing[0].sample,replacement);
+        check(missingProjectMedia(layered).empty()&&layers[0].sample==originalLayer&&
+              layers[1].sample==replacement&&layers[2].sample==replacement&&
+              layered.versions[0].snapshot->tracks[0].zones[1].sample==replacement&&
+              layered.abWorking->tracks[0].zones[2].sample==replacement&&before->tracks[0].zones[1].sample->missing,
+              "Relinking covers velocity layers and saved versions without changing undo snapshots");
+        auto reopened=projectFromJson(projectJson(layered,file),file);
+        const auto&layer=reopened.tracks.at(0).zones.at(1);
+        check(layer.sample&&!layer.sample->missing&&layer.sample->path==wav&&layer.root==62&&
+              layer.first==60&&layer.last==64&&layer.low==1&&layer.high==63&&layer.gain==.75f,
+              "Velocity layer audio and the MIDI mapping survive save and reopen");
+    }
     check(resolveProjectMediaPath({},file).empty()&&resolveProjectMediaPath(wav,file)==wav,
           "Empty and absolute media references keep their meaning");
     const auto nested=moved/"assets"/"nested";

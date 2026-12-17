@@ -30,7 +30,7 @@
     void button(Painter&p,const std::wstring&label,Rect r,Action action,bool active=false,int index=0,Color accent=crimson){
         auto state=buttonState(r,active,action==StartExport);
         float offset=state.pressed?1.f:0.f;
-        if(action==Play||action==Stop||(action==Record&&r.h>=29)){
+        if(action==Play||action==Stop||(action==Record&&r.h>=28)){
             const float cx=r.x+r.w*.5f,cy=r.y+r.h*.5f,rad=std::min(r.w,r.h)*.5f-1;
             Color tone=action==Record?rgbColor(0xff749c):action==Play?crimson:blend(textColor,muted,.58f);
             if(action==Play||active||state.hover>.01f||state.pressed){
