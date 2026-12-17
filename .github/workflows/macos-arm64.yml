@@ -66,6 +66,10 @@ jobs:
           assert dark_blue > len(pixels) * 0.4 and bright > 64, (
               "Pluto's first main window is gray, blank, or missing controls", dark_blue, bright
           )
+          # A DWORD subtraction in the SWELL colour macros once turned
+          # dark steel buttons blue even when the startup test passed.
+          blue_keys = sum(b > 150 and b-r > 96 and b-g > 84 for r,g,b in pixels)
+          assert blue_keys < len(pixels) * .01, ("Unexpected saturated blue keycaps", blue_keys)
           PY
       - name: Audio encoders
         if: steps.encoder-cache.outputs.cache-hit != 'true'
@@ -88,7 +92,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Pluto-Flight-Deck-611-Apple-Silicon
+          name: Pluto-Flight-Deck-612-Apple-Silicon
           if-no-files-found: warn
           retention-days: 7
           path: |

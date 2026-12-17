@@ -196,12 +196,27 @@ inline int IntersectClipRect(HDC h,int l,int t,int r,int b){CGContextClipToRect(
 #define CC_FULLOPEN 2
 #define _wcsicmp wcscasecmp
 #define _wcsnicmp wcsncasecmp
+// SWELL returns unsigned DWORDs from the colour macros. Win32 returns
+// BYTE, which promotes to signed int on subtraction. Keep the byte result
+// so darker gradient stops cannot wrap to an enormous positive delta.
 #undef RGB
+#undef GetRValue
+#undef GetGValue
+#undef GetBValue
+#define GetGValue(c) static_cast<BYTE>((c)>>8)
 #ifdef SWELL_USE_WIN32_RGB
+#define GetRValue(c) static_cast<BYTE>(c)
+#define GetBValue(c) static_cast<BYTE>((c)>>16)
 #define RGB(r,g,b) (COLORREF(((BYTE)(b)<<16)|((BYTE)(g)<<8)|BYTE(r)))
 #else
+#define GetRValue(c) static_cast<BYTE>((c)>>16)
+#define GetBValue(c) static_cast<BYTE>(c)
 #define RGB(r,g,b) (COLORREF(((BYTE)(r)<<16)|((BYTE)(g)<<8)|BYTE(b)))
 #endif
+static_assert(GetRValue(RGB(2,7,9))-GetRValue(RGB(19,3,7))==-17 &&
+              GetGValue(RGB(3,5,7))-GetGValue(RGB(4,17,6))==-12 &&
+              GetBValue(RGB(5,2,1))-GetBValue(RGB(2,7,21))==-20,
+              "Channel differences must retain their sign");
 #define WM_ENABLE 0x000A
 #define BM_SETSTATE 0x00F3
 #define WM_MEASUREITEM 0x002C

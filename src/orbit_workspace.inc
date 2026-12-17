@@ -24,8 +24,27 @@
 #ifdef __APPLE__
         p.g.TileEnamel(&tile,r.f());
 #else
-        TextureBrush finish(&tile,WrapModeTile);
-        p.g.FillRectangle(&finish,r.f());
+        // A TextureBrush resamples every pixel at fractional UI scales. Keep the
+        // enamel at physical display resolution and blit premultiplied tiles 1:1.
+        PointF bounds[2]={{r.x,r.y},{r.x+r.w,r.y+r.h}};
+        if(p.g.TransformPoints(CoordinateSpaceDevice,CoordinateSpaceWorld,bounds,2)!=Ok)return;
+        int left=std::max(0,(int)std::ceil(bounds[0].X)),top=std::max(0,(int)std::ceil(bounds[0].Y));
+        int right=std::min(paintW,(int)bounds[1].X),bottom=std::min(paintH,(int)bounds[1].Y);
+        if(right<=left||bottom<=top)return;
+        auto saved=p.g.Save();
+        p.g.ResetTransform();
+        p.g.SetInterpolationMode(InterpolationModeNearestNeighbor);
+        p.g.SetPixelOffsetMode(PixelOffsetModeHalf);
+        for(int y=top;y<bottom;){
+            int sy=y%side,h=std::min(side-sy,bottom-y);
+            for(int x=left;x<right;){
+                int sx=x%side,w=std::min(side-sx,right-x);
+                p.g.DrawImage(&tile,Gdiplus::Rect(x,y,w,h),sx,sy,w,h,UnitPixel);
+                x+=w;
+            }
+            y+=h;
+        }
+        p.g.Restore(saved);
 #endif
     }
     void orbitGradient(Painter&p,Rect r,float radius,Color top,Color bottom,float diagonal=0){

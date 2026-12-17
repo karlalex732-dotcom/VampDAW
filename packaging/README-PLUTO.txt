@@ -1,4 +1,4 @@
-Pluto 0.6.0 alpha · Build 611 · Karsei
+Pluto 0.6.0 alpha · Build 612 · Karsei
 
 Windows 11 x64
 

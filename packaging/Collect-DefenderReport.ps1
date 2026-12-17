@@ -2,7 +2,7 @@ param([string]$OutputDirectory = (Join-Path ([Environment]::GetFolderPath('Deskt
 # Read-only diagnostics. Does not restore threats, change protection or upload data.
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
-$plutoReport = [ordered]@{ created = [DateTime]::UtcNow.ToString('o'); version = '0.6.0-alpha.611'; detections = @(); threats = @(); errors = @() }
+$plutoReport = [ordered]@{ created = [DateTime]::UtcNow.ToString('o'); version = '0.6.0-alpha.612'; detections = @(); threats = @(); errors = @() }
 try {
     $plutoStatus = Get-MpComputerStatus
     $plutoReport.status = $plutoStatus | Select-Object AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion,AntivirusSignatureLastUpdated
