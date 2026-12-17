@@ -85,26 +85,40 @@ public:
 };
 inline void drawButtonChrome(Gdiplus::Graphics&g,Gdiplus::RectF rect,const ButtonPalette&p,ButtonState state={}){
     if(rect.Width<2||rect.Height<2)return;
-    if(!state.selected&&!state.primary&&state.hover<=.001f&&!state.pressed&&!state.focus)return;
-    auto colours=buttonColours(p,state);auto face=colours.face;
+    const bool compact=rect.Width<24||rect.Height<22;
+    const bool engaged=state.selected||state.primary||state.hover>.001f||state.pressed;
+    // This shared surface also serves checkboxes, previews and editor cells.
+    // Preserve their transparent idle state and avoid decorating tiny controls.
+    if(!engaged&&!state.focus)return;
+    auto colours=buttonColours(p,state);
+    const bool down=state.enabled&&state.pressed;
+    // Keep the same face used by buttonInk's contrast calculation, including
+    // for custom palettes; the bevel alone conveys the pressed depth.
+    const auto face=colours.face;
     auto save=g.Save();g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
-    Gdiplus::GraphicsPath outer;buttonPath(outer,rect,buttonRadius(rect));
-    if((state.selected||state.primary)&&rect.Height>=23){
-        const auto tone=buttonStateAccent(p,state);
-        Gdiplus::LinearGradientBrush light(Gdiplus::PointF(rect.X,rect.Y-1),Gdiplus::PointF(rect.X,rect.GetBottom()+1),
-            buttonColor(buttonMix(face,tone,.045f)),buttonColor(buttonMix(face,p.panel,.27f)));
-        g.FillPath(&light,&outer);
-    }else if(state.selected||state.primary||state.hover>.001f||state.pressed){
-        Gdiplus::SolidBrush fill(buttonColor(face));g.FillPath(&fill,&outer);
+    const float radius=std::min(buttonRadius(rect),compact?5.f:6.f);
+    Gdiplus::GraphicsPath outer;
+    buttonPath(outer,{rect.X+.5f,rect.Y+.5f,rect.Width-1.f,rect.Height-1.f},radius);
+    if(engaged){Gdiplus::SolidBrush fill(buttonColor(face));g.FillPath(&fill,&outer);}
+    if(compact&&engaged&&rect.Width>=20&&rect.Height>=21){
+        Gdiplus::Pen rim(buttonColor(colours.border),1.f);g.DrawPath(&rim,&outer);
     }
-    if(rect.Height>=21&&rect.Width>=20&&(state.selected||state.primary||state.hover>.001f)){
-        Gdiplus::GraphicsPath contour;
-        buttonPath(contour,{rect.X+.6f,rect.Y+.6f,rect.Width-1.2f,rect.Height-1.2f},buttonRadius(rect)-.5f);
-        Gdiplus::Pen rim(buttonColor(colours.border),1.f);g.DrawPath(&rim,&contour);
-        if(state.selected&&rect.Height>=23){
-            Gdiplus::SolidBrush indicator(buttonColor(buttonInk(p,state)));
-            float w=std::min(17.f,rect.Width*.38f);
-            g.FillRectangle(&indicator,rect.X+(rect.Width-w)/2,rect.GetBottom()-2.35f,w,1.8f);
+    if(!compact&&engaged){
+        // A single outline and two short edges suggest a metal bezel without
+        // gradients, textures or per-frame cached surfaces.
+        const auto neutralBorder=buttonMix(p.line,p.text,.12f);
+        const auto border=engaged?buttonMix(neutralBorder,colours.border,.6f):neutralBorder;
+        Gdiplus::Pen rim(buttonColor(border),1.f);g.DrawPath(&rim,&outer);
+        const float inset=std::max(3.f,radius);
+        const auto top=buttonMix(face,down?p.line:p.text,down?.42f:.27f);
+        const auto bottom=buttonMix(face,down?p.text:p.line,down?.18f:.52f);
+        Gdiplus::Pen upper(buttonColor(top),1.f),lower(buttonColor(bottom),1.f);
+        g.DrawLine(&upper,rect.X+inset,rect.Y+1.5f,rect.GetRight()-inset,rect.Y+1.5f);
+        g.DrawLine(&lower,rect.X+inset,rect.GetBottom()-1.5f,rect.GetRight()-inset,rect.GetBottom()-1.5f);
+        if(state.enabled&&state.selected){
+            Gdiplus::SolidBrush indicator(buttonColor(buttonInk(p,state),190));
+            float w=std::min(15.f,rect.Width*.30f);
+            g.FillRectangle(&indicator,rect.X+(rect.Width-w)/2,rect.GetBottom()-2.4f,w,1.f);
         }
     }
     if(state.focus){Gdiplus::GraphicsPath focus;buttonPath(focus,{rect.X+2,rect.Y+2,rect.Width-4,rect.Height-4},std::max(0.f,buttonRadius(rect)-1));Gdiplus::Pen ring(buttonColor(buttonInk(p,state),190),1);g.DrawPath(&ring,&focus);}

@@ -52,6 +52,8 @@ public:
     std::array<float,512>eqSpectrum{};uint64_t eqSpectrumHead=~uint64_t(0);
     std::array<double,ParameterCapacity>bankA{},bankB{};bool activeB=false;
     std::atomic<int>quality{0};HWND window=nullptr;float zoom=1;int scroll=0,drag=-1;float dragX=0;double dragValue=0;
+    std::array<float,192> deckTrace{};size_t deckSamples=0;ULONGLONG deckSampleTime=0;
+    float deckDragY=0;
     RECT hoverRect{};ui::HoverEnvelope hoverGlow;
     const NativeSpec&spec()const;
     int latency()const;

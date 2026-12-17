@@ -35,6 +35,11 @@ else
   codesign --force --sign - "$app"
 fi
 codesign --verify --strict "$app"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$root/dist/macos-arm64/Pluto-0.6.0-alpha-macos-arm64.zip"
-shasum -a 256 "$root/dist/macos-arm64/Pluto-0.6.0-alpha-macos-arm64.zip" > "$root/dist/macos-arm64/SHA256SUMS.txt"
-echo "$root/dist/macos-arm64/Pluto-0.6.0-alpha-macos-arm64.zip"
+out="$root/dist/macos-arm64"
+pkg="$out/Pluto-0.6.0-alpha-macos-arm64-build609.pkg"
+pkgbuild --component "$app" --install-location /Applications --version 0.6.0.609 --identifier com.karsei.pluto.pkg "$pkg"
+pkgutil --payload-files "$pkg" > "$out/contents.txt"
+grep -q 'Pluto.app/Contents/MacOS/Pluto$' "$out/contents.txt"
+grep -q 'Pluto.app/Contents/Resources/pluto-realistic.icns$' "$out/contents.txt"
+(cd "$out" && shasum -a 256 "$(basename "$pkg")" > SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt)
+echo "$pkg"

@@ -1,18 +1,32 @@
     // Layout shared by the transport, inspector and floating panels.
     void glassCard(Painter&p,Rect r,Color accent){
-        // Avoid painting three full-height layers behind each panel on every frame.
+        if(r.w<8||r.h<8)return;
+        // A single face and a fine warm bezel keep the cockpit treatment light.
+        const Color brass=blend(Color(255,190,133,91),muted,.22f);
         GraphicsPath outline;
         ui::buttonPath(outline,{r.x+.5f,r.y+.5f,r.w-1,r.h-1},13.5f);
         SolidBrush face(panel);
         p.g.FillPath(&face,&outline);
-        Pen edge(blend(lineColor,accent,.19f),1.f);
+        Pen edge(alpha(blend(lineColor,brass,.55f),205),1.f);
         p.g.DrawPath(&edge,&outline);
         const float h=std::min(86.f,r.h*.30f);
         LinearGradientBrush light(PointF(0,r.y+1),PointF(0,r.y+h+1),alpha(accent,21),alpha(accent,0));
         GraphicsPath path;
         ui::buttonPath(path,{r.x+1,r.y+1,r.w-2,h},12);
         p.g.FillPath(&light,&path);
-        p.line(r.x+24,r.y+.6f,r.x+r.w-24,r.y+.6f,alpha(accent,112));
+        if(r.w>48){
+            p.line(r.x+16,r.y+1.5f,r.x+r.w-16,r.y+1.5f,alpha(brass,110));
+            p.line(r.x+16,r.y+r.h-1.5f,r.x+r.w-16,r.y+r.h-1.5f,alpha(brass,84));
+        }
+        if(r.w>=200&&r.h>=120){
+            SolidBrush metal(blend(panel,brass,.52f));
+            auto screw=[&](float x,float y){
+                p.g.FillEllipse(&metal,x-2.f,y-2.f,4.f,4.f);
+                p.line(x-1.f,y+.7f,x+1.f,y-.7f,alpha(bg,205),.7f);
+            };
+            screw(r.x+7.f,r.y+8);screw(r.x+r.w-7.f,r.y+8);
+            screw(r.x+7.f,r.y+r.h-8);screw(r.x+r.w-7.f,r.y+r.h-8);
+        }
     }
     void orbitBrand(Painter&p,float y){
         float cx=39,radius=transportCompact?15.f:19.f;
@@ -34,9 +48,25 @@
         auto&t=channel(selected);
         auto title=master?d(L"OUTPUT",L"ВЫХОД"):t.bus?d(L"BUS ",L"ШИНА "):d(L"TRACK ",L"ДОРОЖКА ");
         if(!master)title+=(selected<9?L"0":L"")+number(selected+1);
-        p.fill({x+13,157,6,6},c,3);
+        // A tiny orbit mark and two live level rails fit the existing header.
+        p.circle(x+16,160,3,c);
+        p.line(x+12,161.5f,x+20,158.5f,alpha(blend(c,textColor,.35f),160),.8f);
         p.text(title,{x+25,149,w-90,22},10,blend(c,textColor,.32f),true,0,false);
-        for(float y:{211.f,315.f,430.f,height-141})p.line(x+14,y,x+w-14,y,alpha(lineColor,152));
+        if(w>140){
+            const float levels[]={master?engine.masterPeakL.load():engine.peaksL[selected].load(),
+                                  master?engine.masterPeakR.load():engine.peaksR[selected].load()};
+            for(int ch=0;ch<2;ch++){
+                const float y=155.f+ch*5.f,db=mixerDb(levels[ch]);
+                const float width=38.f*mixerMeterPosition(db);
+                p.fill({x+w-57,y,38,2},alpha(lineColor,200));
+                if(width>0)p.fill({x+w-57,y,width,2},mixerSignalColor(db));
+            }
+        }
+        const Color brass=blend(Color(255,190,133,91),muted,.22f);
+        for(float y:{211.f,315.f,430.f,height-141}){
+            p.line(x+14,y,x+w-14,y,alpha(blend(lineColor,brass,.20f),152));
+            if(w>100)p.line(x+14,y,x+40,y,alpha(brass,112));
+        }
         p.fill({x+11,438,w-22,31},blend(bg,panel,.45f),6);
         if(!master)return;
         // The master has no instrument. Use the same slot for its post-pan stereo signal.

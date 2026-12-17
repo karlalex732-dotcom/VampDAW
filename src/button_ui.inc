@@ -32,13 +32,18 @@
         float offset=state.pressed?1.f:0.f;
         if(action==Play||action==Stop||(action==Record&&r.h>=28)){
             const float cx=r.x+r.w*.5f,cy=r.y+r.h*.5f,rad=std::min(r.w,r.h)*.5f-1;
-            Color tone=action==Record?rgbColor(0xff749c):action==Play?crimson:blend(textColor,muted,.58f);
-            if(action==Play||active||state.hover>.01f||state.pressed){
-                p.circle(cx,cy,rad,alpha(tone,active?240:125));
-                p.circle(cx,cy,rad-1,blend(panel,tone,active?.32f:state.pressed?.27f:.13f+.09f*state.hover));
-            }
-            if(action==Record)p.circle(cx,cy+offset,rad*.44f,tone);
-            else ui::drawPreviewIcon(p.g,{r.x+(action==Play&&!active?1.f:0.f),r.y+offset,r.w,r.h},actionIcon(action,index),RGB(tone.GetR(),tone.GetG(),tone.GetB()),action==Play?21.f:18.f);
+            Color tone=action==Record?rgbColor(0xff7c39):action==Play?crimson:rgbColor(0xe8dac0);
+            Color base=blend(panel,tone,active?.90f:action==Play?.63f:action==Record?.41f:.21f);
+            p.fill({r.x+1,r.y,r.w-2,r.h},blend(bg,rgbColor(0x000000),.67f),5);
+            Rect cap{r.x+3,r.y+2+offset,r.w-6,r.h-5-offset};
+            GraphicsPath capShape;ui::buttonPath(capShape,cap.f(),4.f);
+            LinearGradientBrush key(PointF(0,cap.y-1),PointF(0,cap.y+cap.h+1),
+                blend(base,textColor,.16f+state.hover*.14f),blend(base,bg,state.pressed?.58f:.21f));
+            p.g.FillPath(&key,&capShape);
+            Pen bevel(blend(base,tone,.57f),.95f);p.g.DrawPath(&bevel,&capShape);
+            Color symbol=action==Play||active?rgbColor(0x082127):tone;
+            if(action==Record)p.circle(cx,cy+offset,rad*.44f,symbol);
+            else ui::drawPreviewIcon(p.g,{r.x+(action==Play&&!active?1.f:0.f),r.y+offset,r.w,r.h},actionIcon(action,index),RGB(symbol.GetR(),symbol.GetG(),symbol.GetB()),action==Play?20.f:17.f);
             addHit(action,r,index,0,label);return;
         }
         // Only compact tools collapse to a glyph. Full-width form actions retain their verbs.

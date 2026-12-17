@@ -120,7 +120,7 @@ def main():
         archive.writestr(prefix+'SOURCE-SHA256.json',json.dumps({n:digest(p) for n,p in sorted(sources.items())},indent=2))
     copy(source.relative_to(ROOT).as_posix(),'Sources/'+source.name)
     config=subprocess.run([str(encoder),'-version'],capture_output=True,text=True,check=True).stdout
-    manifest={'product':product,'version':version+'-alpha','build':608,'ara_api':'2.3.0 / VST3 / experimental; commercial plug-ins not tested','architecture':'x86_64-baseline','windows_minimum':'11 (22000)','license':'GPL-3.0-only','offline':True,'optional_model_downloads':['htdemucs_ft','wind specialists'],'stem_runtime':'CPython 3.12 / PyTorch 2.5.1 CPU / Demucs 4.0.1','encoder_build':config,'runtime_exe_extraction':False,'code_signed':False,'files':{p.relative_to(stage).as_posix():{'sha256':digest(p),'bytes':p.stat().st_size} for p in sorted(stage.rglob('*')) if p.is_file()}}
+    manifest={'product':product,'version':version+'-alpha','build':609,'ara_api':'2.3.0 / VST3 / experimental; commercial plug-ins not tested','architecture':'x86_64-baseline','windows_minimum':'11 (22000)','license':'GPL-3.0-only','offline':True,'optional_model_downloads':['htdemucs_ft','wind specialists'],'stem_runtime':'CPython 3.12 / PyTorch 2.5.1 CPU / Demucs 4.0.1','encoder_build':config,'runtime_exe_extraction':False,'code_signed':False,'files':{p.relative_to(stage).as_posix():{'sha256':digest(p),'bytes':p.stat().st_size} for p in sorted(stage.rglob('*')) if p.is_file()}}
     (stage/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     print(json.dumps({'stage':str(stage),'source':str(source),'source_bytes':source.stat().st_size,'application_sha256':digest(binary),'encoder_bytes':encoder.stat().st_size}))
 

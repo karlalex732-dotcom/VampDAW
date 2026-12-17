@@ -61,7 +61,7 @@ inline void drawNativeWidget(HWND h,HDC dc,float glow=0){
         if(radio){Gdiplus::SolidBrush fill(buttonColor(checked?c.accent:buttonMix(c.panel,c.text,.065f)));Gdiplus::Pen edge(buttonColor(checked?c.accent:buttonMix(c.panel,c.text,.2f)));g.FillEllipse(&fill,1.f,y,16.f,16.f);g.DrawEllipse(&edge,1.f,y,16.f,16.f);if(checked){Gdiplus::SolidBrush dot(buttonColor(buttonInk(c,mark)));g.FillEllipse(&dot,6.f,y+5,6.f,6.f);}}
         else {rounded(1,y,16,16,c.field);Gdiplus::Pen box(buttonColor(c.line));g.DrawRectangle(&box,1.f,y,16.f,16.f);drawButtonChrome(g,{1,y,16,16},c,mark);if(checked){Gdiplus::Pen pen(buttonColor(buttonInk(c,mark)),1.7f);if(value==BST_INDETERMINATE)g.DrawLine(&pen,5.f,y+8,13.f,y+8);else {g.DrawLine(&pen,5.f,y+8,8.f,y+11);g.DrawLine(&pen,8.f,y+11,13.f,y+5);}}}
         text.left+=25;
-    }else {if(combo)rounded(0,0,(float)r.right,(float)r.bottom,c.field);drawButtonChrome(g,{0,0,(float)r.right,(float)r.bottom},c,state);text.left+=8;text.right-=combo?28:8;}
+    }else {if(combo)rounded(0,0,(float)r.right,(float)r.bottom,c.field);drawButtonChrome(g,{0,0,(float)r.right,(float)r.bottom},c,state);if(combo&&!state.focus&&r.right>24&&r.bottom>12){Gdiplus::Pen rim(buttonColor(buttonMix(c.field,c.text,.16f)));g.DrawLine(&rim,8.f,2.f,(float)r.right-8.f,2.f);}text.left+=8;text.right-=combo?28:8;}
     auto font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);auto old=SelectObject(dc,font?font:nativeFont());SetBkMode(dc,TRANSPARENT);SetTextColor(dc,ink);auto value=actionCaption(nativeText(h));
     bool drawn=false;
     if(button&&!check){
@@ -111,14 +111,17 @@ inline LRESULT CALLBACK nativeControlProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT
     auto result=DefSubclassProc(h,msg,w,l);if(repaint&&IsWindow(h))InvalidateRect(h,nullptr,FALSE);return result;
 }
 inline LRESULT CALLBACK nativeHeaderProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR){
-    if(msg==WM_PAINT||msg==WM_PRINTCLIENT){auto draw=[&](HDC dc){RECT r{};GetClientRect(h,&r);FillRect(dc,&r,fieldBrush.get(nativePalette.field));for(int i=0;i<Header_GetItemCount(h);i++){RECT cell{};Header_GetItemRect(h,i,&cell);wchar_t value[256]{};HDITEMW item{};item.mask=HDI_TEXT|HDI_FORMAT;item.pszText=value;item.cchTextMax=256;Header_GetItem(h,i,&item);cell.left+=10;if(item.fmt&HDF_SORTUP)wcscat_s(value,L" ↑");if(item.fmt&HDF_SORTDOWN)wcscat_s(value,L" ↓");nativeLabel(dc,value,cell,nativePalette.muted);}};
+    if(msg==WM_PAINT||msg==WM_PRINTCLIENT){auto draw=[&](HDC dc){RECT r{};GetClientRect(h,&r);auto&c=nativePalette;FillRect(dc,&r,fieldBrush.get(c.field));
+        HBRUSH light=CreateSolidBrush(buttonMix(c.field,c.text,.13f)),edge=CreateSolidBrush(buttonMix(c.field,c.line,.8f));
+        RECT top{r.left,r.top,r.right,std::min(r.bottom,r.top+1)},bottom{r.left,std::max(r.top,r.bottom-1),r.right,r.bottom};FillRect(dc,&top,light);FillRect(dc,&bottom,edge);
+        for(int i=0;i<Header_GetItemCount(h);i++){RECT cell{};Header_GetItemRect(h,i,&cell);RECT separator{std::max(cell.left,cell.right-1),cell.top,cell.right,cell.bottom};FillRect(dc,&separator,edge);wchar_t value[256]{};HDITEMW item{};item.mask=HDI_TEXT|HDI_FORMAT;item.pszText=value;item.cchTextMax=256;Header_GetItem(h,i,&item);cell.left+=10;if(item.fmt&HDF_SORTUP)wcscat_s(value,L" ↑");if(item.fmt&HDF_SORTDOWN)wcscat_s(value,L" ↓");nativeLabel(dc,value,cell,c.muted);}DeleteObject(light);DeleteObject(edge);};
         if(msg==WM_PRINTCLIENT)draw((HDC)w);else{WindowPaintBuffer buffer(h);draw(buffer.dc);}return 0;}
     if(msg==WM_ERASEBKGND)return 1;if(msg==WM_NCDESTROY)RemoveWindowSubclass(h,nativeHeaderProc,id);return DefSubclassProc(h,msg,w,l);
 }
 inline LRESULT CALLBACK nativePanelProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR){
     auto&c=nativePalette;
     if(msg==WM_CTLCOLORSTATIC||msg==WM_CTLCOLORBTN||msg==WM_CTLCOLOREDIT||msg==WM_CTLCOLORLISTBOX){bool field=msg==WM_CTLCOLOREDIT||msg==WM_CTLCOLORLISTBOX;SetBkColor((HDC)w,field?c.field:c.panel);SetTextColor((HDC)w,c.text);return (LRESULT)(field?fieldBrush.get(c.field):panelBrush.get(c.panel));}
-    if(msg==WM_ERASEBKGND){RECT r{};GetClientRect(h,&r);FillRect((HDC)w,&r,panelBrush.get(c.panel));return 1;}
+    if(msg==WM_ERASEBKGND){RECT r{};GetClientRect(h,&r);FillRect((HDC)w,&r,panelBrush.get(c.panel));HBRUSH edge=CreateSolidBrush(buttonMix(c.panel,c.line,.75f));FrameRect((HDC)w,&r,edge);DeleteObject(edge);return 1;}
     if(msg==WM_NOTIFY&&l){auto*n=(NMHDR*)l;if(n->code==NM_CUSTOMDRAW){wchar_t kind[64]{};GetClassNameW(n->hwndFrom,kind,64);if(!_wcsicmp(kind,TRACKBAR_CLASSW)){auto*d=(NMCUSTOMDRAW*)l;if(d->dwDrawStage==CDDS_PREPAINT)return CDRF_NOTIFYITEMDRAW;if(d->dwDrawStage==CDDS_ITEMPREPAINT){FillRect(d->hdc,&d->rc,d->dwItemSpec==TBCD_THUMB?accentBrush.get(c.accent):d->dwItemSpec==TBCD_CHANNEL?fieldBrush.get(c.line):panelBrush.get(c.panel));return CDRF_SKIPDEFAULT;}}}}
     if(msg==WM_NCDESTROY)RemoveWindowSubclass(h,nativePanelProc,id);return DefSubclassProc(h,msg,w,l);
 }
@@ -134,7 +137,7 @@ inline void styleNativeControl(HWND h){
         SendMessageW(h,WM_SETFONT,(WPARAM)nativeFont(),FALSE);
 }
 inline void styleNativePanel(HWND h){
-    if(!h)return;SetWindowSubclass(h,nativePanelProc,0x56414d50,0);BOOL dark=buttonLuminance(nativePalette.panel)<.35;DwmSetWindowAttribute(h,20,&dark,sizeof dark);DwmSetWindowAttribute(h,35,&nativePalette.panel,sizeof(COLORREF));DwmSetWindowAttribute(h,36,&nativePalette.text,sizeof(COLORREF));
+    if(!h)return;SetWindowSubclass(h,nativePanelProc,0x56414d50,0);BOOL dark=buttonLuminance(nativePalette.panel)<.35;DwmSetWindowAttribute(h,20,&dark,sizeof dark);DwmSetWindowAttribute(h,34,&nativePalette.line,sizeof(COLORREF));DwmSetWindowAttribute(h,35,&nativePalette.panel,sizeof(COLORREF));DwmSetWindowAttribute(h,36,&nativePalette.text,sizeof(COLORREF));
     EnumChildWindows(h,[](HWND child,LPARAM)->BOOL{styleNativeControl(child);return TRUE;},0);RedrawWindow(h,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 }

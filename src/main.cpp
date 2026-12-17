@@ -352,7 +352,8 @@ struct App{
             LinearGradientBrush sky(PointF(0,0),PointF(0,barHeight+1),Color(52,70,111,151),Color(0,70,111,151));
             p.g.FillRectangle(&sky,0.f,0.f,width,barHeight);
         }
-        p.line(0,barHeight,width,barHeight,lineColor);
+        p.line(0,barHeight,width,barHeight,blend(lineColor,rgbColor(0xb67850),.50f));
+        p.line(0,barHeight-2,width,barHeight-2,alpha(bg,205));
 
         // A shared rail fixes the baseline and edge rhythm in both transport sizes.
         const float readoutHeight=transportHeight(),lcdTop=center-readoutHeight*.5f;
@@ -364,8 +365,11 @@ struct App{
         const float levelWidth=std::min(190.f,filesX-gap-levelX);
         auto rail=[&](float x,float w,bool display=false){
             Rect outer{x,lcdTop,w,readoutHeight};
-            p.fill(outer,blend(lineColor,display?crimson:panel,display?.17f:.55f),10);
-            p.fill({x+1,lcdTop+1,w-2,readoutHeight-2},display?blend(bg,Color(255,0,0,0),.21f):blend(bg,panel,.29f),9);
+            Color copper=blend(rgbColor(0xca9368),lineColor,.63f);
+            p.fill(outer,blend(lineColor,copper,.78f),8);
+            p.fill({x+1,lcdTop+1,w-2,readoutHeight-2},blend(bg,rgbColor(0x010509),.51f),7);
+            p.fill({x+3,lcdTop+3,w-6,readoutHeight-6},display?blend(bg,rgbColor(0x031c1b),.52f):blend(bg,panel,.56f),6);
+            p.line(x+10,lcdTop+1,x+w-10,lcdTop+1,alpha(textColor,76));
         };
         orbitBrand(p,center);
         rail(rackX,rackWidth);rail(lcdX,lcdWidth,true);rail(playbackX,playbackWidth);
@@ -397,7 +401,7 @@ struct App{
             counterLabels[i]={x,labelCenter-labelHeight*.5f,w,labelHeight};
             if(i==3)p.fill({x+1,lcdTop+2,w-2,readoutHeight-4},alpha(crimson,12),4);
             if(i)p.line(x,lcdTop+6,x,lcdTop+readoutHeight-6,blend(lineColor,muted,.14f));
-            p.mono(values[i],counterNumbers[i],transportCompact?15.5f:18.f,i==3?crimson:textColor,true);
+            p.mono(values[i],counterNumbers[i],transportCompact?15.5f:18.f,i==3?crimson:blend(textColor,crimson,.41f),true);
             p.text(labels[i],counterLabels[i],transportCompact?9.5f:10.5f,blend(muted,textColor,.30f),false,1,false);
         }
         tempoRect={counterNumbers[3].x,lcdTop,counterNumbers[3].w,readoutHeight};
@@ -837,7 +841,7 @@ if(a->desiredAudio.rfind(L"asio:",0)==0&&a->engine.state==1)a->engine.requestAsi
     }
     int run(HINSTANCE instance,const fs::path&initial={}){if(paths.installed){installedMutex=CreateMutexW(nullptr,FALSE,L"Local\\Pluto.Alpha.Installed");if(!installedMutex)throw std::runtime_error("Cannot create installed application mutex");if(GetLastError()==ERROR_ALREADY_EXISTS){MessageBoxW(nullptr,L"Pluto уже запущена. Переключитесь в открытое окно программы.",L"Pluto",MB_OK);return 0;}}paths.prepare();GdiplusStartupInput input;GdiplusStartup(&gdipToken,&input,nullptr);loadDracula();paintResources.planet=draculaPortrait.get();loadSettings();applyTheme();if(!soundRootsConfigured)soundRoots.push_back(root/L"User Sounds");fs::create_directories(root/L"User Sounds");fs::create_directories(root/L"User Plugins");if(!pluginRootsConfigured)pluginRoots.push_back(root/L"User Plugins");settingsStore.initialize(settingsJson());loadCachedPluginCatalog();
         WNDCLASSEXW cls{sizeof cls};cls.style=CS_DBLCLKS;cls.lpfnWndProc=windowProc;cls.hInstance=instance;cls.hCursor=LoadCursorW(nullptr,IDC_ARROW);cls.lpszClassName=L"Pluto.Main";cls.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(101));cls.hIconSm=cls.hIcon;RegisterClassExW(&cls);
-        window=CreateWindowExW(WS_EX_ACCEPTFILES,cls.lpszClassName,L"Pluto — Untitled / Alpha 0.6.0 · 608",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,1480,900,nullptr,nullptr,instance,this);
+        window=CreateWindowExW(WS_EX_ACCEPTFILES,cls.lpszClassName,L"Pluto — Untitled / Alpha 0.6.0 · 609",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,1480,900,nullptr,nullptr,instance,this);
         if(!window)throw std::runtime_error("Cannot create the Pluto window");
         BOOL dark=TRUE;DwmSetWindowAttribute(window,20,&dark,sizeof dark);COLORREF caption=RGB(22,21,29);DwmSetWindowAttribute(window,35,&caption,sizeof caption);scale=GetDpiForWindow(window)/96.f;
         engine.hostWindow=window;startupLoading=true;introTime=GetTickCount64();

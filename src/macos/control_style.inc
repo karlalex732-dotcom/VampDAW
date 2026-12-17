@@ -56,6 +56,10 @@ void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
             graphics.FillPath(&field, &path);
         }
         drawButtonChrome(graphics, face, palette, state);
+        if (popup && !state.focus && width>24 && height>12) {
+            Gdiplus::Pen rim(buttonColor(buttonMix(palette.field,palette.text,.16f)));
+            graphics.DrawLine(&rim,8.f,2.f,width-8.f,2.f);
+        }
         auto textBounds = Gdiplus::RectF{8, 0, std::max(0.f,width-16), height};
         bool iconOnly = !popup && !check && drawButtonSymbol(graphics, face, caption, ink);
         if (popup) {
@@ -156,10 +160,18 @@ void invalidatePopupFace(HWND handle) {
     if(!face)return;
     [NSGraphicsContext saveGraphicsState];
     NSRectClip(frame);
-    [themeColor(self.highlighted?palette.field:palette.panel) setFill];
+    COLORREF surface=self.highlighted?palette.field:palette.panel;
+    [themeColor(surface) setFill];
     NSRectFill(frame);
-    [themeColor(palette.field) setFill];
-    NSRectFill(NSMakeRect(NSMaxX(frame)-1,NSMinY(frame),1,NSHeight(frame)));
+    CGFloat scale=view.window.backingScaleFactor;
+    CGFloat pixel=1.0/(scale>0?scale:1.0);
+    CGFloat top=view.isFlipped?NSMinY(frame):NSMaxY(frame)-pixel;
+    CGFloat bottom=view.isFlipped?NSMaxY(frame)-pixel:NSMinY(frame);
+    [themeColor(pluto::ui::buttonMix(surface,palette.text,.13f)) setFill];
+    NSRectFill(NSMakeRect(NSMinX(frame),top,NSWidth(frame),pixel));
+    [themeColor(pluto::ui::buttonMix(surface,palette.line,.8f)) setFill];
+    NSRectFill(NSMakeRect(NSMinX(frame),bottom,NSWidth(frame),pixel));
+    NSRectFill(NSMakeRect(NSMaxX(frame)-pixel,NSMinY(frame),pixel,NSHeight(frame)));
     NSString* label=self.stringValue;
     NSDictionary* attrs=@{ NSFontAttributeName:face, NSForegroundColorAttributeName:themeColor(palette.text) };
     NSSize size=[label sizeWithAttributes:attrs];

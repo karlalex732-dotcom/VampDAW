@@ -7,7 +7,7 @@
         return db< -24.f ? std::max(0.f,(db+60.f)/120.f) : std::min(1.f,.30f+(db+24.f)/40.f);
     }
     static Color mixerSignalColor(float db){
-        return db>=0.f?rgbColor(0xff5979):db>=-6.f?rgbColor(0xf7b65f):rgbColor(0x54d7a4);
+        return db>=0.f?rgbColor(0xff7659):db>=-6.f?rgbColor(0xf2b56c):rgbColor(0x5de4c5);
     }
     static float mixerDb(float amplitude){
         return amplitude>0.f?std::max(-96.f,20.f*std::log10(amplitude)):-96.f;
@@ -57,7 +57,7 @@
         for(int ch=0;ch<(mono?1:2);ch++){
             float db=mono?std::max(meter[0],meter[1]):meter[ch];
             float left=mx+ch*(lane+2),w=mono?span:lane;
-            p.fill({left,top,w,h},bg,1);
+            p.fill({left,top,w,h},blend(bg,rgbColor(0x06161a),.45f),1);
             float start=bottom;
             for(float upper:{-6.f,0.f,4.f}){
                 const float end=yAt(std::min(db,upper));
@@ -65,6 +65,9 @@
                 if(db<=upper)break;
                 start=end;
             }
+            // Fine divisions remain inside the meter glass, even in a short dock.
+            if(h>=24)for(float y=bottom-(mini?5.f:6.f);y>top+2;y-=mini?5.f:6.f)
+                p.line(left,y,left+w,y,alpha(bg,185),1);
         }
         // The held peak persists until clicked. Red is reserved for clipping,
         // even in custom themes whose main accent may be blue or green.
@@ -77,16 +80,23 @@
         addHit(MixerPeak,{mx-5,top-4,span+10,h+8},index,0,peakHelp);
         const float fy=bottom-h*(float)clamp(track.volume/1.5f,0,1);
         const Color accent=chosen?crimson:trackColor(index);
-        p.fill({fx-2,top,4,h},bg,2);
+        p.fill({fx-3,top,6,h},blend(bg,rgbColor(0x030a0e),.42f),2);
+        p.line(fx-2,top+1,fx-2,bottom-1,alpha(textColor,36));
         if(fy<bottom)p.fill({fx-1,fy,2,bottom-fy},alpha(accent,chosen?170:85));
         // A separate reference on the left marks unity on the linear fader.
         float unity=bottom-h/1.5f;
         p.line(fx-14,unity,fx-8,unity,accent,1.5f);
         if(!mini&&h>=50)p.text(L"0",{x+1,unity-6,fx-x-14,12},8,muted,false,1,false);
-        p.fill({fx-9,fy-5,18,10},bg,2);
-        p.fill({fx-8,fy-4,16,8},chosen?blend(textColor,accent,.34f):blend(textColor,muted,.25f),2);
-        p.fill({fx-7,fy-4,14,2},alpha(textColor,190),1);
-        p.line(fx-5,fy,fx+5,fy,panel,1.4f);
+        // Keep the cap clear of the title and compact controls at either extreme.
+        auto capClip=p.g.Save();
+        const float capMargin=mini?4.f:5.f;
+        p.g.SetClip(Rect{fx-10,top-capMargin,20,h+2*capMargin}.f(),CombineModeIntersect);
+        p.fill({fx-9,fy-5,18,10},rgbColor(0x080e14),2);
+        p.fill({fx-8,fy-4,16,8},rgbColor(0xc9beb0),2);
+        p.fill({fx-7,fy-4,14,2},rgbColor(0xf4eee2),1);
+        p.fill({fx-7,fy+2,14,1.5f},rgbColor(0x80776e));
+        p.line(fx-6,fy,fx+6,fy,rgbColor(0x454746),1.2f);
+        p.g.Restore(capClip);
         addHit(Volume,{fx-13,top,26,h},index,1);
         if(!mini){
             const float mid=x+sw*.5f;
@@ -120,15 +130,22 @@
     void panKnob(Painter&p,Rect r,int index){
         const auto&t=channel(index);
         const float cx=r.x+r.w/2,cy=r.y+r.h/2,radius=std::max(3.f,std::min(r.w,r.h)*.5f-2);
-        Pen base(lineColor,1.9f),arc(trackColor(index),1.9f);
+        auto knobClip=p.g.Save();
+        p.g.SetClip(r.f(),CombineModeIntersect);
+        Pen base(blend(lineColor,textColor,.16f),1.5f),arc(alpha(rgbColor(0xf0a262),200),1.5f);
         p.g.DrawArc(&base,cx-radius,cy-radius,radius*2,radius*2,135.f,270.f);
         float sweep=t.pan*135;
         if(sweep!=0)p.g.DrawArc(&arc,cx-radius,cy-radius,radius*2,radius*2,270.f+std::min(0.f,sweep),std::abs(sweep));
-        p.circle(cx,cy,std::max(1.f,radius-2),blend(raised,trackColor(index),.09f));
+        p.circle(cx,cy,std::max(1.f,radius-2),rgbColor(0x080e14));
+        if(radius>=7){
+            p.circle(cx,cy-.5f,radius-3,blend(raised,rgbColor(0x687078),.35f));
+            p.circle(cx,cy+.5f,radius-4,blend(panel,rgbColor(0x28333b),.38f));
+        }else p.circle(cx,cy,std::max(1.f,radius-3),blend(raised,textColor,.15f));
         const double a=(sweep-90)*3.141592653589793/180;
         float dx=(float)cos(a),dy=(float)sin(a);
-        p.line(cx+dx*radius*.2f,cy+dy*radius*.2f,cx+dx*(radius-1),cy+dy*(radius-1),textColor,1.45f);
-        p.line(cx,cy-radius-2,cx,cy-radius,muted);
+        p.line(cx+dx*radius*.2f,cy+dy*radius*.2f,cx+dx*(radius-1),cy+dy*(radius-1),rgbColor(0xff9a4f),1.6f);
+        if(radius>=7)p.line(cx,cy-radius-2,cx,cy-radius,alpha(textColor,180));
+        p.g.Restore(knobClip);
         addHit(Pan,r,index,2);
     }
     struct EqPreviewCache{std::array<double,32>parameters{};double rate=0;std::array<float,64>db{};};std::array<EqPreviewCache,TrackCount+1>eqPreviewCache;
@@ -168,8 +185,9 @@
             mixerButton(p,L"‹",{editorHeaderRight()-74,work.y,32,24},TrackPrev);
             mixerButton(p,L"›",{editorHeaderRight()-35,work.y,32,24},TrackNext);
         }
-        for(int c=0;c<columns+(mini?1:0);c++){bool master=c==columns-1+(mini?1:0);int index=master?MasterChannel:(mini?(int)std::floor(mixerDockScroll):trackOffset)+c;if(!master&&index>=(int)project.tracks.size())continue;auto&t=channel(index);float x=master?work.x+(columns-1)*sw:work.x+(c-(mini?(float)(mixerDockScroll-std::floor(mixerDockScroll)):0))*sw;if(mini&&!master&&(x>=work.x+work.w-sw||x+sw<=work.x))continue;size_t stripHits=hits.size();auto stripPaint=p.g.Save();if(mini&&!master)p.g.SetClip(RectF(work.x,top,work.w-sw,bottom-top),CombineModeIntersect);Rect strip{x+1,top,sw-2,bottom-top};p.g.SetClip(strip.f(),CombineModeIntersect);mixerStrips[index]=strip;smoothMixerMeter(index);bool chosen=mixerSelection.count(index);Color accent=trackColor(index);p.fill(strip,chosen?raised:master?blend(panel,crimson,.09f):panel,mini?2:5);p.fill({x+1,top,sw-2,2},accent,1);
-            if(chosen)p.fill({x+2,top+3,sw-4,19},alpha(crimson,34),4);
+        for(int c=0;c<columns+(mini?1:0);c++){bool master=c==columns-1+(mini?1:0);int index=master?MasterChannel:(mini?(int)std::floor(mixerDockScroll):trackOffset)+c;if(!master&&index>=(int)project.tracks.size())continue;auto&t=channel(index);float x=master?work.x+(columns-1)*sw:work.x+(c-(mini?(float)(mixerDockScroll-std::floor(mixerDockScroll)):0))*sw;if(mini&&!master&&(x>=work.x+work.w-sw||x+sw<=work.x))continue;size_t stripHits=hits.size();auto stripPaint=p.g.Save();if(mini&&!master)p.g.SetClip(RectF(work.x,top,work.w-sw,bottom-top),CombineModeIntersect);Rect strip{x+1,top,sw-2,bottom-top};p.g.SetClip(strip.f(),CombineModeIntersect);mixerStrips[index]=strip;smoothMixerMeter(index);bool chosen=mixerSelection.count(index);Color accent=trackColor(index);p.fill(strip,chosen?blend(raised,rgbColor(0x172636),.25f):master?blend(panel,crimson,.09f):blend(panel,rgbColor(0x102031),.18f),mini?2:5);p.line(x+2,top+3,x+2,bottom-2,alpha(textColor,32));p.line(x+sw-2,top+3,x+sw-2,bottom-2,alpha(bg,180));p.fill({x+1,top,sw-2,2},accent,1);
+            p.fill({x+2,top+3,sw-4,19},chosen?alpha(crimson,34):alpha(accent,22),4);
+            p.line(x+5,top+22,x+sw-5,top+22,alpha(accent,100));
             const auto caption=master?d(L"Master",L"Мастер"):
                 number(index+1)+L"  "+(t.vca?L"V"+number(t.vca)+L" ":L"")+pluto::wide(t.name);
             bool compact=mini&&bottom-top<96;
