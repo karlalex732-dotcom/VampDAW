@@ -2,13 +2,14 @@
 #include <windows.h>
 #include <gdiplus.h>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string>
 #include "button_icons.hpp"
 
 namespace pluto::ui {
-// Signal icons: shared, inexpensive chrome for painted and native controls.
-// Theme colours remain user-controlled; no timers, textures or blurred surfaces.
+// Shared keycaps for the Flight Deck, native controls and painted tools.
+// The panel, legends and functional colours always follow the active palette.
 struct ButtonPalette {
     COLORREF panel=RGB(22,21,29),field=RGB(30,27,37),line=RGB(47,41,54),
         text=RGB(234,225,235),muted=RGB(139,131,150),accent=RGB(215,67,98);
@@ -36,8 +37,15 @@ inline void buttonPath(Gdiplus::GraphicsPath&path,Gdiplus::RectF r,float radius)
     path.AddArc(r.GetRight()-d,r.GetBottom()-d,d,d,0,90);path.AddArc(r.X,r.GetBottom()-d,d,d,90,90);path.CloseFigure();
 }
 inline double buttonLuminance(COLORREF c){
-    auto linear=[](BYTE v){double n=v/255.;return n<=.04045?n/12.92:std::pow((n+.055)/1.055,2.4);};
-    return .2126*linear(GetRValue(c))+.7152*linear(GetGValue(c))+.0722*linear(GetBValue(c));
+    // Contrast tests are repeated for every lit switch in the mixer.
+    static const auto linear=[]{
+        std::array<double,256> result{};
+        for(size_t i=0;i<result.size();++i){
+            double n=i/255.;result[i]=n<=.04045?n/12.92:std::pow((n+.055)/1.055,2.4);
+        }
+        return result;
+    }();
+    return .2126*linear[GetRValue(c)]+.7152*linear[GetGValue(c)]+.0722*linear[GetBValue(c)];
 }
 inline bool buttonDefaultAccent(const ButtonPalette&p){return p.accent==RGB(215,67,98);}
 inline COLORREF buttonAccent(const ButtonPalette&p){return buttonDefaultAccent(p)?RGB(229,72,112):p.accent;}
@@ -68,7 +76,19 @@ inline ButtonColours buttonColours(const ButtonPalette&p,ButtonState state={}){
 }
 inline COLORREF buttonInk(const ButtonPalette&p,const ButtonState&s){
     if(!s.enabled)return buttonMix(p.panel,buttonTextInk(p),.38f);
-    if(s.selected||s.primary){auto ink=buttonStateAccent(p,s);double light=buttonLuminance(buttonColours(p,s).face);for(int n=0;n<12;n++){double i=buttonLuminance(ink);if((std::max(i,light)+.05)/(std::min(i,light)+.05)>=4.5)break;ink=buttonMix(ink,light<.35?RGB(255,255,255):RGB(0,0,0),.2f);}return ink;}
+    if(s.selected||s.primary){
+        auto ink=buttonStateAccent(p,s);
+        const double light=buttonLuminance(buttonColours(p,s).face);
+        // Black and white offer equal contrast at luminance sqrt(.05*1.05)-.05.
+        const auto limit=light<.17913?RGB(255,255,255):RGB(0,0,0);
+        for(int n=0;n<12;++n){
+            const double i=buttonLuminance(ink);
+            // Leave room for the brighter bevel above the centre of the key.
+            if((std::max(i,light)+.05)/(std::min(i,light)+.05)>=4.9)return ink;
+            ink=buttonMix(ink,limit,.2f);
+        }
+        return limit;
+    }
     return buttonTextInk(p);
 }
 // At 256 steps a cell can be only 2–5 px wide. Reuse brushes for the row and
@@ -85,18 +105,65 @@ public:
 };
 inline void drawButtonChrome(Gdiplus::Graphics&g,Gdiplus::RectF rect,const ButtonPalette&p,ButtonState state={}){
     if(rect.Width<2||rect.Height<2)return;
-    const bool compact=rect.Width<24||rect.Height<22;
-    const bool engaged=state.selected||state.primary||state.hover>.001f||state.pressed;
-    // This shared surface also serves checkboxes, previews and editor cells.
-    // Preserve their transparent idle state and avoid decorating tiny controls.
-    if(!engaged&&!state.focus)return;
+    const bool switchRole=state.tone==ButtonTone::Warning||state.tone==ButtonTone::Solo||
+        state.tone==ButtonTone::Monitor||state.tone==ButtonTone::Record||state.tone==ButtonTone::Freeze;
+    const bool compact=rect.Width<25||rect.Height<23||(switchRole&&rect.Height<28);
+    const bool engaged=state.enabled&&(state.selected||state.primary||state.hover>.001f||state.pressed);
+    // Large icon keys sit in individual wells. Wider navigation tabs share
+    // their rail. Limit the treatment to normal button heights, so previews,
+    // checkboxes, step cells and narrow channel switches can stay borderless.
+    const bool hardware=state.enabled&&!compact&&rect.Height>=27&&rect.Height<=52&&rect.Width>=28;
+    const bool key=hardware&&rect.Width<=rect.Height*1.52f&&rect.Width>=rect.Height*.77f;
+    const bool tab=hardware&&!key&&rect.Width<=rect.Height*2.15f;
+    const bool action=hardware&&!key&&!tab&&rect.Height>=30&&rect.Width<=rect.Height*18.f;
+    if(!key&&!tab&&!action&&!engaged&&!state.focus)return;
     auto colours=buttonColours(p,state);
     const bool down=state.enabled&&state.pressed;
-    // Keep the same face used by buttonInk's contrast calculation, including
-    // for custom palettes; the bevel alone conveys the pressed depth.
-    const auto face=colours.face;
+    const bool lit=state.enabled&&(state.selected||state.primary);
+    // Use the same neutral cap on both sides of the first hover frame.
+    // Switching the base colour at hover > 0 creates a visible flash.
+    const auto face=(lit||down||!(key||tab||action))?colours.face:
+        buttonMix(buttonMix(p.panel,p.field,.64f),p.text,.066f*std::clamp(state.hover,0.f,1.f));
     auto save=g.Save();g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
-    const float radius=std::min(buttonRadius(rect),compact?5.f:6.f);
+    const float radius=std::min(buttonRadius(rect),compact?4.f:key?5.f:6.f);
+    if(key||tab||action){
+        using namespace Gdiplus;
+        const auto tone=buttonStateAccent(p,state);
+        const auto dark=buttonMix(p.panel,RGB(2,5,9),.80f);
+        const auto ivory=buttonMix(p.text,RGB(247,223,194),.32f);
+        const auto copper=buttonMix(p.line,RGB(199,131,84),.64f);
+        const float amount=std::clamp(state.hover,0.f,1.f);
+        const float inset=key?2.1f:tab?1.15f:1.f;
+        const float shift=down?(key?1.15f:.65f):0.f;
+        RectF cap(rect.X+inset,rect.Y+inset+shift,rect.Width-2*inset,rect.Height-2*inset-(key?1.6f:.7f));
+        GraphicsPath outline;buttonPath(outline,cap,radius-1.f);
+        // A wide stroke behind the cap gives depth without a second path.
+        // All strokes stay within the hit rectangle on both GDI+ and Quartz.
+        Pen socket(buttonColor(dark),key?3.8f:1.9f);
+        g.DrawPath(&socket,&outline);
+        auto top=buttonMix(face,lit?tone:ivory,down?.015f:lit?.10f:key?.115f:tab?.064f:.085f);
+        auto bottom=buttonMix(face,dark,down?.07f:key?.48f:tab?.25f:.31f);
+        if(down)std::swap(top,bottom);
+        LinearGradientBrush surface(PointF(0.f,cap.Y-.6f),PointF(0.f,cap.GetBottom()+.6f),
+            buttonColor(top),buttonColor(bottom));
+        g.FillPath(&surface,&outline);
+        auto neutral=buttonMix(face,ivory,key?.27f:tab?.115f:.19f);
+        auto edge=buttonMix(neutral,tone,lit?.75f:amount*.60f);
+        Pen rim(buttonColor(edge),1.f);g.DrawPath(&rim,&outline);
+        const float x=cap.X+radius-1.f,right=cap.GetRight()-radius+1.f;
+        Pen highlight(buttonColor(down?dark:lit?tone:ivory,down?190:key?120:tab?48:76));
+        g.DrawLine(&highlight,x,cap.Y+1.1f,right,cap.Y+1.1f);
+        if(key||lit||down){
+            Pen lip(buttonColor(lit?tone:down?ivory:copper,down?122:lit?221:179),key?1.25f:1.f);
+            float y=cap.GetBottom()+(key&&!down?1.1f:0.f);
+            g.DrawLine(&lip,x,y,right,y);
+        }
+        if(state.focus){
+            Pen focus(buttonColor(buttonInk(p,state),224),1.5f);
+            g.DrawPath(&focus,&outline);
+        }
+        g.Restore(save);return;
+    }
     Gdiplus::GraphicsPath outer;
     buttonPath(outer,{rect.X+.5f,rect.Y+.5f,rect.Width-1.f,rect.Height-1.f},radius);
     if(engaged){Gdiplus::SolidBrush fill(buttonColor(face));g.FillPath(&fill,&outer);}

@@ -335,7 +335,8 @@ struct App{
         const auto play=transportPlayButton();
         const float y=play.y,h=play.h,center=y+h*.5f;
         headerHitOffset=lift;
-        p.fill({0,0,width,barHeight},panel);
+        orbitFinish(p,{0,0,width,barHeight},0,blend(panel,muted,.14f),blend(bg,panel,.57f),3);
+        orbitFastener(p,7,8,.95f);orbitFastener(p,width-7,8,-.85f);
         if(uiTheme==3){
             float span=std::min(370.f,width-1060.f);
             if(auroraLimb&&span>=140&&!transportCompact){
@@ -366,10 +367,12 @@ struct App{
         auto rail=[&](float x,float w,bool display=false){
             Rect outer{x,lcdTop,w,readoutHeight};
             Color copper=blend(rgbColor(0xca9368),lineColor,.63f);
-            p.fill(outer,blend(lineColor,copper,.78f),8);
-            p.fill({x+1,lcdTop+1,w-2,readoutHeight-2},blend(bg,rgbColor(0x010509),.51f),7);
-            p.fill({x+3,lcdTop+3,w-6,readoutHeight-6},display?blend(bg,rgbColor(0x031c1b),.52f):blend(bg,panel,.56f),6);
-            p.line(x+10,lcdTop+1,x+w-10,lcdTop+1,alpha(textColor,76));
+            orbitFinish(p,outer,8,blend(textColor,lineColor,.46f),blend(copper,rgbColor(0x8c522c),.46f));
+            p.fill({x+1,lcdTop+1,w-2,readoutHeight-2},rgbColor(0x03070b),7);
+            Rect inner{x+3,lcdTop+3,w-6,readoutHeight-6};
+            orbitFinish(p,inner,6,display?blend(bg,rgbColor(0x092e2b),.58f):blend(raised,muted,.16f),display?rgbColor(0x030f12):blend(bg,panel,.53f),5);
+            p.line(x+10,lcdTop+3,x+w-10,lcdTop+3,alpha(textColor,72));
+            p.line(x+10,lcdTop+readoutHeight-3,x+w-10,lcdTop+readoutHeight-3,alpha(copper,140));
         };
         orbitBrand(p,center);
         rail(rackX,rackWidth);rail(lcdX,lcdWidth,true);rail(playbackX,playbackWidth);
@@ -841,7 +844,7 @@ if(a->desiredAudio.rfind(L"asio:",0)==0&&a->engine.state==1)a->engine.requestAsi
     }
     int run(HINSTANCE instance,const fs::path&initial={}){if(paths.installed){installedMutex=CreateMutexW(nullptr,FALSE,L"Local\\Pluto.Alpha.Installed");if(!installedMutex)throw std::runtime_error("Cannot create installed application mutex");if(GetLastError()==ERROR_ALREADY_EXISTS){MessageBoxW(nullptr,L"Pluto уже запущена. Переключитесь в открытое окно программы.",L"Pluto",MB_OK);return 0;}}paths.prepare();GdiplusStartupInput input;GdiplusStartup(&gdipToken,&input,nullptr);loadDracula();paintResources.planet=draculaPortrait.get();loadSettings();applyTheme();if(!soundRootsConfigured)soundRoots.push_back(root/L"User Sounds");fs::create_directories(root/L"User Sounds");fs::create_directories(root/L"User Plugins");if(!pluginRootsConfigured)pluginRoots.push_back(root/L"User Plugins");settingsStore.initialize(settingsJson());loadCachedPluginCatalog();
         WNDCLASSEXW cls{sizeof cls};cls.style=CS_DBLCLKS;cls.lpfnWndProc=windowProc;cls.hInstance=instance;cls.hCursor=LoadCursorW(nullptr,IDC_ARROW);cls.lpszClassName=L"Pluto.Main";cls.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(101));cls.hIconSm=cls.hIcon;RegisterClassExW(&cls);
-        window=CreateWindowExW(WS_EX_ACCEPTFILES,cls.lpszClassName,L"Pluto — Untitled / Alpha 0.6.0 · 609",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,1480,900,nullptr,nullptr,instance,this);
+        window=CreateWindowExW(WS_EX_ACCEPTFILES,cls.lpszClassName,L"Pluto — Untitled / Alpha 0.6.0 · 610",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,1480,900,nullptr,nullptr,instance,this);
         if(!window)throw std::runtime_error("Cannot create the Pluto window");
         BOOL dark=TRUE;DwmSetWindowAttribute(window,20,&dark,sizeof dark);COLORREF caption=RGB(22,21,29);DwmSetWindowAttribute(window,35,&caption,sizeof caption);scale=GetDpiForWindow(window)/96.f;
         engine.hostWindow=window;startupLoading=true;introTime=GetTickCount64();

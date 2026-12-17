@@ -40,19 +40,29 @@ COLORREF buttonFx(NativeEffect&fx,HDC dc,RECT rect,bool selected=false,bool prim
 }
 struct LayoutFx {
     int w,h,cols,row,header,rows,count,displayHeight;
+    bool compressor=false;
     LayoutFx(HWND window,double scale,int kind){
         RECT r;GetClientRect(window,&r);w=r.right;h=r.bottom;
         count=(int)nativeSpecs()[kind].parameters.size();
-        displayHeight=(int)clamp(h*(kind==29||kind==31?.36:.246),90,kind==29||kind==31?200:156);
-        header=kind==0?124:displayHeight+102;
+        compressor=kind>=3&&kind<=5&&count==9&&w>=820&&h>=440;
+        displayHeight=(int)clamp(h*(kind==29||kind==31?.36:.315),92,kind==29||kind==31?200:183);
+        header=kind==0?124:displayHeight+(compressor?74:102);
         const int cap=(int)clamp((w-32)/(132*scale),1,7);
-        rows=std::max(1,(count+cap-1)/cap);
-        cols=(count+rows-1)/rows;
-        row=(int)clamp((h-header-40)/double(rows),110,207);
+        rows=compressor?1:std::max(1,(count+cap-1)/cap);
+        cols=compressor?6:(count+rows-1)/rows;
+        row=(int)clamp((h-header-(compressor?91:40))/double(rows),110,compressor?231:207);
     }
+    int page()const{return std::max(1,h-header-(compressor?91:40));}
+    int content()const{return rows*row;}
     RECT rect(int index,int scroll)const{
-        int line=index/cols,n=std::min(cols,count-line*cols),pos=index%cols;
-        const int cell=std::min(247,(w-32)/std::max(1,n)),start=(w-n*cell)/2,top=header+row*line-scroll+std::max(0,(h-header-40-row*rows)/2);
+        if(compressor&&index>=4&&index<=6){
+            int item=index==5?0:index==4?1:2;
+            int span=(w-280)/3,x=25+item*span;
+            return {x,h-81,x+span-12,h-39};
+        }
+        if(compressor&&index>=7)index-=3;
+        int line=index/cols,n=compressor?6:std::min(cols,count-line*cols),pos=index%cols;
+        const int cell=std::min(247,(w-32)/std::max(1,n)),start=(w-n*cell)/2,top=header+row*line-scroll+std::max(0,(page()-row*rows)/2);
         return {start+pos*cell+1,top+1,start+(pos+1)*cell-1,top+row-3};
     }
 };
@@ -110,8 +120,9 @@ void NativeEffect::paint(){
 #endif
     const int w=layout.w,h=layout.h;
     fillFx(dc,{0,0,w,h},RGB(5,9,15));
-    deckPlate(dc,{1,1,w-1,h-1},deckMix(panelColor,ink,.055f),background,deckMix(ui::nativePalette.line,deckCopper,.54f),10);
+    deckPlate(dc,{1,1,w-1,h-1},deckMix(deckMix(panelColor,deckIvory,.10f),RGB(24,27,32),.40f),deckMix(background,RGB(7,12,16),.52f),deckMix(ui::nativePalette.line,deckCopper,.76f),10);
     deckPlate(dc,{5,5,w-5,64},deckMix(panelColor,ink,.095f),background,deckMix(background,ink,.16f),7);
+    flightEnamel(dc,w,h);
     for(float x:{14.f,w-14.f})for(float y:{14.f,h-15.f})deckScrew(dc,x,y);
     auto font=CreateFontW(17,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);
     auto titleFont=CreateFontW(w>700?26:w>550?20:16,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);
@@ -121,7 +132,7 @@ void NativeEffect::paint(){
         textFx(dc,L"PLUTO",{67,10,164,58},deckIvory);
         fillFx(dc,{165,21,166,49},deckCopper);
     }
-    textFx(dc,wide(spec().name),{w>700?184:66,10,w-260,58},ink);SelectObject(dc,font);
+    SetTextColor(dc,ink);SetBkMode(dc,TRANSPARENT);RECT titleRect{w>700?184:66,10,w-260,58};DrawTextW(dc,wide(spec().name).c_str(),-1,&titleRect,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS);SelectObject(dc,font);
     const wchar_t*buttons[]={activeB?L"B":L"A",activeB?L"B → A":L"A → B",L"Preset ▾"};
     int widths[]={53,88,100};int x=w-255;
     for(int i=0;i<3;i++){
@@ -135,7 +146,11 @@ void NativeEffect::paint(){
         double v=i==0?input:i==1?output:reduction.load();
         auto value=v< -110?std::wstring(L"−∞"):numberFx(v);
         RECT r{16+i*split,65,(i+1)*split-16,89};
-        textFx(dc,std::wstring(i==0?L"IN   ":i==1?L"OUT   ":L"GR   ")+value+L" dB",r,i==2?deckIvory:v>0?deckOrange:accent,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+        if(layout.compressor)r={w-263+80*i,h-76,w-184+80*i,h-43};
+        if(layout.compressor){
+            deckPlate(dc,r,RGB(2,10,14),RGB(9,24,27),deckMix(panelColor,deckIvory,.31f),4);
+            textFx(dc,std::wstring(i==0?L"I ":i==1?L"O ":L"GR ")+value,r,i==2?deckIvory:accent,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+        }else textFx(dc,std::wstring(i==0?L"IN   ":i==1?L"OUT   ":L"GR   ")+value+L" dB",r,i==2?deckIvory:v>0?deckOrange:accent,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
     }
     if(kind==0){
         deckPlate(dc,{18,92,w-18,116},RGB(4,11,15),RGB(8,28,32),ui::nativePalette.line,5);
@@ -145,7 +160,8 @@ void NativeEffect::paint(){
         }
         paintEqualizer(*this,dc,w,h);
     }else{
-        RECT screen{13,89,w-13,layout.header-7};
+        RECT screen{13,layout.compressor?69:89,w-13,layout.header-7};
+        if(layout.compressor)fillFx(dc,{15,h-89,w-15,h-88},deckMix(panelColor,deckCopper,.7f));
         if(kind==29||kind==31)orbitScopePanel(*this,dc,screen);else deckMonitor(*this,dc,screen);
         int saved=SaveDC(dc);IntersectClipRect(dc,0,layout.header,w,h-35);
         for(int i=0;i<layout.count;i++){
@@ -180,7 +196,7 @@ LRESULT CALLBACK NativeEffect::windowProc(HWND h,UINT message,WPARAM w,LPARAM l)
     if(message==WM_TIMER&&self->hoverGlow.target>0){POINT point;GetCursorPos(&point);ScreenToClient(h,&point);RECT client;GetClientRect(h,&client);if(!PtInRect(&client,point))fxHoverInput(*self,WM_MOUSELEAVE,0);}
 #endif
     if(self->kind==46)return assistantWindowProc(*self,h,message,w,l);
-    auto refresh=[&]{if(self->kind==0){ShowScrollBar(h,SB_VERT,FALSE);InvalidateRect(h,nullptr,FALSE);return;}LayoutFx z(h,self->zoom,self->kind);SCROLLINFO si{sizeof si,SIF_RANGE|SIF_PAGE|SIF_POS};si.nMin=0;si.nMax=(int)((self->spec().parameters.size()+z.cols-1)/z.cols)*z.row;si.nPage=std::max(1,z.h-z.header-40);self->scroll=(int)clamp(self->scroll,0,std::max(0,si.nMax-(int)si.nPage));si.nPos=self->scroll;SetScrollInfo(h,SB_VERT,&si,TRUE);InvalidateRect(h,nullptr,FALSE);};
+    auto refresh=[&]{if(self->kind==0){ShowScrollBar(h,SB_VERT,FALSE);InvalidateRect(h,nullptr,FALSE);return;}LayoutFx z(h,self->zoom,self->kind);SCROLLINFO si{sizeof si,SIF_RANGE|SIF_PAGE|SIF_POS};si.nMin=0;si.nMax=z.content()-1;si.nPage=z.page();self->scroll=(int)clamp(self->scroll,0,std::max(0,si.nMax+1-(int)si.nPage));si.nPos=self->scroll;SetScrollInfo(h,SB_VERT,&si,TRUE);InvalidateRect(h,nullptr,FALSE);};
     auto hit=[&](int x,int y){if(self->kind==0){RECT r;GetClientRect(h,&r);return eqParameterAt(*self,EqLayout(r.right,r.bottom),x,y);}LayoutFx z(h,self->zoom,self->kind);if(y<z.header||y>z.h-35)return -1;for(size_t i=0;i<self->spec().parameters.size();i++){auto rect=z.rect((int)i,self->scroll);POINT point{x,y};if(PtInRect(&rect,point))return(int)i;}return -1;};
     bool undoKey=w=='Z'||w==L'я'||w==L'Я',redoKey=w=='Y'||w==L'н'||w==L'Н';
     if(message==WM_KEYDOWN&&(GetKeyState(VK_CONTROL)&0x8000)&&(undoKey||redoKey)){bool redo=redoKey||(GetKeyState(VK_SHIFT)&0x8000);auto&from=redo?self->editorRedo:self->editorUndo;auto&to=redo?self->editorUndo:self->editorRedo;auto current=self->state();while(!from.empty()&&from.back()==current)from.pop_back();if(!from.empty()){to.push_back(std::move(current));auto state=from.back();from.pop_back();self->restore(state);self->edited=true;refresh();}return 0;}
@@ -218,5 +234,5 @@ LRESULT CALLBACK NativeEffect::windowProc(HWND h,UINT message,WPARAM w,LPARAM l)
         case WM_CAPTURECHANGED:self->drag=-1;return 0;
     }return DefWindowProcW(h,message,w,l);
 }
-void NativeEffect::editor(HWND parent){if(window){ShowWindow(window,SW_SHOW);SetForegroundWindow(window);return;}static bool registered=false;if(!registered){WNDCLASSW c{};c.style=CS_DBLCLKS;c.lpfnWndProc=windowProc;c.hInstance=pluginUiModule();c.lpszClassName=nativeEffectClass;c.hCursor=LoadCursorW(nullptr,IDC_ARROW);RegisterClassW(&c);registered=true;}auto title=wide(spec().name)+L" — Pluto";window=CreateWindowExW(0,nativeEffectClass,title.c_str(),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN|(kind==0||kind==46?0:WS_VSCROLL),CW_USEDEFAULT,CW_USEDEFAULT,1000,kind==0?740:kind==46?760:spec().parameters.size()>7?636:518,parent,nullptr,pluginUiModule(),this);if(window){ui::watchHoverWindow(window);ui::styleNativePanel(window);installPanelEscape(window);BOOL dark=TRUE;DwmSetWindowAttribute(window,20,&dark,sizeof dark);SetTimer(window,1,kind==0?16:33,nullptr);ShowWindow(window,SW_SHOW);}}
+void NativeEffect::editor(HWND parent){if(window){ShowWindow(window,SW_SHOW);SetForegroundWindow(window);return;}static bool registered=false;if(!registered){WNDCLASSW c{};c.style=CS_DBLCLKS;c.lpfnWndProc=windowProc;c.hInstance=pluginUiModule();c.lpszClassName=nativeEffectClass;c.hCursor=LoadCursorW(nullptr,IDC_ARROW);RegisterClassW(&c);registered=true;}auto title=wide(spec().name)+L" — Pluto";window=CreateWindowExW(0,nativeEffectClass,title.c_str(),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN|(kind==0||kind==46?0:WS_VSCROLL),CW_USEDEFAULT,CW_USEDEFAULT,1000,kind==0?740:kind==46?760:kind>=3&&kind<=5?585:spec().parameters.size()>7?636:518,parent,nullptr,pluginUiModule(),this);if(window){ui::watchHoverWindow(window);ui::styleNativePanel(window);installPanelEscape(window);BOOL dark=TRUE;DwmSetWindowAttribute(window,20,&dark,sizeof dark);SetTimer(window,1,kind==0?16:33,nullptr);ShowWindow(window,SW_SHOW);}}
 }

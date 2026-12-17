@@ -45,12 +45,20 @@
         const float peak=mixerPeakHold[index],peakDb=mixerDb(peak);
         const Color clip=mixerSignalColor(0);
         auto yAt=[&](float db){return bottom-h*mixerMeterPosition(db);};
+        // A restrained halo follows each smoothed meter below the warning range.
+        for(int ch=0;ch<(mono?1:2);ch++){
+            const float glowDb=mono?std::max(meter[0],meter[1]):meter[ch];
+            const float glowTop=yAt(std::min(glowDb,-6.f));
+            const float glowLeft=mx+ch*(lane+2),glowWidth=mono?span:lane;
+            if(glowDb> -60.f&&glowTop<bottom)
+                p.fill({glowLeft-.75f,glowTop,glowWidth+1.5f,bottom-glowTop},alpha(rgbColor(0x49e5cc),34));
+        }
         float previous=top-16;
         for(float db:{0.f,-6.f,-12.f,-18.f,-24.f,-36.f,-48.f}){
             const float y=yAt(db);
             if(y-previous<(mini?7:12)||y>bottom-4)continue;
             previous=y;
-            p.line(mx-4,y,mx-1,y,db==0?textColor:alpha(muted,170));
+            p.line(mx-4,y,mx-1,y,db==0?textColor:blend(muted,textColor,.28f));
             if(!mini&&mx-fx>=33)
                 p.text(number(db),{fx+10,y-6,mx-fx-16,12},9,db==0?textColor:muted,false,2,false);
         }
@@ -61,7 +69,11 @@
             float start=bottom;
             for(float upper:{-6.f,0.f,4.f}){
                 const float end=yAt(std::min(db,upper));
-                if(end<start)p.fill({left,end,w,start-end},mixerSignalColor(upper-1.f));
+                if(end<start){
+                    p.fill({left,end,w,start-end},mixerSignalColor(upper-1.f));
+                    if(upper<0&&start-end>2.f)
+                        p.fill({left+.5f,end+.5f,std::max(0.f,w-1.f),std::max(0.f,start-end-1.f)},alpha(rgbColor(0xb7fff2),55));
+                }
                 if(db<=upper)break;
                 start=end;
             }
@@ -95,6 +107,8 @@
         p.fill({fx-8,fy-4,16,8},rgbColor(0xc9beb0),2);
         p.fill({fx-7,fy-4,14,2},rgbColor(0xf4eee2),1);
         p.fill({fx-7,fy+2,14,1.5f},rgbColor(0x80776e));
+        p.line(fx-7,fy-2,fx-7,fy+2,alpha(rgbColor(0xffffff),110));
+        p.line(fx+7,fy-2,fx+7,fy+2,alpha(rgbColor(0x343b3e),155));
         p.line(fx-6,fy,fx+6,fy,rgbColor(0x454746),1.2f);
         p.g.Restore(capClip);
         addHit(Volume,{fx-13,top,26,h},index,1);
@@ -140,6 +154,7 @@
         if(radius>=7){
             p.circle(cx,cy-.5f,radius-3,blend(raised,rgbColor(0x687078),.35f));
             p.circle(cx,cy+.5f,radius-4,blend(panel,rgbColor(0x28333b),.38f));
+            p.line(cx-radius*.35f,cy-radius*.48f,cx+radius*.25f,cy-radius*.48f,alpha(textColor,65));
         }else p.circle(cx,cy,std::max(1.f,radius-3),blend(raised,textColor,.15f));
         const double a=(sweep-90)*3.141592653589793/180;
         float dx=(float)cos(a),dy=(float)sin(a);
@@ -163,6 +178,7 @@
         const float routeHeight=78.f;
         float top=mini?mixerDockTop():work.y+64,bottom=mini?height-48:height-67-routeHeight;
         int columns=std::clamp(int(work.w/(mini?65:78)),2,40);
+        if(mini)columns=std::min(columns,std::max({2,(int)project.tracks.size()+1,(int)std::ceil(work.w/139.f)}));
         mixerPageTracks=columns-1;
         float sw=work.w/columns;
         if(!mini)trackOffset=std::min(trackOffset,std::max(0,(int)project.tracks.size()-mixerPageTracks));
@@ -186,6 +202,7 @@
             mixerButton(p,L"›",{editorHeaderRight()-35,work.y,32,24},TrackNext);
         }
         for(int c=0;c<columns+(mini?1:0);c++){bool master=c==columns-1+(mini?1:0);int index=master?MasterChannel:(mini?(int)std::floor(mixerDockScroll):trackOffset)+c;if(!master&&index>=(int)project.tracks.size())continue;auto&t=channel(index);float x=master?work.x+(columns-1)*sw:work.x+(c-(mini?(float)(mixerDockScroll-std::floor(mixerDockScroll)):0))*sw;if(mini&&!master&&(x>=work.x+work.w-sw||x+sw<=work.x))continue;size_t stripHits=hits.size();auto stripPaint=p.g.Save();if(mini&&!master)p.g.SetClip(RectF(work.x,top,work.w-sw,bottom-top),CombineModeIntersect);Rect strip{x+1,top,sw-2,bottom-top};p.g.SetClip(strip.f(),CombineModeIntersect);mixerStrips[index]=strip;smoothMixerMeter(index);bool chosen=mixerSelection.count(index);Color accent=trackColor(index);p.fill(strip,chosen?blend(raised,rgbColor(0x172636),.25f):master?blend(panel,crimson,.09f):blend(panel,rgbColor(0x102031),.18f),mini?2:5);p.line(x+2,top+3,x+2,bottom-2,alpha(textColor,32));p.line(x+sw-2,top+3,x+sw-2,bottom-2,alpha(bg,180));p.fill({x+1,top,sw-2,2},accent,1);
+            p.line(x+4,bottom-1,x+sw-4,bottom-1,alpha(blend(textColor,rgbColor(0xa6a196),.35f),65));
             p.fill({x+2,top+3,sw-4,19},chosen?alpha(crimson,34):alpha(accent,22),4);
             p.line(x+5,top+22,x+sw-5,top+22,alpha(accent,100));
             const auto caption=master?d(L"Master",L"Мастер"):

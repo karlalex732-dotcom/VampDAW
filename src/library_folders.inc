@@ -13,7 +13,7 @@
         float column=(w-20)/2;folderVisible=6;
         for(int kind=0;kind<2;kind++){
             auto&roots=kind?pluginRoots:soundRoots;if(folderSelected[kind]>=(int)roots.size())folderSelected[kind]=(int)roots.size()-1;if(folderSelected[kind]<0&&!roots.empty())folderSelected[kind]=0;float xx=x+kind*(column+20);
-            p.text(kind?d(L"User Plugins",L"Плагины пользователя"):d(L"User Sounds",L"Звуки пользователя"),{xx,y,column-80,28},15,textColor,true);
+            p.text(kind?d(L"Your Plugins",L"Твои плагины"):d(L"Your Sounds",L"Твои звуки"),{xx,y,column-80,28},15,textColor,true);
             p.text(number(roots.size()),{xx+column-75,y,32,28},11,muted,false,2,false);
             button(p,L"+",{xx+column-34,y,34,27},kind?AddPluginFolder:AddSoundFolder);
             folderScroll[kind]=(int)clamp(folderScroll[kind],0,std::max(0,(int)roots.size()-folderVisible));

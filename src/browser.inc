@@ -181,7 +181,7 @@
 #endif
         const float x=22,w=panelWidth-32,right=x+w;
         const float step=(w+4)/count;
-        p.text(ui::translate(tabs[std::clamp(browserTab,0,count-1)]),{x,146,w-53,22},12,textColor,true,0,false);
+        p.text(ui::translate(tabs[std::clamp(browserTab,0,count-1)]),{x+7,146,w-60,22},12,textColor,true,0,false);
         for(int i=0;i<count;i++)button(p,tabs[i],{x+i*step,175.f,step-4,30},BrowserTab,i==browserTab,i);
         float y=214;
         if(browserTab==3){projectTree(p,panelWidth,y);return;}

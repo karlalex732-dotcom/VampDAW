@@ -1,62 +1,185 @@
-// The CRT retains visual samples on the UI thread, never the audio callback.
+// Visible history and autoscaling are local to the editor. The DSP publishes
+// a single input peak, output peak and gain reduction for each block.
 void deckMonitor(NativeEffect&fx,HDC dc,RECT r){
     using namespace Gdiplus;
-    const int w=r.right-r.left,h=r.bottom-r.top;if(w<250||h<64)return;
-    const COLORREF mint=deckMix(accent,RGB(106,255,194),.32f);
-    deckPlate(dc,r,deckMix(panelColor,ink,.145f),background,deckMix(deckCopper,background,.49f),10);
-    for(float x:{r.left+10.f,r.right-10.f})for(float y:{r.top+10.f,r.bottom-10.f})deckScrew(dc,x,y);
-    RECT tube{r.left+18,r.top+8,r.right-18,r.bottom-8};
-    deckPlate(dc,tube,RGB(3,10,16),RGB(7,28,30),RGB(4,8,14),13);
-    int left=tube.left+39,right=tube.right-(w>620?128:85),top=tube.top+23,bottom=tube.bottom-9;
-    if(bottom-top<20)return;
+    const int w=r.right-r.left,h=r.bottom-r.top;
+    if(w<250||h<64)return;
     const bool gr=fx.kind==1||(fx.kind>=3&&fx.kind<=9)||fx.kind==30||fx.kind==37||fx.kind==38||fx.kind==45;
-    const float db=20.f*std::log10(std::max(.0001f,fx.outputPeak.load()));
-    const float input=20.f*std::log10(std::max(.0001f,fx.inputPeak.load()));
-    auto time=GetTickCount64();
-    if(time-fx.deckSampleTime>=30||!fx.deckSamples){
-        if(fx.deckSamples&&fx.deckSampleTime&&time-fx.deckSampleTime>1000)fx.deckSamples=0;
-        fx.deckTrace[fx.deckSamples%fx.deckTrace.size()]=gr?-std::abs(fx.reduction.load()):db;
-        ++fx.deckSamples;fx.deckSampleTime=time;
+    auto peakDb=[](float sample){return 20.f*std::log10(std::max(.000001f,std::isfinite(sample)?sample:0.f));};
+    const float input=peakDb(fx.inputPeak.load(std::memory_order_relaxed));
+    const float output=peakDb(fx.outputPeak.load(std::memory_order_relaxed));
+    const auto now=GetTickCount64();
+    if(now-fx.deckSampleTime>=30||!fx.deckSamples){
+        if(fx.deckSamples&&fx.deckSampleTime&&now-fx.deckSampleTime>1000)fx.deckSamples=0;
+        const float value=gr?-std::abs(fx.reduction.load(std::memory_order_relaxed)):output;
+        fx.deckTrace[fx.deckSamples%fx.deckTrace.size()]=std::isfinite(value)?value:0.f;
+        ++fx.deckSamples;fx.deckSampleTime=now;
     }
-    const int dbSpan=gr?24:60;
-    const int lines=h>=113?4:2;
-    const float dy=(bottom-top-2)/float(dbSpan);
+    const size_t count=std::min(fx.deckSamples,fx.deckTrace.size());
+    const size_t start=fx.deckSamples-count;
+    auto at=[&](size_t i){return fx.deckTrace[(start+i)%fx.deckTrace.size()];};
+    // Keep the entire visible GR history on one scale. Use fixed range steps
+    // so small fluctuations in the signal do not stretch the display.
+    float maximum=0.f;
+    if(gr)for(size_t i=0;i<count;++i)maximum=std::max(maximum,-at(i));
+    float span=60.f;
+    if(gr){
+        span=120.f;
+        for(float range:{.4f,.8f,1.2f,2.f,4.f,6.f,12.f,24.f,36.f,48.f,60.f,96.f}){
+            if(maximum<=range*.94f){span=range;break;}
+        }
+    }
+
+    const bool compact=h<110,narrow=w<505,tiny=w<350;
+    const float X=narrow?16.f:23.f,Y=h<85?5.f:compact?7.f:10.f;
+    const float spacing=compact?17.f:22.f;
+    const float y1=Y+spacing+(compact?4.f:7.f),y2=h-Y-(h<85?9.f:compact?11.f:15.f);
+    const float x1=X+(narrow?39.f:54.f),divider=w-X-(tiny?65.f:narrow?96.f:127.f);
+    const float x2=divider-(narrow?8.f:15.f);
+    if(y2<=y1||x2<=x1)return;
+    const COLORREF mint=deckMix(RGB(109,255,208),accent,.19f);
+    const COLORREF marks=deckMix(RGB(219,232,223),mint,.13f);
+    const COLORREF steel=deckMix(RGB(44,59,76),panelColor,.32f);
+    const COLORREF black=RGB(3,8,12),glass=RGB(3,14,18);
+    // Warm copper rim, satin machined plate and a recessed, rounded CRT lip.
+    auto rim=[&](int dx,int dy,COLORREF hi,COLORREF lo,COLORREF edge,float radius){
+        deckPlate(dc,{r.left+dx,r.top+dy,r.right-dx,r.bottom-dy},hi,lo,edge,radius);
+    };
+    rim(0,0,RGB(115,132,147),RGB(18,25,32),deckMix(deckCopper,black,.18f),13.f);
+    rim(2,2,deckMix(steel,ink,.05f),RGB(18,30,44),RGB(8,15,24),11.f);
+    const float radius=compact?16.f:std::min(32.f,h*.195f);
+    rim(int(X)-3,int(Y)-2,RGB(8,14,18),RGB(109,126,140),RGB(5,9,13),radius+4);
+    rim(int(X)-1,int(Y),RGB(7,12,17),RGB(12,21,26),RGB(93,111,125),radius+2);
+    rim(int(X)+1,int(Y)+2,black,glass,RGB(1,6,10),radius);
+    float screwX=narrow?8.f:11.f,screwY=compact?11.f:17.f;
+    for(float x:{r.left+screwX,r.right-screwX})for(float y:{r.top+screwY,r.bottom-screwY})deckScrew(dc,x,y);
+
+    Graphics g(dc);
+    g.TranslateTransform(float(r.left),float(r.top));
+    g.SetClip(RectF(0.f,0.f,float(w),float(h)),CombineModeIntersect);
+    g.SetSmoothingMode(SmoothingModeAntiAlias);
+    g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+    auto label=ui::makeInterfaceFont(compact||narrow?10.f:13.f,true);
+    auto scale=ui::makeInterfaceFont(compact||narrow?10.f:12.f,false);
+    StringFormat format(StringFormat::GenericTypographic());
+    format.SetFormatFlags(StringFormatFlagsNoWrap);
+    format.SetLineAlignment(StringAlignmentCenter);
+    format.SetTrimming(StringTrimmingNone);
+    auto text=[&](const std::wstring&s,float x,float y,float width,float height,COLORREF color,bool bold,int align){
+        if(width<=1)return;
+        format.SetAlignment(align<0?StringAlignmentNear:align>0?StringAlignmentFar:StringAlignmentCenter);
+        SolidBrush face(ui::buttonColor(color));
+        g.DrawString(s.c_str(),-1,bold?label.get():scale.get(),RectF(x,y,width,height),&format,&face);
+    };
+    // Top reflection and a soft phosphor wash behind the graph. The glass
+    // texture is fixed in device pixels and never depends on the audio rate.
     {
-        Graphics g(dc);
-        Pen grid(ui::buttonColor(mint,38),.75f),line(ui::buttonColor(mint,81),.85f),scan(ui::buttonColor(mint,9),1);
-        for(int i=1;i<40;i++){float x=left+(right-left)*i/40.f;g.DrawLine(&grid,x,(float)top,x,(float)bottom);}
-        for(int y=top;y<bottom;y+=3)g.DrawLine(&scan,(float)left,(float)y,(float)right,(float)y);
-        for(int i=0;i<=lines;i++){float y=top+(bottom-top)*i/float(lines);g.DrawLine(&line,(float)left,y,(float)right,y);}
-        size_t count=std::min(fx.deckSamples,fx.deckTrace.size());
-        std::array<PointF,192> points{};
+        const float y=Y+4.f,x=X+6.f,right=w-X-6.f;
+        GraphicsPath reflection;
+        reflection.AddBezier(x,y+radius*.67f,x+4.f,y,x+radius*.5f,y,x+radius,y);
+        reflection.AddLine(x+radius,y,right-radius,y);
+        reflection.AddBezier(right-radius,y,right-4.f,y,right,y+radius*.46f,right,y+radius*.68f);
+        reflection.AddLine(right,y+radius*.68f,x,y+radius*.67f);
+        reflection.CloseFigure();
+        LinearGradientBrush gloss(PointF(0.f,y),PointF(0.f,y+radius*.64f),
+            ui::buttonColor(RGB(153,195,205),40),ui::buttonColor(mint,0));
+        g.FillPath(&gloss,&reflection);
+        LinearGradientBrush bed(PointF(x1,y1-1.f),PointF(x1,y2+1.f),ui::buttonColor(mint,17),ui::buttonColor(mint,4));
+        g.FillRectangle(&bed,x1,y1,x2-x1,y2-y1);
+        Pen rimLight(ui::buttonColor(RGB(188,216,218),69),.85f);
+        g.DrawLine(&rimLight,x+radius,y+.5f,right-radius,y+.5f);
+        g.DrawLine(&rimLight,x+radius,h-Y-3.f,right-radius,h-Y-3.f);
+    }
+    Pen grid(ui::buttonColor(mint,35),.8f),major(ui::buttonColor(mint,76),.9f);
+    Pen scan(ui::buttonColor(mint,10),.7f),tick(ui::buttonColor(marks,195),1.f);
+    const int lines=y2-y1>=65.f?4:y2-y1>=32?2:1;
+    const int cells=std::clamp(int((x2-x1)/85.f),2,12)*5;
+    for(int i=1;i<=cells;i++){
+        float x=x1+(x2-x1)*i/cells;
+        g.DrawLine(i%5?&grid:&major,x,y1,x,y2);
+    }
+    for(float y=y1+2.f;y<y2;y+=3.f)g.DrawLine(&scan,x1,y,x2,y);
+    g.DrawLine(&tick,x1-1.f,y1,x1-1.f,y2);
+    for(int k=0;k<=lines*2;k++){
+        float y=y1+(y2-y1)*k/(2*lines);
+        g.DrawLine(k%2?&grid:&major,x1,y,x2,y);
+        if(k%2)continue;
+        float value=-span*k/(2*lines);
+        g.DrawLine(&tick,x1-6.f,y,x1-1.f,y);
+        const int precision=std::abs(value-std::round(value))<1e-4f?0:1;
+        text(k==0?L"0":numberFx(value,precision),X+3.f,y-8.f,x1-X-12.f,16.f,marks,false,1);
+    }
+    const float titleY=Y+3.f,titleH=spacing;
+    bool showAuto=gr&&x2-x1>260;
+    text(gr?(tiny?L"GR · dB":ui::language?L"ПОДАВЛЕНИЕ  ·  dB":L"GAIN REDUCTION  ·  dB")
+           :(tiny?L"OUT · dBFS":ui::language?L"УРОВЕНЬ  ·  dBFS":L"OUTPUT  ·  dBFS"),
+         x1,titleY,x2-x1-(showAuto?103.f:0.f),titleH,marks,true,-1);
+    if(showAuto)text(std::wstring(ui::language?L"АВТО  ":L"AUTO  ")+numberFx(span,span<2.f?1:0)+L" dB",
+                     x2-104.f,titleY,104.f,titleH,mint,true,1);
+    {
+        const auto saved=g.Save();
+        g.SetClip(RectF(x1-1.f,y1-3.5f,x2-x1+6.f,y2-y1+7.f),CombineModeIntersect);
+        std::array<PointF,192> points;
         for(size_t i=0;i<count;i++){
-            const size_t j=(fx.deckSamples-count+i)%fx.deckTrace.size();
-            float x=right-(count-1-i)*(right-left)/float(points.size()-1);
-            points[i]={x,top+1+(float)clamp(-fx.deckTrace[j],0,dbSpan)*dy};
+            const float x=x2-(count-1-i)*(x2-x1)/float(points.size()-1);
+            const float y=y1+(float)clamp(-at(i)/span,0.,1.)*(y2-y1);
+            points[i]={x,y};
         }
-        g.SetSmoothingMode(SmoothingModeAntiAlias);
         if(count>1){
-            Pen glow(ui::buttonColor(mint,47),4.6f),trace(ui::buttonColor(mint),1.7f);
-            g.DrawLines(&glow,points.data(),(int)count);g.DrawLines(&trace,points.data(),(int)count);
+            auto trace=[&](float width,COLORREF tint,BYTE opacity){
+                Pen pen(ui::buttonColor(tint,opacity),width);pen.SetLineJoin(LineJoinRound);
+                g.DrawLines(&pen,points.data(),(int)count);
+            };
+            trace(11.f,mint,16);trace(6.f,mint,36);trace(3.2f,mint,85);
+            trace(compact?1.55f:2.f,deckMix(mint,RGB(236,255,241),.26f),255);
         }
-        if(count){auto pt=points[count-1];SolidBrush beam(ui::buttonColor(mint));g.FillEllipse(&beam,pt.X-2.2f,pt.Y-2.2f,4.4f,4.4f);}
+        if(count){
+            const auto beam=points[count-1];
+            SolidBrush aura(ui::buttonColor(mint,63)),tip(ui::buttonColor(mint));
+            g.FillEllipse(&aura,beam.X-4.f,beam.Y-4.f,8.f,8.f);
+            g.FillEllipse(&tip,beam.X-2.f,beam.Y-2.f,4.f,4.f);
+        }
+        g.Restore(saved);
     }
-    auto middle=DT_CENTER|DT_VCENTER|DT_SINGLELINE;
-    textFx(dc,gr?(ui::language?L"ПОДАВЛЕНИЕ  ·  dB":L"GAIN REDUCTION  ·  dB"):(ui::language?L"УРОВЕНЬ  ·  dBFS":L"OUTPUT  ·  dBFS"),{left,tube.top+2,right-4,top-1},mint,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
-    for(int k=0;k<=lines;k++){
-        int y=top+(bottom-top)*k/lines;
-        textFx(dc,std::to_wstring(-dbSpan*k/lines),{tube.left+3,y-9,left-3,y+9},mutedInk,DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
-    }
+    // Each column is a single measured peak. Its bright core and dim edge
+    // are facets of one LED, not fabricated left and right channel levels.
+    const float meterStart=divider+(tiny?3.f:narrow?5.f:8.f);
+    const float width=tiny?23.f:narrow?27.f:37.f;
+    const float meterEnd=meterStart+width*2.f;
+    const float spanPx=y2-y1;
+    const int steps=std::clamp(int(spanPx/5.5f),4,24);
+    const int meterLabels=spanPx>=91?5:spanPx>=54?3:spanPx>=32?2:1;
+    Pen separator(ui::buttonColor(marks,138),1.f);
+    g.DrawLine(&separator,divider,titleY+3.f,divider,y2+1.f);
     for(int j=0;j<2;j++){
-        int cx=right+(tube.right-right)*(j*2+1)/4;
-        textFx(dc,j?L"OUT":L"IN",{cx-19,tube.top+2,cx+19,top-1},deckIvory,middle);
-        const int steps=std::max(6,(bottom-top)/5),span=w>605?11:8;
-        float value=j?db:input;
-        for(int i=0;i<steps;i++){
-            int y=bottom-i*(bottom-top)/steps;
-            float limit=-60+60.f*i/steps;
-            COLORREF hot=limit>-4?RGB(253,95,58):limit>-12?deckIvory:mint;
-            fillFx(dc,{cx-span,y-(bottom-top)/steps+1,cx+span,y},value>limit?hot:deckMix(RGB(4,13,16),mint,.13f));
+        const float cx=meterStart+width*(j+.5f);
+        const float half=tiny?5.f:narrow?6.5f:9.f;
+        text(j?L"OUT":L"IN",cx-width*.5f,titleY,width,titleH,marks,true,0);
+        const float level=j?output:input;
+        const float active=(float)clamp((level+60.f)/60.f,0.,1.);
+        const float x=cx-half;
+        SolidBrush trough(ui::buttonColor(RGB(2,7,10))),off(ui::buttonColor(deckMix(glass,mint,.105f)));
+        g.FillRectangle(&trough,x-2.f,y1-1.f,half*2.f+4.f,spanPx+2.f);
+        if(active>0){
+            LinearGradientBrush glow(PointF(cx,y2),PointF(cx,y2-spanPx*active-1.f),
+                ui::buttonColor(mint,29),ui::buttonColor(mint,5));
+            g.FillRectangle(&glow,x-3.f,y2-spanPx*active,half*2+6.f,spanPx*active);
         }
+        for(int i=0;i<steps;i++){
+            const float top=std::round(y2-spanPx*(i+1)/steps),bottom=std::round(y2-spanPx*i/steps)-1.f;
+            const float lit=(float)clamp(active*steps-i,0.,1.);
+            const COLORREF light=i==steps-1&&level>=0?RGB(255,97,53):i>=steps*.9f?deckIvory:mint;
+            g.FillRectangle(&off,x,top,half*2,bottom-top);
+            if(lit<=0)continue;
+            const float y=bottom-lit*(bottom-top);
+            SolidBrush bar(ui::buttonColor(light,225)),shine(ui::buttonColor(RGB(231,255,248),102));
+            g.FillRectangle(&bar,x,y,half*2,bottom-y);
+            g.FillRectangle(&shine,x+1.f,y,half*.48f,bottom-y);
+        }
+    }
+    if(!tiny)for(int k=0;k<=meterLabels;k++){
+        float y=y1+spanPx*k/meterLabels;
+        g.DrawLine(&tick,meterEnd-2.f,y,meterEnd+2.f,y);
+        text(std::to_wstring(-60*k/meterLabels),meterEnd+7.f,y-8.f,w-X-meterEnd-13.f,16.f,marks,false,-1);
     }
 }

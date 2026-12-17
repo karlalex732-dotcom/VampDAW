@@ -42,7 +42,7 @@ inside that runtime. System Python is unchanged. Set `PLUTO_WITH_STEMS=0` when
 preparing a small importer-only runtime. Stem model downloads use the writable
 user data folder. The macOS stem worker currently uses CPU processing.
 
-The ZIP and SHA-256 checksum are in `dist/macos-arm64/`.
+The PKG installer and SHA-256 checksum are in `dist/macos-arm64/`. The installer places Pluto.app in /Applications.
 Development builds use an ad-hoc signature by default. Set `PLUTO_SIGN_IDENTITY`
 to select a signing identity. Notarization requires a separate step.
 

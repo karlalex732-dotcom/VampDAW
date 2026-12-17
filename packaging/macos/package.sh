@@ -36,8 +36,14 @@ else
 fi
 codesign --verify --strict "$app"
 out="$root/dist/macos-arm64"
-pkg="$out/Pluto-0.6.0-alpha-macos-arm64-build609.pkg"
-pkgbuild --component "$app" --install-location /Applications --version 0.6.0.609 --identifier com.karsei.pluto.pkg "$pkg"
+pkg="$out/Pluto-0.6.0-alpha-macos-arm64-build610.pkg"
+xcrun vtool -show-build "$app/Contents/MacOS/Pluto" > "$out/deployment.txt"
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  "$app/Contents/MacOS/tools/ffmpeg/bin/ffmpeg" -version > "$out/codec.txt"
+  test -x "$resources/tools/stems/python/bin/python3"
+  test -r "$resources/tools/project-import/import_project.py"
+fi
+pkgbuild --component "$app" --install-location /Applications --version 0.6.0.610 --identifier com.karsei.pluto.pkg "$pkg"
 pkgutil --payload-files "$pkg" > "$out/contents.txt"
 grep -q 'Pluto.app/Contents/MacOS/Pluto$' "$out/contents.txt"
 grep -q 'Pluto.app/Contents/Resources/pluto-realistic.icns$' "$out/contents.txt"

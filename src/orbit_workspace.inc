@@ -1,38 +1,66 @@
-    // Layout shared by the transport, inspector and floating panels.
+    // The cockpit is built from a handful of vector paths, independent of DPI.
+    void orbitFinish(Painter&p,Rect r,float radius,Color top,Color bottom,float diagonal=0){
+        if(r.w<1||r.h<1)return;
+        GraphicsPath path;
+        ui::buttonPath(path,r.f(),std::min(radius,std::min(r.w,r.h)*.5f));
+        // Cover the far corner as well. GDI+ tiles a short gradient, whereas
+        // Quartz clamps it, especially noticeable in a maximized panel.
+        const float h=r.h+2,w=r.w+2;
+        const float dx=std::min(diagonal,.62f*h*h/w);
+        const float length=(dx*w+h*h)/(dx*dx+h*h);
+        LinearGradientBrush brush(PointF(r.x-1,r.y-1),PointF(r.x-1+dx*length,r.y-1+h*length),top,bottom);
+        p.g.FillPath(&brush,&path);
+    }
+    void orbitFastener(Painter&p,float x,float y,float tilt){
+        const Color black=rgbColor(0x040608),shine=rgbColor(0xffe6c6);
+        p.circle(x,y+1,4.4f,alpha(textColor,67));
+        p.circle(x,y+.3f,4.4f,black);
+        LinearGradientBrush cap(PointF(x-2.5f,y-2.5f),PointF(x+2.7f,y+2.7f),shine,rgbColor(0x4c3025));
+        p.g.FillEllipse(&cap,x-3.f,y-3.f,6.f,6.f);
+        p.line(x-1.6f,y+tilt+.65f,x+1.6f,y-tilt+.65f,alpha(shine,160),.8f);
+        p.line(x-1.6f,y+tilt,x+1.6f,y-tilt,black,1.15f);
+        p.circle(x-1.4f,y-1.6f,.63f,shine);
+    }
     void glassCard(Painter&p,Rect r,Color accent){
         if(r.w<8||r.h<8)return;
-        // A single face and a fine warm bezel keep the cockpit treatment light.
-        const Color brass=blend(Color(255,190,133,91),muted,.22f);
-        GraphicsPath outline;
-        ui::buttonPath(outline,{r.x+.5f,r.y+.5f,r.w-1,r.h-1},13.5f);
-        SolidBrush face(panel);
-        p.g.FillPath(&face,&outline);
-        Pen edge(alpha(blend(lineColor,brass,.55f),205),1.f);
-        p.g.DrawPath(&edge,&outline);
-        const float h=std::min(86.f,r.h*.30f);
-        LinearGradientBrush light(PointF(0,r.y+1),PointF(0,r.y+h+1),alpha(accent,21),alpha(accent,0));
-        GraphicsPath path;
-        ui::buttonPath(path,{r.x+1,r.y+1,r.w-2,h},12);
-        p.g.FillPath(&light,&path);
+        const Color brass=blend(rgbColor(0xd79c70),muted,.2f);
+        const Color dark=blend(bg,rgbColor(0x030509),.78f);
+        const Color steel=blend(lineColor,textColor,.24f);
+        const float right=r.x+r.w,base=r.y+r.h;
+        // Stroke the lip instead of painting several full opaque panels.
+        GraphicsPath rim;
+        ui::buttonPath(rim,{r.x+1,r.y+1,r.w-2,r.h-2},13);
+        Pen shadow(alpha(dark,206),4.f),edge(blend(steel,brass,.17f),1.f);
+        p.g.DrawPath(&shadow,&rim);
+        p.g.DrawPath(&edge,&rim);
+        orbitFinish(p,{r.x+2,r.y+2,r.w-4,r.h-4},12,
+                    blend(panel,muted,.126f),blend(panel,raised,.23f),r.h*.14f);
+        const float h=std::min(106.f,r.h*.38f);
+        orbitFinish(p,{r.x+2,r.y+2,r.w-4,h},12,
+                    alpha(blend(textColor,accent,.23f),26),alpha(textColor,0),h*.08f);
         if(r.w>48){
-            p.line(r.x+16,r.y+1.5f,r.x+r.w-16,r.y+1.5f,alpha(brass,110));
-            p.line(r.x+16,r.y+r.h-1.5f,r.x+r.w-16,r.y+r.h-1.5f,alpha(brass,84));
+            p.line(r.x+15,r.y+2.5f,right-15,r.y+2.5f,alpha(textColor,97));
+            p.line(r.x+18,r.y+3.5f,r.x+r.w*.46f,r.y+3.5f,alpha(textColor,42));
+            p.line(r.x+16,base-1.5f,right-16,base-1.5f,alpha(brass,164));
+            p.line(r.x+2.5f,r.y+14,r.x+2.5f,base-14,alpha(steel,92));
+            p.line(right-2.5f,r.y+14,right-2.5f,base-14,alpha(dark,170));
         }
-        if(r.w>=200&&r.h>=120){
-            SolidBrush metal(blend(panel,brass,.52f));
-            auto screw=[&](float x,float y){
-                p.g.FillEllipse(&metal,x-2.f,y-2.f,4.f,4.f);
-                p.line(x-1.f,y+.7f,x+1.f,y-.7f,alpha(bg,205),.7f);
-            };
-            screw(r.x+7.f,r.y+8);screw(r.x+r.w-7.f,r.y+8);
-            screw(r.x+7.f,r.y+r.h-8);screw(r.x+r.w-7.f,r.y+r.h-8);
+        if(r.w>=175&&r.h>=120){
+            orbitFastener(p,r.x+7,r.y+8,1.1f);orbitFastener(p,right-7,r.y+8,-.7f);
+            orbitFastener(p,r.x+8,base-8,-1.2f);orbitFastener(p,right-8,base-8,.85f);
         }
     }
     void orbitBrand(Painter&p,float y){
-        float cx=39,radius=transportCompact?15.f:19.f;
+        const float cx=40,radius=transportCompact?15.f:22.f;
+        const float h=transportHeight()+4,top=y-h*.5f;
+        p.fill({8,top,176,h},blend(bg,rgbColor(0x010509),.62f),10);
+        orbitFinish(p,{9.5f,top+1.5f,173,h-3},9,blend(panel,muted,.11f),blend(panel,bg,.58f),h*.34f);
+        p.line(18,top+1.5f,174,top+1.5f,alpha(muted,96));
+        p.line(18,top+h-1,174,top+h-1,alpha(lineColor,210));
+        p.circle(cx+1,y+2,radius,alpha(bg,173));
         auto state=p.g.Save();
         p.g.TranslateTransform(cx,y);p.g.RotateTransform(-21.f);
-        Pen orbit(alpha(crimson,116),.92f);
+        Pen orbit(alpha(crimson,184),.92f);
         p.g.DrawEllipse(&orbit,-radius*1.50f,-radius*.57f,3*radius,1.14f*radius);
         p.circle(radius*1.43f,-radius*.17f,1.9f,crimson);
         p.g.Restore(state);
@@ -41,70 +69,83 @@
         for(wchar_t ch:std::wstring(L"PLUTO")){
             std::wstring letter(1,ch);const float size=transportCompact?17.f:19.f;
             const float wide=p.labelWidth(letter,size,true)+2;
-            p.text(letter,{x,y-15,wide,30},size,textColor,true,1,false);x+=wide+2.f;
+            p.text(letter,{x,y-15,wide,30},size,blend(textColor,rgbColor(0xffecd4),.42f),true,1,false);x+=wide+2.f;
         }
     }
     void inspectorDetails(Painter&p,float x,float w,Color c,bool master){
         auto&t=channel(selected);
         auto title=master?d(L"OUTPUT",L"ВЫХОД"):t.bus?d(L"BUS ",L"ШИНА "):d(L"TRACK ",L"ДОРОЖКА ");
         if(!master)title+=(selected<9?L"0":L"")+number(selected+1);
-        // A tiny orbit mark and two live level rails fit the existing header.
-        p.circle(x+16,160,3,c);
-        p.line(x+12,161.5f,x+20,158.5f,alpha(blend(c,textColor,.35f),160),.8f);
-        p.text(title,{x+25,149,w-90,22},10,blend(c,textColor,.32f),true,0,false);
-        if(w>140){
-            const float levels[]={master?engine.masterPeakL.load():engine.peaksL[selected].load(),
-                                  master?engine.masterPeakR.load():engine.peaksR[selected].load()};
+        // Leave the right-hand header clear for the expand and close buttons.
+        p.circle(x+16,160,5.6f,alpha(c,36));
+        p.circle(x+16,160,3.8f,bg);
+        p.circle(x+16,160,3.f,c);
+        p.circle(x+15.2f,159,.94f,alpha(textColor,194));
+        p.text(title,{x+25,149,w-90,22},10,blend(c,textColor,.54f),true,0,false);
+        const float rail=std::min(40.f,w-105.f-p.labelWidth(title,10,true));
+        if(!master&&rail>=24){
+            const float levels[]={engine.peaksL[selected].load(),engine.peaksR[selected].load()};
             for(int ch=0;ch<2;ch++){
-                const float y=155.f+ch*5.f,db=mixerDb(levels[ch]);
-                const float width=38.f*mixerMeterPosition(db);
-                p.fill({x+w-57,y,38,2},alpha(lineColor,200));
-                if(width>0)p.fill({x+w-57,y,width,2},mixerSignalColor(db));
+                const float y=157.f+ch*4.f,db=mixerDb(levels[ch]),start=x+w-70.f-rail;
+                p.fill({start,y,rail,2},alpha(bg,138));
+                p.fill({start,y,rail*mixerMeterPosition(db),2},mixerSignalColor(db));
             }
         }
-        const Color brass=blend(Color(255,190,133,91),muted,.22f);
+        const Color brass=blend(rgbColor(0xd9a276),muted,.26f);
         for(float y:{211.f,315.f,430.f,height-141}){
-            p.line(x+14,y,x+w-14,y,alpha(blend(lineColor,brass,.20f),152));
-            if(w>100)p.line(x+14,y,x+40,y,alpha(brass,112));
+            p.line(x+14,y+1,x+w-14,y+1,alpha(bg,221));
+            p.line(x+14,y,x+w-14,y,y==211.f?alpha(brass,204):alpha(muted,125));
         }
-        p.fill({x+11,438,w-22,31},blend(bg,panel,.45f),6);
+        orbitFinish(p,{x+11,435,w-22,34},7,blend(muted,panel,.37f),blend(brass,panel,.46f));
+        p.fill({x+12,436,w-24,32},blend(bg,panel,.27f),6);
         if(!master)return;
-        // The master has no instrument. Use the same slot for its post-pan stereo signal.
         p.text(d(L"Output level",L"Уровень выхода"),{x+13,218,w-26,17},12,muted,false,0,false);
         for(int ch=0;ch<2;ch++){
             float y=240+ch*17.f,db=meterDisplay[MasterChannel][ch];
             p.text(ch?L"R":L"L",{x+13,y,16,16},11,muted,false,0,false);
-            p.fill({x+30,y+6,w-96,4},lineColor,2);
-            if(db> -60)p.fill({x+30,y+6,(w-96)*mixerMeterPosition(db),4},mixerSignalColor(db),2);
+            orbitLevel(p,x+30,y+6,w-96,db);
             p.text(db<=-90.f?L"−∞":number(db,1),{x+w-63,y,49,16},11,textColor,true,2,false);
         }
     }
+    void orbitLevel(Painter&p,float x,float y,float width,float db){
+        if(width<4)return;
+        const float end=width*mixerMeterPosition(db);
+        const float warn=width*mixerMeterPosition(-6),clip=width*mixerMeterPosition(0);
+        const Color mint=blend(mixerSignalColor(-18),crimson,.31f);
+        p.fill({x,y,width,4},blend(bg,mint,.17f));
+        if(end>0){
+            p.fill({x,y-1,std::min(end,warn),6},alpha(mint,38));
+            p.fill({x,y,std::min(end,warn),4},mint);
+            if(end>warn)p.fill({x+warn,y,std::min(end,clip)-warn,4},mixerSignalColor(-6));
+            if(end>=clip)p.fill({x+clip-1,y,end-clip+1,4},mixerSignalColor(0));
+            p.line(x,y+1,x+end,y+1,alpha(textColor,91),.8f);
+        }
+        for(float f:{.33f,.5f,.72f,.85f})
+            p.line(x+width*f,y,x+width*f,y+4,alpha(bg,202));
+    }
     void transportMeters(Painter&p,Rect r){
         smoothMixerMeter(MasterChannel);
+        if(r.w<67)return;
         const auto& level=meterDisplay[MasterChannel];
         const float high=std::max(level[0],level[1]);
         const float inner=r.w-60;
-
-        for(int ch=0;ch<2;ch++){
-            float y=r.y+r.h*.5f+(ch?2:-6),x=r.x+9;
-            float w=inner*mixerMeterPosition(level[ch]);
-            p.fill({x,y,inner,4},blend(lineColor,panel,.37f),2);
-            float warn=inner*mixerMeterPosition(-6),clip=inner*mixerMeterPosition(0);
-            if(w>0)p.fill({x,y,std::min(w,warn),4},crimson,1);
-            if(w>warn)p.fill({x+warn,y,w-warn,4},mixerSignalColor(-6));
-            if(w>=clip)p.fill({x+clip-3,y,3,4},mixerSignalColor(0));
-            for(float frac:{.25f,.5f,.75f})p.line(x+inner*frac,y,x+inner*frac,y+4,alpha(bg,159));
-        }
-        p.text(high<=-90.f?L"−∞":number(high,1),{r.x+inner+12,r.y,44,r.h},12,high>=-6?mixerSignalColor(high):muted,true,1,false);
+        const Color glass=blend(bg,rgbColor(0x01110f),.59f);
+        orbitFinish(p,{r.x+4,r.y+4,r.w-8,r.h-8},5,blend(glass,muted,.14f),glass,r.h*.33f);
+        p.line(r.x+10,r.y+r.h-4,r.x+r.w-10,r.y+r.h-4,alpha(muted,69));
+        for(int ch=0;ch<2;ch++)orbitLevel(p,r.x+10,r.y+r.h*.5f+(ch?2:-6),inner,level[ch]);
+        p.text(high<=-90.f?L"−∞":number(high,1),{r.x+inner+12,r.y,44,r.h},12,blend(mixerSignalColor(high),textColor,.24f),true,1,false);
         addHit(Select,r,MasterChannel);
     }
     void quickButton(Painter&p,Rect r){
-        auto state=buttonState(r);auto tone=blend(muted,textColor,.25f+.75f*state.hover);
-        p.fill(r,blend(lineColor,crimson,.12f*state.hover),9);
-        p.fill({r.x+1,r.y+1,r.w-2,r.h-2},blend(bg,raised,.43f+.4f*state.hover),8);
+        auto state=buttonState(r);auto tone=blend(muted,textColor,.63f+.37f*state.hover);
+        p.fill({r.x,r.y+2,r.w,r.h},alpha(bg,226),9);
+        orbitFinish(p,r,9,blend(muted,crimson,state.hover),blend(rgbColor(0xc58b61),crimson,state.hover));
+        p.fill({r.x+1,r.y+1,r.w-2,r.h-2},bg,8);
+        orbitFinish(p,{r.x+2,r.y+2,r.w-4,r.h-4},7,blend(raised,muted,.16f),blend(panel,crimson,.09f*state.hover),r.h*.35f);
         ui::drawPreviewIcon(p.g,{r.x+5,r.y,26,r.h},ui::ButtonIcon::Search,RGB(tone.GetR(),tone.GetG(),tone.GetB()),16);
         p.text(d(L"Find",L"Найти"),{r.x+34,r.y,r.w-95,r.h},12,tone,false,0,false);
-        p.fill({r.x+r.w-58,r.y+5,51,r.h-10},alpha(lineColor,130),5);
+        p.fill({r.x+r.w-58,r.y+6,51,r.h-10},bg,5);
+        orbitFinish(p,{r.x+r.w-58,r.y+5,51,r.h-10},5,blend(raised,muted,.36f),raised);
         p.text(ui::displayKeys(L"Ctrl+K"),{r.x+r.w-58,r.y+1,51,r.h-2},10,textColor,true,1,false);
         addHit(QuickFind,r);
     }

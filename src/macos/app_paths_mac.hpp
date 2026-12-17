@@ -12,7 +12,16 @@ inline fs::path executableDirectory(){char path[8192]{};uint32_t count=sizeof pa
 struct AppPaths{
     fs::path binaries,data,state;bool installed=true;
     static AppPaths resolve(const fs::path&executable,const fs::path&documents,const fs::path&local,bool installedMode){AppPaths out;out.binaries=executable;out.installed=installedMode;out.data=installedMode?documents/"Pluto":executable;out.state=installedMode?local/"Pluto":out.data/"projects";return out;}
-    static AppPaths current(){auto out=resolve(executableDirectory(),knownDirectory(FOLDERID_Documents),knownDirectory(FOLDERID_LocalAppData),true);return out;}
+    static AppPaths current(){
+        auto out=resolve(executableDirectory(),knownDirectory(FOLDERID_Documents),knownDirectory(FOLDERID_LocalAppData),true);
+        // Decide before App derives its project, recording and recovery filenames.
+        std::error_code ec;
+        for(const auto& part:{"projects/assets","renders","User Sounds","User Plugins"}){
+            fs::create_directories(out.data/part,ec);
+            if(ec){out.data=out.state/"Workspace";break;}
+        }
+        return out;
+    }
     void prepare()const{
         for(auto&p:{data/"projects/assets",data/"renders",data/"User Sounds",data/"User Plugins",state,state/"work/catalog",state/"logs"})
             fs::create_directories(p);

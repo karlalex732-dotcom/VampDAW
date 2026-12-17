@@ -88,7 +88,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Pluto-Flight-Deck-609-Apple-Silicon
+          name: Pluto-Flight-Deck-610-Apple-Silicon
           if-no-files-found: warn
           retention-days: 7
           path: |

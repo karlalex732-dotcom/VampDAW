@@ -55,7 +55,7 @@ void drawControlFace(NSView* view, NSRect bounds, NSString* title, bool enabled,
             Gdiplus::SolidBrush field(buttonColor(palette.field));
             graphics.FillPath(&field, &path);
         }
-        drawButtonChrome(graphics, face, palette, state);
+        if (!check) drawButtonChrome(graphics, face, palette, state);
         if (popup && !state.focus && width>24 && height>12) {
             Gdiplus::Pen rim(buttonColor(buttonMix(palette.field,palette.text,.16f)));
             graphics.DrawLine(&rim,8.f,2.f,width-8.f,2.f);
