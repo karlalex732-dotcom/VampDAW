@@ -1,5 +1,5 @@
 #define AppVersion "0.6.0-alpha"
-#define AppNumericVersion "0.6.0.610"
+#define AppNumericVersion "0.6.0.611"
 #ifndef Stage
   #define Stage "..\build\installer-stage"
 #endif
@@ -8,7 +8,7 @@
 AppId={{7BBDD913-F06B-47DC-9F60-C167E33D348C}
 AppName=Pluto
 AppVersion={#AppVersion}
-AppVerName=Pluto Alpha 0.6.0 · 610
+AppVerName=Pluto Alpha 0.6.0 · 611
 AppPublisher=Karsei
 VersionInfoCompany=Karsei
 VersionInfoVersion={#AppNumericVersion}
@@ -122,7 +122,7 @@ begin
     exit;
   end;
   if GetVersionNumbers(ExpandConstant('{app}\Pluto.exe'), MS, LS) then
-    if (MS > 6) or ((MS = 6) and (LS > 610)) then
+    if (MS > 6) or ((MS = 6) and (LS > 611)) then
       Result := ExpandConstant('{cm:OlderInstaller}');
 end;
 

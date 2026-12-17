@@ -27,31 +27,34 @@ void orbitDial(HDC dc,RECT bounds,double normalized,COLORREF accentColor,bool bi
     auto disc=[&](Brush& b,float r,float dy=0){g.FillEllipse(&b,cx-R*r,cy-R*r+dy,R*r*2,R*r*2);};
     auto ring=[&](Color color,float radius,float thickness){Pen line(color,thickness);g.DrawEllipse(&line,cx-R*radius,cy-R*radius,2*R*radius,2*R*radius);};
     const auto signal=ui::buttonColor(accentColor);
-    Pen mainMarks(ui::buttonColor(deckIvory,223),1.2f),subMarks(ui::buttonColor(ink,140),.85f),lit(signal,1.65f);
-    const int steps=R>33?40:20;
+    Pen mainMarks(ui::buttonColor(deckIvory,245),1.55f),subMarks(ui::buttonColor(ink,210),1.05f),lit(signal,1.65f);
+    const int steps=20;
     for(int k=0;k<=steps;k++){
         float v=float(k)/steps;bool big=k%(steps/10)==0;
         bool on=bipolar?(v>=std::min(t,.5f)&&v<=std::max(t,.5f)):v<=t;
         g.DrawLine(on&&hot?&lit:big?&mainMarks:&subMarks,radial(v,big?.805f:.865f),radial(v,big?.997f:.95f));
     }
-    SolidBrush shadow(Color(174,1,3,7));disc(shadow,.805f,R*.072f);
+    SolidBrush contact(Color(55,0,1,3)),shadow(Color(213,1,3,7));
+    disc(contact,.85f,R*.105f);disc(contact,.828f,R*.115f);disc(shadow,.78f,R*.11f);
+    ring(Color(255,195,191,172),.803f,1.15f);
     LinearGradientBrush bevel(PointF(cx,cy-R),PointF(cx,cy+R),Color(255,180,167,150),Color(255,33,26,23));disc(bevel,.79f);
     SolidBrush outer(Color(255,14,16,19));disc(outer,.756f);
-    LinearGradientBrush grip(PointF(cx-R*.55f,cy-R*.84f),PointF(cx+R*.3f,cy+R*.82f),Color(255,83,86,87),Color(255,14,15,17));
+    LinearGradientBrush grip(PointF(cx-R*.55f,cy-R*.84f),PointF(cx+R*.3f,cy+R*.82f),Color(255,99,97,90),Color(255,27,22,19));
     disc(grip,.72f);
-    Pen slot(Color(175,4,7,10),std::max(1.25f,R*.067f)),shine(Color(92,191,191,175),.8f);
-    for(int k=0;k<24;k++){
-        const float u=k/18.f;
+    Pen slot(Color(175,4,7,10),std::max(1.25f,R*.10f)),shine(Color(122,201,187,172),1.25f);
+    for(int k=0;k<16;k++){
+        const float u=k/12.f;
         g.DrawLine(&slot,radial(u,.55f),radial(u,.735f));
-        if(R>30)g.DrawLine(&shine,radial(u+.011f,.60f),radial(u+.011f,.7f));
+        if(R>30)g.DrawLine(&shine,radial(u+.019f,.569f),radial(u+.019f,.708f));
     }
-    ring(Color(255,12,10,9),.561f,R*.077f);
+    ring(Color(255,12,10,9),.555f,R*.089f);
+    ring(Color(166,164,145,124),.567f,1.25f);
     LinearGradientBrush ivory(PointF(cx-R*.38f,cy-R*.48f),PointF(cx+R*.41f,cy+R*.51f),
-        Color(255,255,242,215),Color(255,164,143,118));disc(ivory,.535f);
-    ring(Color(255,255,238,208),.515f,1.2f);ring(Color(130,113,89,61),.476f,.65f);
+        Color(255,255,242,215),Color(255,164,143,118));disc(ivory,.512f);
+    ring(Color(255,255,238,208),.497f,1.6f);ring(Color(126,113,89,61),.46f,.65f);
     if(hot)ring(signal,.78f,1.5f);
     Pen indexShadow(Color(225,91,46,22),std::max(3.2f,R*.148f));
-    Pen pointer(ui::buttonColor(deckOrange),std::max(2.f,R*.092f));
+    Pen pointer(ui::buttonColor(deckOrange),std::max(2.f,R*.096f));
     g.DrawLine(&indexShadow,radial(t,.12f),radial(t,.75f));
     g.DrawLine(&pointer,radial(t,.14f),radial(t,.75f));
     if(bipolar){Pen neutral(signal,1.6f);g.DrawLine(&neutral,radial(.5f,.79f),radial(.5f,.995f));}
@@ -68,14 +71,20 @@ std::wstring deckValue(const NativeParameter&s,double value){
 void deckKey(HDC dc,RECT box,bool on,COLORREF color){
     deckPlate(dc,box,RGB(8,12,17),RGB(35,39,43),RGB(9,10,13),5);
     RECT face{box.left+3,box.top+3+(on?1:0),box.right-3,box.bottom-4};
-    auto base=on?color:deckMix(panelColor,ink,.12f);
-    deckPlate(dc,face,deckMix(base,ink,on?.24f:.09f),deckMix(base,RGB(0,0,0),on?.11f:.32f),deckMix(base,deckIvory,.4f),4);
+    auto base=on?color:deckMix(panelColor,RGB(12,14,16),.52f);
+    RECT side=face;side.top+=2;side.bottom+=3;
+    deckPlate(dc,side,RGB(9,8,7),deckMix(base,RGB(57,26,10),.69f),RGB(5,6,9),4);
+    deckPlate(dc,face,deckMix(base,deckIvory,on?.34f:.12f),deckMix(base,RGB(5,6,7),on?.16f:.47f),deckMix(base,deckIvory,.58f),4);
+    if(face.right-face.left>14){
+        fillFx(dc,{face.left+4,face.top+1,face.right-4,face.top+2},deckMix(base,RGB(255,249,230),on?.81f:.48f));
+        fillFx(dc,{face.left+4,face.bottom-2,face.right-4,face.bottom-1},deckMix(base,deckCopper,.49f));
+    }
 }
 // Single-pass, deterministic fine enamel. Only the small reusable grain tile is allocated.
 void flightEnamel(HDC dc,int w,int h){
     using namespace Gdiplus;
     constexpr int size=256;
-    static const auto grain=[]{
+    static auto grain=[]{
         std::array<unsigned int,size*size> data{};
         unsigned seed=0x6ab351u;
         for(auto&v:data){
@@ -85,12 +94,16 @@ void flightEnamel(HDC dc,int w,int h){
         }
         return data;
     }();
-    Bitmap tile(size,size,size*4,PixelFormat32bppPARGB,(BYTE*)grain.data());
+    Bitmap tile(size,size,size*4,PixelFormat32bppPARGB,reinterpret_cast<BYTE*>(grain.data()));
     Graphics g(dc);
+#ifdef __APPLE__
+    g.TileEnamel(&tile,RectF(4.f,4.f,float(w-8),float(h-8)));
+#else
     for(int y=4;y<h-4;y+=size)for(int x=4;x<w-4;x+=size){
         float width=(float)std::min(w-4-x,size),height=(float)std::min(h-4-y,size);
         g.DrawImage(&tile,RectF((float)x,(float)y,width,height),0,0,width,height,UnitPixel);
     }
+#endif
 }
 void deckParameter(NativeEffect&fx,HDC dc,int index,RECT r,bool hot){
     auto&s=fx.spec().parameters[index];double normalized=fx.values[index].load(),value=s.value(normalized);
@@ -101,7 +114,7 @@ void deckParameter(NativeEffect&fx,HDC dc,int index,RECT r,bool hot){
         // Secondary compressor controls use the same drag, wheel and numeric hit area.
         const bool on=binary&&value>.5;
         auto name=index==5?L"SC":index==4?L"MAKEUP":L"KNEE";
-        auto keyColor=on?deckOrange:index==4?deckIvory:accent;
+        auto keyColor=on?deckOrange:index==4?deckIvory:deckMix(accent,deckIvory,.37f);
         RECT key{r.left,r.top,r.left+std::min(94,w/2),r.bottom};
         deckKey(dc,key,!binary||on,keyColor);
         textFx(dc,name,key,binary&&!on?deckIvory:RGB(14,22,29),DT_CENTER|DT_VCENTER|DT_SINGLELINE);
@@ -111,7 +124,10 @@ void deckParameter(NativeEffect&fx,HDC dc,int index,RECT r,bool hot){
         return;
     }
     if(hot)deckPlate(dc,r,deckMix(panelColor,accent,.11f),background,deckMix(accent,background,.49f),7);
-    else fillFx(dc,{r.right-1,r.top+9,r.right,r.bottom-7},deckMix(ui::nativePalette.line,deckCopper,.26f));
+    else {
+        fillFx(dc,{r.right-1,r.top+11,r.right,r.bottom-8},RGB(5,11,15));
+        fillFx(dc,{r.right,r.top+12,r.right+1,r.bottom-9},deckMix(deckCopper,ink,.14f));
+    }
     bool switched=s.stepped&&s.low==0&&s.high==1;
     bool ticks=w>=128&&h>=146&&!switched;
     int side=std::max(30,std::min({h-(ticks?79:55),w-(ticks?51:8),114}));
@@ -124,7 +140,7 @@ void deckParameter(NativeEffect&fx,HDC dc,int index,RECT r,bool hot){
     }else{
         orbitDial(dc,{cx-side/2,cy-side/2,cx+side/2,cy+side/2},normalized,accent,s.low<0&&s.high>0&&std::abs(s.low+s.high)<.001,hot);
         if(ticks){
-            auto scaleFont=CreateFontW(14,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);
+            auto scaleFont=CreateFontW(16,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);
             auto old=SelectObject(dc,scaleFont);
             for(int k=0;k<=4;k++){
                 double v=s.value(k*.25);
@@ -140,18 +156,18 @@ void deckParameter(NativeEffect&fx,HDC dc,int index,RECT r,bool hot){
             SelectObject(dc,old);DeleteObject(scaleFont);
         }
     }
-    int nw=std::min(70,(w-8)/2);
+    int nw=std::min(fx.kind>=3&&fx.kind<=5?57:70,(w-8)/2);
     RECT name{cx-nw,r.bottom-54,cx+nw,r.bottom-31};
     auto caption=wide(s.name);
     if(fx.kind>=3&&fx.kind<=5){
         for(auto&c:caption)if(c>=L'a'&&c<=L'z')c=c-L'a'+L'A';
     }else if(s.name=="External sidechain")caption=ui::language?L"Сайдчейн":L"Sidechain";
-    deckPlate(dc,name,deckMix(panelColor,ink,.12f),RGB(7,12,16),deckMix(background,ink,.28f),4);
+    deckPlate(dc,name,RGB(43,47,51),RGB(6,9,12),deckMix(background,deckIvory,.36f),4);
     textFx(dc,caption,name,hot?ink:deckIvory,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
-    int cw=std::min(58,(w-8)/2);
+    int cw=std::min(fx.kind>=3&&fx.kind<=5?50:58,(w-8)/2);
     RECT number{cx-cw,r.bottom-30,cx+cw,r.bottom-2};
     deckPlate(dc,number,RGB(2,11,15),RGB(10,25,29),hot?accent:deckMix(ui::nativePalette.line,deckIvory,.4f),4);
-    auto displayFont=CreateFontW(20,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);
+    auto displayFont=CreateFontW(21,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);
     auto savedFont=SelectObject(dc,displayFont);
     textFx(dc,deckValue(s,value),number,switched&&value>.5?deckOrange:accent,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
     SelectObject(dc,savedFont);DeleteObject(displayFont);

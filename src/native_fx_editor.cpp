@@ -120,14 +120,21 @@ void NativeEffect::paint(){
 #endif
     const int w=layout.w,h=layout.h;
     fillFx(dc,{0,0,w,h},RGB(5,9,15));
-    deckPlate(dc,{1,1,w-1,h-1},deckMix(deckMix(panelColor,deckIvory,.10f),RGB(24,27,32),.40f),deckMix(background,RGB(7,12,16),.52f),deckMix(ui::nativePalette.line,deckCopper,.76f),10);
-    deckPlate(dc,{5,5,w-5,64},deckMix(panelColor,ink,.095f),background,deckMix(background,ink,.16f),7);
+    deckPlate(dc,{0,0,w,h},RGB(255,214,178),RGB(120,74,44),RGB(95,67,48),16);
+    deckPlate(dc,{2,2,w-2,h-2},RGB(153,168,174),RGB(36,41,46),RGB(35,21,16),14);
+    deckPlate(dc,{4,4,w-4,h-4},deckMix(deckMix(panelColor,deckIvory,.10f),RGB(24,27,32),.40f),deckMix(background,RGB(7,12,16),.52f),deckMix(ui::nativePalette.line,deckCopper,.76f),10);
+    deckPlate(dc,{6,6,w-6,64},deckMix(panelColor,deckIvory,.125f),deckMix(background,RGB(8,15,21),.50f),deckMix(background,ink,.16f),9);
+    if(kind!=0){
+        int bottom=layout.compressor?h-90:h-36;
+        deckPlate(dc,{11,layout.compressor?66:86,w-11,bottom+1},RGB(2,6,9),deckMix(deckCopper,ink,.38f),RGB(5,8,12),15);
+        deckPlate(dc,{12,layout.compressor?67:87,w-12,bottom},deckMix(panelColor,deckIvory,.148f),deckMix(background,RGB(19,23,26),.55f),deckMix(deckCopper,background,.49f),14);
+    }
     flightEnamel(dc,w,h);
     for(float x:{14.f,w-14.f})for(float y:{14.f,h-15.f})deckScrew(dc,x,y);
     auto font=CreateFontW(17,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);
-    auto titleFont=CreateFontW(w>700?26:w>550?20:16,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);
+    auto titleFont=CreateFontW(w>700?29:w>550?20:16,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui::InterfaceFont);
     auto oldFont=SelectObject(dc,titleFont);
-    {Gdiplus::Graphics artwork(dc);ui::drawBrandArtwork(artwork,{23,16,36,36});}
+    {Gdiplus::Graphics artwork(dc);ui::drawBrandArtwork(artwork,{21,12,43,43});}
     if(w>700){
         textFx(dc,L"PLUTO",{67,10,164,58},deckIvory);
         fillFx(dc,{165,21,166,49},deckCopper);

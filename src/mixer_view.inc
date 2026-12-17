@@ -36,15 +36,20 @@
         last=now;
         mixerPeakHold[i]=std::max({mixerPeakHold[i],raw[0],raw[1]});
     }
-    void mixerLevels(Painter&p,Rect rail,int index,bool mini,bool mono,bool chosen){
+    void mixerLevels(Painter&p,Rect rail,int index,bool mini,bool mono,bool chosen,bool wideMini){
         const float x=rail.x,sw=rail.w,top=rail.y,h=rail.h,bottom=top+h;
-        const float lane=mini?3.5f:5.f,span=lane*2+2,mx=x+sw-span-(mini?7:9);
-        const float fx=x+std::min(sw*.32f,mini?22.f:20.f);
+        const float lane=wideMini?5.f:mini?3.5f:5.f,span=lane*2+2,mx=wideMini?x+60.f:x+sw-span-(mini?7:9);
+        const float fx=x+(wideMini?37.f:std::min(sw*.32f,mini?22.f:20.f));
         const auto&track=channel(index);
         const auto&meter=meterDisplay[index];
         const float peak=mixerPeakHold[index],peakDb=mixerDb(peak);
         const Color clip=mixerSignalColor(0);
         auto yAt=[&](float db){return bottom-h*mixerMeterPosition(db);};
+        if(wideMini){
+            p.fill({x+4,top-2,74,h+4},blend(panel,rgbColor(0x08131d),.48f),3);
+            p.line(x+5,top-1,x+76,top-1,alpha(textColor,48));
+            p.line(x+5,bottom+1,x+76,bottom+1,alpha(rgbColor(0x050b10),180));
+        }
         // A restrained halo follows each smoothed meter below the warning range.
         for(int ch=0;ch<(mono?1:2);ch++){
             const float glowDb=mono?std::max(meter[0],meter[1]):meter[ch];
@@ -53,7 +58,7 @@
             if(glowDb> -60.f&&glowTop<bottom)
                 p.fill({glowLeft-.75f,glowTop,glowWidth+1.5f,bottom-glowTop},alpha(rgbColor(0x49e5cc),34));
         }
-        float previous=top-16;
+        float previous=top-16,previousLabel=top-16;
         for(float db:{0.f,-6.f,-12.f,-18.f,-24.f,-36.f,-48.f}){
             const float y=yAt(db);
             if(y-previous<(mini?7:12)||y>bottom-4)continue;
@@ -61,6 +66,10 @@
             p.line(mx-4,y,mx-1,y,db==0?textColor:blend(muted,textColor,.28f));
             if(!mini&&mx-fx>=33)
                 p.text(number(db),{fx+10,y-6,mx-fx-16,12},9,db==0?textColor:muted,false,2,false);
+            else if(wideMini&&y-previousLabel>=11){
+                p.text(number(db),{x+2,y-5,19,10},9,db==0?textColor:blend(muted,textColor,.22f),false,2,false);
+                previousLabel=y;
+            }
         }
         for(int ch=0;ch<(mono?1:2);ch++){
             float db=mono?std::max(meter[0],meter[1]):meter[ch];
@@ -97,12 +106,20 @@
         if(fy<bottom)p.fill({fx-1,fy,2,bottom-fy},alpha(accent,chosen?170:85));
         // A separate reference on the left marks unity on the linear fader.
         float unity=bottom-h/1.5f;
-        p.line(fx-14,unity,fx-8,unity,accent,1.5f);
+        if(!wideMini)p.line(fx-14,unity,fx-8,unity,accent,1.5f);
         if(!mini&&h>=50)p.text(L"0",{x+1,unity-6,fx-x-14,12},8,muted,false,1,false);
         // Keep the cap clear of the title and compact controls at either extreme.
         auto capClip=p.g.Save();
         const float capMargin=mini?4.f:5.f;
-        p.g.SetClip(Rect{fx-10,top-capMargin,20,h+2*capMargin}.f(),CombineModeIntersect);
+        p.g.SetClip(Rect{fx-13,top-capMargin,26,h+2*capMargin}.f(),CombineModeIntersect);
+        if(wideMini){
+            const auto yc=std::clamp(fy,top+3,bottom-3);
+            p.fill({fx-12,yc-7,24,14},rgbColor(0x040608),3);
+            orbitFinish(p,{fx-11,yc-6,22,12},2,rgbColor(0xffefd7),rgbColor(0x92867a));
+            p.line(fx-9,yc-5,fx+9,yc-5,rgbColor(0xfff8ea));
+            p.line(fx-10,yc,fx+10,yc,rgbColor(0x343233),1.6f);
+            p.line(fx-10,yc+1.5f,fx+10,yc+1.5f,rgbColor(0xe4d9c6),1.f);
+        }else{
         p.fill({fx-9,fy-5,18,10},rgbColor(0x080e14),2);
         p.fill({fx-8,fy-4,16,8},rgbColor(0xc9beb0),2);
         p.fill({fx-7,fy-4,14,2},rgbColor(0xf4eee2),1);
@@ -110,6 +127,7 @@
         p.line(fx-7,fy-2,fx-7,fy+2,alpha(rgbColor(0xffffff),110));
         p.line(fx+7,fy-2,fx+7,fy+2,alpha(rgbColor(0x343b3e),155));
         p.line(fx-6,fy,fx+6,fy,rgbColor(0x454746),1.2f);
+        }
         p.g.Restore(capClip);
         addHit(Volume,{fx-13,top,26,h},index,1);
         if(!mini){
@@ -207,14 +225,15 @@
             p.line(x+5,top+22,x+sw-5,top+22,alpha(accent,100));
             const auto caption=master?d(L"Master",L"Мастер"):
                 number(index+1)+L"  "+(t.vca?L"V"+number(t.vca)+L" ":L"")+pluto::wide(t.name);
-            bool compact=mini&&bottom-top<96;
-            float faderTop=top+(mini?27:224+rackHeight),faderBottom=bottom-(mini?(compact?26:50):94);
+            const bool compact=mini&&bottom-top<96;
+            const bool wideMini=mini&&!compact&&sw>=108;
+            float faderTop=top+(mini?27:224+rackHeight),faderBottom=bottom-(mini?(wideMini?30:compact?26:50):94);
             faderBottom=std::max(faderTop+1,faderBottom);
             const float fh=faderBottom-faderTop;
             // Keep the channel name clear of the fader even at maximum gain.
             const bool showDockGain=mini&&editGesture&&drag.index==index&&(drag.action==Volume||drag.action==Pan)&&mixerControl(drag);
             const auto title=showDockGain?(drag.action==Volume?mixerReadout(t.volume)+L" dB":panLabel(t.pan)):caption;
-            p.text(title,{x+4,top+3,sw-8,19},mini?10.f:11.5f,showDockGain?crimson:chosen?textColor:blend(textColor,muted,.16f),!mini,1,false);
+            p.text(title,{x+4,top+3,sw-8,19},mini&&!wideMini?10.f:11.5f,showDockGain?crimson:chosen?textColor:blend(textColor,muted,.16f),!mini,1,false);
             addHit(Select,{x+1,top+2,sw-2,20},index);
             bool mono=t.channelMode==1||(t.channelMode==0&&t.audioInput&&t.inputMode!=0);
             if(!mini){bool source=!plugins[index].empty()&&(plugins[index][0]->instrument()||plugins[index][0]->araActive());if(!master)mixerButton(p,t.bus?L"Bus / Aux":t.frozen?L"Frozen":t.audioInput?L"Audio Input":source?pluto::wide(plugins[index][0]->info.name):!t.zones.empty()?d(L"Layers ",L"Слои ")+number(t.zones.size()):t.sampler?L"Sampler":L"+ Source",{x+5,top+28,sw-10-(hasTrackSource(index)?20:0),23},MixerSource,source||t.audioInput||t.frozen||t.bus,index,accent);if(hasTrackSource(index))sourceRemoveButton(p,{x+sw-24,top+28,19,23},index);
@@ -223,7 +242,7 @@
                 if(!t.fxCollapsed&&rows){fxScroll[index]=clamp(fxScroll[index],0,std::max(0,(int)plugins[index].size()-rows));Rect area{x+5,top+164,sw-10,rackHeight};mixerFxAreas[index]=area;size_t fxHits=hits.size();auto save=p.g.Save();p.g.SetClip(area.f(),CombineModeIntersect);int count=(int)plugins[index].size();for(int row=0;row<rows+1;row++){int slot=(int)std::floor(fxScroll[index])+row;if(slot>=count)break;fxTile(p,{area.x,area.y+(float)(slot-fxScroll[index])*22,area.w-(count>rows?9:0),20},index,slot);}p.g.Restore(save);clipHits(fxHits,area);if(count>rows)navBar(p,{area.x+area.w-7,area.y,7,area.h},1000+index,fxScroll[index],count,rows,true);}
                 float ry=top+168+rackHeight;if(master)mixerButton(p,d(L"Output",L"Выход"),{x+5,ry,sw-10,21},Devices);else mixerButton(p,t.output==MasterChannel?L"→ Master":L"→ "+pluto::wide(channel(t.output).name),{x+5,ry,sw-10,21},Route,false,index);if(!master)mixerButton(p,L"Sends ▾",{x+5,ry+24,sw-10,21},SendMenu,false,index);
             }
-            mixerLevels(p,{x,faderTop,sw,fh},index,mini,mono,chosen);
+            mixerLevels(p,{x,faderTop,sw,fh},index,mini,mono,chosen,wideMini);
             if(!mini){
                 panKnob(p,{x+(sw-28)/2,bottom-70,28,28},index);
                 if(std::abs(t.pan)>=.005f){
@@ -235,7 +254,28 @@
                 mixerButton(p,t.channelMode==0?d(L"Auto",L"Авто"):mono?d(L"Mono",L"Моно"):d(L"ST",L"СТ"),{x+8+buttonW,bottom-39,buttonW,16},ChannelMode,t.channelMode!=0,index,accent,9.5f);
                 hits.back().label=d(L"Channel format · Auto / Mono / Stereo",L"Формат канала · Авто / Моно / Стерео");
             }
-            if(compact){float by=bottom-20,cell=(sw-6)/5;auto control=[&](int n){return Rect{x+3+n*cell,by,cell,17};};mixerButton(p,L"M",control(0),Mute,t.mute,index);if(!master)mixerButton(p,L"S",control(1),Solo,t.solo,index);panKnob(p,control(2),index);if(!master){mixerButton(p,L"REC",control(3),ArmAudio,t.armed,index);mixerButton(p,L"MON",control(4),MonitorAudio,t.monitor,index);}}
+            if(wideMini){
+                const float knob=std::min(36.f,sw-80);
+                const float xPan=x+sw-(sw-78)*.5f-1;
+                panKnob(p,{xPan-knob*.5f,top+27,knob,knob},index);
+                if(fh>=52){
+                    p.text(L"L",{xPan-17,top+26+knob,12,12},9,textColor,false,1,false);
+                    p.text(L"R",{xPan+5,top+26+knob,12,12},9,textColor,false,1,false);
+                }
+                const float cell=std::min(27.f,(sw-14)/4),left=x+(sw-cell*4-9)*.5f;
+                auto key=[&](int n,Action a,const wchar_t*name,bool on){
+                    Rect box{left+n*(cell+3),bottom-23,cell,19};
+                    if(!on){
+                        p.fill({box.x-1,box.y,box.w+2,box.h+1},rgbColor(0x070b0e),4);
+                        orbitFinish(p,box,3,blend(raised,textColor,.19f),rgbColor(0x10151c));
+                        p.line(box.x+3,box.y+.5f,box.x+box.w-3,box.y+.5f,alpha(textColor,148));
+                    }
+                    mixerButton(p,name,box,a,on,index);
+                };
+                key(master?3:0,Mute,L"M",t.mute);
+                if(!master){key(1,Solo,L"S",t.solo);key(2,ArmAudio,L"REC",t.armed);key(3,MonitorAudio,L"MON",t.monitor);}
+            }
+            else if(compact){float by=bottom-20,cell=(sw-6)/5;auto control=[&](int n){return Rect{x+3+n*cell,by,cell,17};};mixerButton(p,L"M",control(0),Mute,t.mute,index);if(!master)mixerButton(p,L"S",control(1),Solo,t.solo,index);panKnob(p,control(2),index);if(!master){mixerButton(p,L"REC",control(3),ArmAudio,t.armed,index);mixerButton(p,L"MON",control(4),MonitorAudio,t.monitor,index);}}
             else{if(mini){panKnob(p,{x+(sw-18)/2,bottom-43,18,18},index);if(!master){mixerButton(p,L"REC",{x+3,bottom-43,17,17},ArmAudio,t.armed,index);mixerButton(p,L"MON",{x+sw-20,bottom-43,17,17},MonitorAudio,t.monitor,index);}}float by=bottom-(mini?19:20);mixerButton(p,L"M",{x+5,by,23,mini?15.f:18.f},Mute,t.mute,index);if(!master)mixerButton(p,L"S",{x+sw-28,by,23,mini?15.f:18.f},Solo,t.solo,index);}
             p.g.Restore(stripPaint);Rect hitClip=strip;if(mini&&!master){hitClip.x=std::max(hitClip.x,work.x);hitClip.w=std::max(0.f,std::min(x+sw-1,work.x+work.w-sw)-hitClip.x);}clipHits(stripHits,hitClip);
         }if(mini)navBar(p,{work.x,height-45,work.w-sw,11},15,mixerDockScroll,std::max(mixerPageTracks,(int)project.tracks.size()),mixerPageTracks);if(!mini)mixerRouting(p,{work.x,height-59-routeHeight,work.w,routeHeight},sw);

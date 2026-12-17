@@ -51,6 +51,16 @@ public:explicit Graphics(HDC dc):context(static_cast<CGContextRef>(SWELL_GetCtxG
     void MeasureString(const wchar_t*text,int length,const Font*f,PointF at,RectF*out){auto line=textLine(text,length,f,Color(255,255,255,255));CGFloat a=0,d=0,l=0;auto w=CTLineGetTypographicBounds(line,&a,&d,&l);*out={at.X,at.Y,REAL(w),REAL(a+d+l)};CFRelease(line);}
     void MeasureString(const wchar_t*t,int n,const Font*f,PointF p,const StringFormat*,RectF*out){MeasureString(t,n,f,p,out);}
     void MeasureString(const wchar_t*t,int n,const Font*f,RectF r,const StringFormat*,RectF*out){RectF measured;MeasureString(t,n,f,PointF(r.X,r.Y),&measured);float lines=std::max(1.f,std::ceil(measured.Width/std::max(1.f,r.Width)));*out={r.X,r.Y,std::min(r.Width,measured.Width),std::min(r.Height,measured.Height*lines)};}
+    // Direction-neutral enamel can be tiled without flipping or copying partial tiles.
+    void TileEnamel(Bitmap*tile,RectF area){
+        if(!context||area.Width<=0||area.Height<=0)return;
+        auto pattern=tile->snapshot();if(!pattern)return;
+        CGContextSaveGState(context);
+        CGContextClipToRect(context,area.cg());
+        CGContextDrawTiledImage(context,CGRectMake(0,0,tile->GetWidth(),tile->GetHeight()),pattern);
+        CGContextRestoreGState(context);
+        CGImageRelease(pattern);
+    }
     void DrawImage(Bitmap*bitmap,RectF target,REAL x,REAL y,REAL w,REAL h,int,ImageAttributes*attributes=nullptr){auto full=bitmap->snapshot();if(!full)return;auto image=CGImageCreateWithImageInRect(full,CGRectMake(x,y,w,h));CGImageRelease(full);if(!image)return;CGContextSaveGState(context);if(attributes)CGContextSetAlpha(context,attributes->opacity);CGContextTranslateCTM(context,target.X,target.Y+target.Height);CGContextScaleCTM(context,1,-1);CGContextDrawImage(context,CGRectMake(0,0,target.Width,target.Height),image);CGContextRestoreGState(context);CGImageRelease(image);}
 };
 struct GdiplusStartupInput{};inline Status GdiplusStartup(ULONG_PTR*t,GdiplusStartupInput*,void*){*t=1;return Ok;}inline void GdiplusShutdown(ULONG_PTR){}

@@ -125,11 +125,16 @@
     }
     void browserEmpty(Painter&p,Rect r){
         const bool search=!browserSearch.empty(),sounds=browserTab==0,stars=browserStarsOnly&&!sounds;
+        auto emptyState=p.g.Save();
+        p.g.SetClip(r.f(),CombineModeIntersect);
         using I=ui::ButtonIcon;
         auto icon=search?I::Search:stars?I::Star:sounds?I::AudioLines:I::Plug;
         const float cx=r.x+r.w*.5f,cy=r.y+std::max(28.f,r.h*.30f);
         const auto tone=stars?rgbColor(0xffcb76):crimson;
-        p.circle(cx,cy,26,alpha(tone,20));p.circle(cx,cy,20,alpha(tone,24));
+        if(uiTheme==3){
+            p.circle(cx,cy,26,alpha(tone,42));p.circle(cx,cy,24,alpha(bg,180));
+            p.circle(cx,cy,20,alpha(tone,45));
+        }else{p.circle(cx,cy,26,alpha(tone,20));p.circle(cx,cy,20,alpha(tone,24));}
         ui::drawPreviewIcon(p.g,{cx-16,cy-16,32,32},icon,RGB(tone.GetR(),tone.GetG(),tone.GetB()),24);
         auto title=search?d(L"No matches",L"Ничего не найдено"):
             stars?d(L"No favorites yet",L"Избранное пусто"):
@@ -143,33 +148,40 @@
             catalogDone?d(L"Scan your folders",L"Обнови список"):d(L"Checking plug-ins",L"Проверяем плагины");
         p.text(title,{r.x+3,cy+32,r.w-6,19},13,textColor,true,1,false);
         p.text(detail,{r.x+3,cy+51,r.w-6,stars&&!search?34.f:20.f},11,muted,false,1,false);
-        if(cy+117>r.y+r.h)return;
-        auto w=std::min(154.f,r.w-10);
+        if(cy+117>r.y+r.h){p.g.Restore(emptyState);return;}
+        auto w=std::max(0.f,std::min(uiTheme==3?174.f:154.f,r.w-10));
         Rect b{cx-w*.5f,cy+88,w,28};
         if(search||stars||sounds||browserTab==1||catalogDone){
             auto label=search?d(L"Clear search",L"Сбросить поиск"):
                 stars?d(L"Show all",L"Показать все"):
                 sounds?d(L"Add folder",L"Добавить папку"):
                 browserTab==1?ui::translate(L"User Plugins"):d(L"Scan",L"Сканировать");
-            auto ink=buttonSurface(p,b,true);
-            p.text(label,b,12,ink,false,1,false);
+            auto ink=buttonSurface(p,b,true,uiTheme==3);
+            p.text(label,b,12,ink,uiTheme==3,1,false);
             addHit(search?BrowserClear:stars?BrowserStar:sounds?AddSoundFolder:browserTab==1?BrowserTab:RescanCatalog,
                 b,search?0:stars?1:!sounds&&browserTab==1?2:0,0,label);
         }
-        if(uiTheme==3&&auroraLimb&&r.w<=340&&r.y+r.h>cy+176){
-            float w=r.w,h=std::min(w*.315f,r.y+r.h-cy-120),y0=r.y+r.h-h;
+        if(uiTheme==3&&auroraLimb&&r.w>=40&&r.w<=340&&r.y+r.h>cy+176){
+            const float w=r.w,h=std::min(w*.39f,r.y+r.h-cy-120),y0=r.y+r.h-h;
+            p.fill({r.x,y0,w,h},rgbColor(0x080f1c),7);
+            p.fill({r.x+1,y0+1,w-2,h-2},rgbColor(0x778d99),6);
+            p.fill({r.x+2,y0+2,w-4,h-4},rgbColor(0x172636),5);
+            const float ix=r.x+4,iy=y0+4,iw=w-8,ih=h-8;
             ImageAttributes opacity;ColorMatrix m{};for(int i=0;i<5;i++)m.m[i][i]=1;
-            m.m[3][3]=.27f;opacity.SetColorMatrix(&m);
-            auto state=p.g.Save();p.g.SetClip(RectF(r.x,y0,w,h),CombineModeIntersect);
-            p.g.TranslateTransform(r.x,y0+h);p.g.RotateTransform(-90.f);
-            p.g.DrawImage(auroraLimb.get(),RectF(0,0,h,w),500,20,196,130,UnitPixel,&opacity);
+            m.m[3][3]=.88f;opacity.SetColorMatrix(&m);
+            auto state=p.g.Save();p.g.SetClip(RectF(ix,iy,iw,ih),CombineModeIntersect);
+            p.g.TranslateTransform(ix,iy+ih);p.g.RotateTransform(-90.f);
+            p.g.DrawImage(auroraLimb.get(),RectF(0,0,ih,iw),500,20,196,130,UnitPixel,&opacity);
             p.g.Restore(state);
             for(bool last:{false,true}){
-                float y1=y0+(last?h*.43f:0.f),y2=y1+h*.57f;
-                LinearGradientBrush fade(PointF(0,y1),PointF(0,y2),alpha(panel,last?0:255),alpha(panel,last?255:0));
-                p.g.FillRectangle(&fade,r.x,y1,w,y2-y1);
+                float y1=iy+(last?ih*.50f:0.f),y2=y1+ih*.50f;
+                LinearGradientBrush fade(PointF(0,y1),PointF(0,y2),alpha(panel,last?0:95),alpha(panel,last?65:0));
+                p.g.FillRectangle(&fade,ix,y1,iw,y2-y1);
             }
+            p.line(r.x+8,y0+2,r.x+w-8,y0+2,alpha(textColor,65));
+            p.line(r.x+8,y0+h-2,r.x+w-8,y0+h-2,alpha(rgbColor(0xd0a078),80));
         }
+        p.g.Restore(emptyState);
     }
     void browserPanel(Painter&p,float panelWidth){
         glassCard(p,{12,144,panelWidth-12,height-178},crimson);
@@ -181,7 +193,8 @@
 #endif
         const float x=22,w=panelWidth-32,right=x+w;
         const float step=(w+4)/count;
-        p.text(ui::translate(tabs[std::clamp(browserTab,0,count-1)]),{x+7,146,w-60,22},12,textColor,true,0,false);
+        p.text(ui::translate(tabs[std::clamp(browserTab,0,count-1)]),{x+7,146,w-60,22},uiTheme==3?13:12,textColor,true,0,false);
+        if(uiTheme==3)p.line(x+6,170,right-6,170,alpha(textColor,28));
         for(int i=0;i<count;i++)button(p,tabs[i],{x+i*step,175.f,step-4,30},BrowserTab,i==browserTab,i);
         float y=214;
         if(browserTab==3){projectTree(p,panelWidth,y);return;}

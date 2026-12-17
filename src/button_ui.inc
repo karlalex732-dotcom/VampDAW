@@ -33,14 +33,16 @@
         if(action==Play||action==Stop||(action==Record&&r.h>=28)){
             const float cx=r.x+r.w*.5f,cy=r.y+r.h*.5f,rad=std::min(r.w,r.h)*.5f-1;
             Color tone=action==Record?rgbColor(0xff7c39):action==Play?crimson:rgbColor(0xe8dac0);
-            Color base=blend(panel,tone,active?.90f:action==Play?.63f:action==Record?.41f:.21f);
+            Color base=blend(panel,tone,active?.94f:action==Play?.78f:action==Record?.51f:.24f);
             p.fill({r.x+1,r.y,r.w-2,r.h},blend(bg,rgbColor(0x000000),.67f),5);
             Rect cap{r.x+3,r.y+2+offset,r.w-6,r.h-5-offset};
             GraphicsPath capShape;ui::buttonPath(capShape,cap.f(),4.f);
             LinearGradientBrush key(PointF(0,cap.y-1),PointF(0,cap.y+cap.h+1),
                 blend(base,textColor,.16f+state.hover*.14f),blend(base,bg,state.pressed?.58f:.21f));
             p.g.FillPath(&key,&capShape);
-            Pen bevel(blend(base,tone,.57f),.95f);p.g.DrawPath(&bevel,&capShape);
+            Pen bevel(blend(base,tone,.72f),1.1f);p.g.DrawPath(&bevel,&capShape);
+            p.line(cap.x+4,cap.y+1,cap.x+cap.w-4,cap.y+1,alpha(textColor,135));
+            p.line(cap.x+4,cap.y+cap.h-1,cap.x+cap.w-4,cap.y+cap.h-1,alpha(tone,128));
             Color symbol=action==Play||active?rgbColor(0x082127):tone;
             if(action==Record)p.circle(cx,cy+offset,rad*.44f,symbol);
             else ui::drawPreviewIcon(p.g,{r.x+(action==Play&&!active?1.f:0.f),r.y+offset,r.w,r.h},actionIcon(action,index),RGB(symbol.GetR(),symbol.GetG(),symbol.GetB()),action==Play?20.f:17.f);

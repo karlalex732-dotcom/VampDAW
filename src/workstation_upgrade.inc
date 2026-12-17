@@ -51,7 +51,7 @@
         const float filled=rail.w*float(clamp(value,0,1));
         p.fill(rail,lineColor,2);
         p.fill({rail.x,rail.y,filled,3},crimson,2);
-        p.circle(rail.x+filled,rail.y+rail.h*.5f,4,textColor);
+        orbitThumb(p,rail.x+filled,rail.y+rail.h*.5f,4.6f);
         addHit(ScalarSlider,r,id);
     }
     void beginScalar(Hit h,float x,float y){drag=h;editGesture=true;SetCapture(window);moveScalar(x,y);}

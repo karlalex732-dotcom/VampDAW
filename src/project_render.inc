@@ -24,7 +24,7 @@
             ExportOptions options;options.normalize=true;options.bits=24;renderWav(*plan,output,options);
             auto rendered=readWav(output);double peak=0,energy=0;bool finite=true;
             for(size_t n=0;n<rendered->left.size();n++){float l=rendered->left[n],r=rendered->right[n];finite&=std::isfinite(l)&&std::isfinite(r);peak=std::max(peak,double(std::max(std::abs(l),std::abs(r))));energy+=double(l)*l+double(r)*r;}
-            Json report={{"renderer","Pluto 0.4.3"},{"project",utf8(fs::absolute(argv[2]).wstring())},{"output",utf8(output.wstring())},{"sample_rate",rendered->rate},{"frames",rendered->left.size()},{"tracks",project.tracks.size()},{"plugins",loaded},{"finite",finite},{"peak",peak},{"rms",std::sqrt(energy/(rendered->left.size()*2))},{"passed",finite&&energy>0}};
+            Json report={{"renderer","Pluto 0.6.0-alpha.611"},{"project",utf8(fs::absolute(argv[2]).wstring())},{"output",utf8(output.wstring())},{"sample_rate",rendered->rate},{"frames",rendered->left.size()},{"tracks",project.tracks.size()},{"plugins",loaded},{"finite",finite},{"peak",peak},{"rms",std::sqrt(energy/(rendered->left.size()*2))},{"passed",finite&&energy>0}};
             auto reportFile=output;reportFile.replace_extension(L".render.json");std::ofstream(reportFile,std::ios::binary)<<report.dump(2);
             plan.reset();for(auto&chain:rack)chain.clear();LocalFree(argv);CoUninitialize();return report["passed"]==true?0:1;
         }

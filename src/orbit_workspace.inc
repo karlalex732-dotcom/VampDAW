@@ -1,5 +1,34 @@
-    // The cockpit is built from a handful of vector paths, independent of DPI.
-    void orbitFinish(Painter&p,Rect r,float radius,Color top,Color bottom,float diagonal=0){
+    // Fine rolled grain. Premultiplied neutral light and shadow let the selected
+    // theme through. A single immutable pattern stays still while meters animate.
+    void orbitEnamel(Painter&p,Rect r){
+        if(r.w<1||r.h<1)return;
+        constexpr int side=192;
+        static auto pixels=[]{
+            std::array<uint32_t,side*side> tile{};
+            unsigned seed=0x9a83b27u;
+            auto noise=[&](){seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;return int(seed>>28)-8;};
+            for(int y=0;y<side;y++){
+                const int band=noise();int prior=noise();
+                for(int x=0;x<side;x++){
+                    const int sample=noise();
+                    const int grain=(sample*6+prior*2+band+noise()*3)/7;
+                    prior=sample;
+                    const unsigned a=unsigned(grain>0?grain:-grain*5);
+                    tile[y*side+x]=(a<<24)|(grain>0?a*0x010101u:0u);
+                }
+            }
+            return tile;
+        }();
+        Bitmap tile(side,side,side*4,PixelFormat32bppPARGB,reinterpret_cast<BYTE*>(pixels.data()));
+        if(tile.GetLastStatus()!=Ok)return;
+#ifdef __APPLE__
+        p.g.TileEnamel(&tile,r.f());
+#else
+        TextureBrush finish(&tile,WrapModeTile);
+        p.g.FillRectangle(&finish,r.f());
+#endif
+    }
+    void orbitGradient(Painter&p,Rect r,float radius,Color top,Color bottom,float diagonal=0){
         if(r.w<1||r.h<1)return;
         GraphicsPath path;
         ui::buttonPath(path,r.f(),std::min(radius,std::min(r.w,r.h)*.5f));
@@ -10,6 +39,35 @@
         const float length=(dx*w+h*h)/(dx*dx+h*h);
         LinearGradientBrush brush(PointF(r.x-1,r.y-1),PointF(r.x-1+dx*length,r.y-1+h*length),top,bottom);
         p.g.FillPath(&brush,&path);
+    }
+    void orbitFinish(Painter&p,Rect r,float radius,Color top,Color bottom,float diagonal=0){
+        if(r.w<1||r.h<1)return;
+        const bool tray=radius==8.f&&r.h==transportHeight()&&r.w>48;
+        if(tray){
+            // The compact macOS transport has only two points above the controls.
+            const float margin=std::min(7.f,std::max(0.f,r.y-1.5f));
+            const float a=r.x-3.5f,b=r.y-margin,w=r.w+7,h=r.h+2*margin;
+            const Color steel=blend(lineColor,muted,.52f);
+            p.fill({a-1,b,w+2,h+1},rgbColor(0x020407),11);
+            orbitGradient(p,{a,b,w,h},10,steel,blend(panel,rgbColor(0x080c10),.5f),h*.17f);
+            orbitGradient(p,{a+1,b+1,w-2,h-2},9,blend(raised,muted,.16f),blend(panel,bg,.62f),h*.18f);
+            p.line(a+10,b+1,a+w-10,b+1,alpha(textColor,105));
+            p.line(a+10,b+h-1,a+w-10,b+h-1,alpha(rgbColor(0xe2a273),147));
+            if(margin>5){
+                orbitEnamel(p,{a+6,b+1,w-12,h-2});
+                for(float x:{a+5.5f,a+w-5.5f}){
+                    p.circle(x,b+5,2.4f,alpha(bg,232));
+                    p.circle(x,b+4.8f,1.43f,blend(muted,rgbColor(0xd8a273),.50f));
+                    p.line(x-.8f,b+5.3f,x+.8f,b+4.3f,bg,.8f);
+                }
+            }
+        }
+        orbitGradient(p,r,radius,top,bottom,diagonal);
+        if(radius==0&&r.h>=32&&r.w>=320){
+            orbitEnamel(p,r);
+            p.line(r.x,r.y+1,r.x+r.w,r.y+1,alpha(textColor,73));
+            p.line(r.x,r.y+r.h-1,r.x+r.w,r.y+r.h-1,alpha(rgbColor(0xd29461),175));
+        }
     }
     void orbitFastener(Painter&p,float x,float y,float tilt){
         const Color black=rgbColor(0x040608),shine=rgbColor(0xffe6c6);
@@ -25,36 +83,53 @@
         if(r.w<8||r.h<8)return;
         const Color brass=blend(rgbColor(0xd79c70),muted,.2f);
         const Color dark=blend(bg,rgbColor(0x030509),.78f);
-        const Color steel=blend(lineColor,textColor,.24f);
+        const Color steel=blend(lineColor,textColor,.33f);
         const float right=r.x+r.w,base=r.y+r.h;
         // Stroke the lip instead of painting several full opaque panels.
         GraphicsPath rim;
         ui::buttonPath(rim,{r.x+1,r.y+1,r.w-2,r.h-2},13);
-        Pen shadow(alpha(dark,206),4.f),edge(blend(steel,brass,.17f),1.f);
+        Pen shadow(alpha(dark,232),5.f),edge(blend(steel,brass,.12f),1.2f);
         p.g.DrawPath(&shadow,&rim);
         p.g.DrawPath(&edge,&rim);
-        orbitFinish(p,{r.x+2,r.y+2,r.w-4,r.h-4},12,
-                    blend(panel,muted,.126f),blend(panel,raised,.23f),r.h*.14f);
-        const float h=std::min(106.f,r.h*.38f);
+        const Color enamel=blend(panel,rgbColor(0x202c38),uiTheme==3?.54f:.12f);
+        orbitGradient(p,{r.x+2,r.y+2,r.w-4,r.h-4},12,
+                    blend(enamel,dark,.24f),blend(enamel,raised,.12f),r.h*.20f);
+        const float h=std::min(147.f,r.h*.38f);
         orbitFinish(p,{r.x+2,r.y+2,r.w-4,h},12,
-                    alpha(blend(textColor,accent,.23f),26),alpha(textColor,0),h*.08f);
+                    alpha(blend(textColor,accent,.16f),30),alpha(textColor,0),h*.12f);
+        if(r.w>48&&r.h>64){
+            // Narrow inward shadows and polished return edge. Both strips are
+            // gradient-filled at their physical width, independent of panel size.
+            for(bool trailing:{false,true}){
+                const float start=trailing?right-2:r.x+2,travel=trailing?-1.f:1.f;
+                LinearGradientBrush falloff(PointF(start-travel,0),PointF(start+travel*13,0),
+                    alpha(dark,trailing?149:105),alpha(dark,0));
+                p.g.FillRectangle(&falloff,trailing?right-14:r.x+2,r.y+12,12.f,r.h-24);
+            }
+            orbitGradient(p,{r.x+4,base-32,r.w-8,29},9,alpha(dark,0),alpha(dark,117));
+            orbitEnamel(p,{r.x+5,r.y+5,r.w-10,r.h-10});
+        }
         if(r.w>48){
-            p.line(r.x+15,r.y+2.5f,right-15,r.y+2.5f,alpha(textColor,97));
+            p.line(r.x+15,r.y+2.5f,right-15,r.y+2.5f,alpha(textColor,125));
             p.line(r.x+18,r.y+3.5f,r.x+r.w*.46f,r.y+3.5f,alpha(textColor,42));
-            p.line(r.x+16,base-1.5f,right-16,base-1.5f,alpha(brass,164));
-            p.line(r.x+2.5f,r.y+14,r.x+2.5f,base-14,alpha(steel,92));
+            p.line(r.x+16,base-1.5f,right-16,base-1.5f,alpha(brass,211));
+            p.line(r.x+20,base-2.5f,r.x+r.w*.42f,base-2.5f,alpha(brass,79));
+            p.line(r.x+3.5f,r.y+14,r.x+3.5f,base-14,alpha(steel,131));
+            p.line(r.x+5.f,r.y+15,r.x+5.f,base-15,alpha(dark,170));
+            p.line(right-4.f,r.y+14,right-4.f,base-14,alpha(steel,66));
             p.line(right-2.5f,r.y+14,right-2.5f,base-14,alpha(dark,170));
         }
-        if(r.w>=175&&r.h>=120){
+        if(r.w>=150&&r.h>=120){
             orbitFastener(p,r.x+7,r.y+8,1.1f);orbitFastener(p,right-7,r.y+8,-.7f);
             orbitFastener(p,r.x+8,base-8,-1.2f);orbitFastener(p,right-8,base-8,.85f);
         }
     }
     void orbitBrand(Painter&p,float y){
-        const float cx=40,radius=transportCompact?15.f:22.f;
-        const float h=transportHeight()+4,top=y-h*.5f;
-        p.fill({8,top,176,h},blend(bg,rgbColor(0x010509),.62f),10);
-        orbitFinish(p,{9.5f,top+1.5f,173,h-3},9,blend(panel,muted,.11f),blend(panel,bg,.58f),h*.34f);
+        const float cx=42,radius=transportCompact?15.5f:25.f;
+        const float h=std::min(y*2-2,transportHeight()+(transportCompact?4:14)),top=y-h*.5f;
+        p.fill({8,top,176,h},blend(bg,rgbColor(0x010509),.79f),10);
+        orbitFinish(p,{9.5f,top+1.5f,173,h-3},9,blend(panel,muted,.14f),blend(panel,bg,.38f),h*.36f);
+        orbitEnamel(p,{12,top+3,168,h-6});
         p.line(18,top+1.5f,174,top+1.5f,alpha(muted,96));
         p.line(18,top+h-1,174,top+h-1,alpha(lineColor,210));
         p.circle(cx+1,y+2,radius,alpha(bg,173));

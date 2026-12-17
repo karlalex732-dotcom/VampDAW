@@ -47,10 +47,10 @@ void deckMonitor(NativeEffect&fx,HDC dc,RECT r){
     };
     rim(0,0,RGB(115,132,147),RGB(18,25,32),deckMix(deckCopper,black,.18f),13.f);
     rim(2,2,deckMix(steel,ink,.05f),RGB(18,30,44),RGB(8,15,24),11.f);
-    const float radius=compact?16.f:std::min(32.f,h*.195f);
-    rim(int(X)-3,int(Y)-2,RGB(8,14,18),RGB(109,126,140),RGB(5,9,13),radius+4);
-    rim(int(X)-1,int(Y),RGB(7,12,17),RGB(12,21,26),RGB(93,111,125),radius+2);
-    rim(int(X)+1,int(Y)+2,black,glass,RGB(1,6,10),radius);
+    const float radius=compact?16.f:std::min(narrow?21.f:34.f,h*.20f);
+    rim(int(X)-3,int(Y)-2,RGB(6,11,16),RGB(151,168,181),RGB(4,8,14),radius+4);
+    rim(int(X)-1,int(Y),RGB(5,9,13),RGB(47,65,79),RGB(51,67,82),radius+2);
+    rim(int(X)+2,int(Y)+3,RGB(1,7,10),glass,RGB(1,5,8),radius);
     float screwX=narrow?8.f:11.f,screwY=compact?11.f:17.f;
     for(float x:{r.left+screwX,r.right-screwX})for(float y:{r.top+screwY,r.bottom-screwY})deckScrew(dc,x,y);
 
@@ -71,27 +71,61 @@ void deckMonitor(NativeEffect&fx,HDC dc,RECT r){
         SolidBrush face(ui::buttonColor(color));
         g.DrawString(s.c_str(),-1,bold?label.get():scale.get(),RectF(x,y,width,height),&format,&face);
     };
-    // Top reflection and a soft phosphor wash behind the graph. The glass
-    // texture is fixed in device pixels and never depends on the audio rate.
+    // Prepare a small luminance falloff once. Its broad highlight has no
+    // signal information. Only the polyline below carries the measured data.
     {
-        const float y=Y+4.f,x=X+6.f,right=w-X-6.f;
-        GraphicsPath reflection;
-        reflection.AddBezier(x,y+radius*.67f,x+4.f,y,x+radius*.5f,y,x+radius,y);
-        reflection.AddLine(x+radius,y,right-radius,y);
-        reflection.AddBezier(right-radius,y,right-4.f,y,right,y+radius*.46f,right,y+radius*.68f);
-        reflection.AddLine(right,y+radius*.68f,x,y+radius*.67f);
-        reflection.CloseFigure();
-        LinearGradientBrush gloss(PointF(0.f,y),PointF(0.f,y+radius*.64f),
-            ui::buttonColor(RGB(153,195,205),40),ui::buttonColor(mint,0));
-        g.FillPath(&gloss,&reflection);
-        LinearGradientBrush bed(PointF(x1,y1-1.f),PointF(x1,y2+1.f),ui::buttonColor(mint,17),ui::buttonColor(mint,4));
-        g.FillRectangle(&bed,x1,y1,x2-x1,y2-y1);
-        Pen rimLight(ui::buttonColor(RGB(188,216,218),69),.85f);
-        g.DrawLine(&rimLight,x+radius,y+.5f,right-radius,y+.5f);
-        g.DrawLine(&rimLight,x+radius,h-Y-3.f,right-radius,h-Y-3.f);
+        constexpr int tw=320,th=72;
+        static auto phosphor=[]{
+            std::array<unsigned int,tw*th> pixels{};
+            for(int y=0;y<th;++y){
+                const float v=(y+.5f)/th;
+                const float height=std::max(0.f,1.f-std::pow((v-.49f)*2.1f,2.f));
+                for(int x=0;x<tw;++x){
+                    const float u=(x+.5f)/tw;
+                    const float lateral=std::max(0.f,1.f-std::pow((u-.5f)*2.03f,6.f));
+                    const float t=lateral*height;
+                    const unsigned alpha=(unsigned)(31.f*t+.5f);
+                    // Premultiplied sea-green light, fading completely at the lip.
+                    pixels[y*tw+x]=(alpha<<24)|((alpha/4)<<16)|(alpha<<8)|(alpha*9/10);
+                }
+            }
+            return pixels;
+        }();
+        Bitmap wash(tw,th,tw*4,PixelFormat32bppPARGB,reinterpret_cast<BYTE*>(phosphor.data()));
+        const float x=X+3.5f,y=Y+4.f,right=w-x,bottom=h-y;
+        g.DrawImage(&wash,RectF(x,y,right-x,bottom-y),0.f,0.f,float(tw),float(th),UnitPixel);
+
+        // The inner glass rolls away from the face. Keep the shadow above
+        // the centreline and let the lower, polished lip catch the light.
+        GraphicsPath upper,lower;
+        float mid=h*.5f,corner=std::min(radius,(bottom-y)*.48f);
+        upper.AddBezier(x,mid,x,y+3.f,x+corner*.45f,y,x+corner*1.7f,y);
+        upper.AddLine(x+corner*1.7f,y,right-corner*1.7f,y);
+        upper.AddBezier(right-corner*1.7f,y,right-corner*.45f,y,right,y+3.f,right,mid);
+        lower.AddBezier(x,mid,x,bottom-3.f,x+corner*.45f,bottom,x+corner*1.7f,bottom);
+        lower.AddLine(x+corner*1.7f,bottom,right-corner*1.7f,bottom);
+        lower.AddBezier(right-corner*1.7f,bottom,right-corner*.45f,bottom,right,bottom-3.f,right,mid);
+        Pen shade(ui::buttonColor(black,148),compact?4.f:7.f);
+        Pen recess(ui::buttonColor(RGB(2,7,11),206),compact?2.5f:4.f);
+        Pen glint(ui::buttonColor(RGB(166,217,221),57),.85f);
+        g.DrawPath(&shade,&upper);g.DrawPath(&recess,&lower);
+        g.DrawPath(&glint,&lower);
+        const float reflection=std::min(12.f,corner*.45f);
+        GraphicsPath reflectionBand;
+        reflectionBand.AddBezier(x+8.f,y+corner*.93f,x+12.f,y+3.f,x+corner,y+2.f,x+2*corner,y+2.f);
+        reflectionBand.AddLine(x+2*corner,y+2.f,right-2*corner,y+2.f);
+        reflectionBand.AddBezier(right-2*corner,y+2.f,right-corner,y+2.f,right-12.f,y+3.f,right-8.f,y+corner*.93f);
+        reflectionBand.CloseFigure();
+        LinearGradientBrush gloss(PointF(0.f,y+1.f),PointF(0.f,y+reflection+2.f),
+            ui::buttonColor(RGB(136,210,212),25),ui::buttonColor(mint,0));
+        // Limit the brush to a single pass on both GDI+ and Quartz.
+        const auto saved=g.Save();
+        g.SetClip(RectF(x,y+2.f,right-x,reflection),CombineModeIntersect);
+        g.FillPath(&gloss,&reflectionBand);
+        g.Restore(saved);
     }
-    Pen grid(ui::buttonColor(mint,35),.8f),major(ui::buttonColor(mint,76),.9f);
-    Pen scan(ui::buttonColor(mint,10),.7f),tick(ui::buttonColor(marks,195),1.f);
+    Pen grid(ui::buttonColor(mint,45),.8f),major(ui::buttonColor(mint,74),.9f);
+    Pen scan(ui::buttonColor(mint,7),.7f),tick(ui::buttonColor(marks,195),1.f);
     const int lines=y2-y1>=65.f?4:y2-y1>=32?2:1;
     const int cells=std::clamp(int((x2-x1)/85.f),2,12)*5;
     for(int i=1;i<=cells;i++){
@@ -118,7 +152,7 @@ void deckMonitor(NativeEffect&fx,HDC dc,RECT r){
                      x2-104.f,titleY,104.f,titleH,mint,true,1);
     {
         const auto saved=g.Save();
-        g.SetClip(RectF(x1-1.f,y1-3.5f,x2-x1+6.f,y2-y1+7.f),CombineModeIntersect);
+        g.SetClip(RectF(x1-1.f,y1-5.5f,x2-x1+6.f,y2-y1+11.f),CombineModeIntersect);
         std::array<PointF,192> points;
         for(size_t i=0;i<count;i++){
             const float x=x2-(count-1-i)*(x2-x1)/float(points.size()-1);
@@ -130,8 +164,8 @@ void deckMonitor(NativeEffect&fx,HDC dc,RECT r){
                 Pen pen(ui::buttonColor(tint,opacity),width);pen.SetLineJoin(LineJoinRound);
                 g.DrawLines(&pen,points.data(),(int)count);
             };
-            trace(11.f,mint,16);trace(6.f,mint,36);trace(3.2f,mint,85);
-            trace(compact?1.55f:2.f,deckMix(mint,RGB(236,255,241),.26f),255);
+            trace(14.f,mint,15);trace(7.5f,mint,34);trace(3.8f,mint,78);
+            trace(compact?1.65f:2.2f,deckMix(mint,RGB(216,255,239),.21f),255);
         }
         if(count){
             const auto beam=points[count-1];
