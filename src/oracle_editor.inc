@@ -2,7 +2,12 @@ namespace {
 int assistantScenario(NativeEffect&fx){return(int)fx.spec().parameters[0].value(fx.values[0].load());}
 double assistantStrength(NativeEffect&fx){return fx.spec().parameters[1].value(fx.values[1].load());}
 int assistantSeconds(NativeEffect&fx){return(int)fx.spec().parameters[2].value(fx.values[2].load());}
-void assistantPreview(NativeEffect&fx){auto previous=fx.assistantPlan;auto plan=makeAssistantPlan(assistantScenario(fx),assistantStrength(fx),previous.analyzed?&previous.analysis:nullptr);fx.assistantPlan=fx.assistantResolve?fx.assistantResolve(plan):plan;fx.assistantApplied=false;fx.assistantReport=Json::array();}
+void assistantPreview(NativeEffect&fx){
+    auto&previous=fx.assistantPlan;
+    auto plan=makeAssistantPlan(assistantScenario(fx),assistantStrength(fx),previous.analyzed?&previous.analysis:nullptr);
+    fx.assistantPlan=fx.assistantResolve?fx.assistantResolve(plan):std::move(plan);
+    fx.assistantApplied=false;fx.assistantReport=Json::array();
+}
 // Quasar's plate and hit targets share a single layout, including the scrollable rack.
 struct QuasarLayout {
     int w,h,split,rail,top=330,bottom,page,content,maxScroll;
@@ -223,7 +228,12 @@ void drawAssistant(NativeEffect&fx,HDC dc,int w,int h){
             summary+=L"   "+numberFx(entry.second,param.stepped||std::abs(entry.second)>=10?0:1)+L" "+wide(param.unit);
         }
         int cut=edge-(w>=830&&fx.assistantReport.size()?224:128);
-        textFx(dc,wide(local?nativeSpecs()[step.kind].name:step.name),{84,y+2,cut,y+29},step.bypass?quasarMuted:quasarIvory);
+        // Preserve the registered plug-in name, including ampersands and names
+        // which contain ordinary words that the UI translator would replace.
+        auto moduleName=wide(local?nativeSpecs()[step.kind].name:step.name);
+        RECT nameBounds{84,y+2,cut,y+29};
+        SetBkMode(dc,TRANSPARENT);SetTextColor(dc,step.bypass?quasarMuted:quasarIvory);
+        DrawTextW(dc,moduleName.c_str(),-1,&nameBounds,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX);
         SelectObject(dc,label);textFx(dc,summary,{cut,y+3,edge,y+29},c,DT_RIGHT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
         SelectObject(dc,body);textFx(dc,wide(step.reason),{84,y+27,edge,y+51},quasarMuted);
         if(fx.assistantAnyPlugins)quasarKey(dc,pick,qLang(L"Choose",L"Выбрать"),mouse,false,bool(fx.assistantChoose));
@@ -234,7 +244,10 @@ void drawAssistant(NativeEffect&fx,HDC dc,int w,int h){
         thumb.left+=2;thumb.right-=2;deckPlate(dc,thumb,quasarMint,RGB(56,131,129),RGB(56,131,129),3);}
     SelectObject(dc,label);
     std::wstring hint=fx.assistantStandalone?qLang(L"Apply replaces the rack. Use host Undo to restore it.",L"Применение заменит цепочку. Отмена доступна в DAW."):qLang(L"Effects are inserted after Quasar. Existing effects stay in place.",L"Эффекты добавятся после Quasar. Остальные сохранятся.");
-    if(PtInRect(&z.dial,mouse))hint=qLang(L"Drag or scroll to adjust. Right-click for an exact value. Double-click to reset.",L"Тяни или крути колесо. ПКМ для ввода числа, двойной щелчок для сброса.");
+    if(PtInRect(&z.dial,mouse)||fx.drag==1)hint=qLang(L"Drag or scroll to adjust. Right-click for an exact value. Double-click to reset.",L"Тяни или крути колесо. ПКМ для ввода числа, двойной щелчок для сброса.");
+    else if(PtInRect(&z.profile,mouse))hint=qLang(L"Scroll to switch profiles. F4 opens all 30 profiles.",L"Колесо меняет профиль. F4 открывает все 30 профилей.");
+    else if(PtInRect(&z.slider,mouse)||fx.drag==2)hint=qLang(L"Drag or use the arrow keys to set 1–30 seconds. Right-click for exact input.",L"Тяни или используй стрелки для выбора от 1 до 30 с. ПКМ для ввода числа.");
+    else if(PtInRect(&z.source,mouse)&&!fx.assistantStandalone)hint=qLang(L"Switch between Pluto only and all compatible VST2 / VST3 effects.",L"Переключайся между эффектами Pluto и всеми совместимыми VST2 / VST3.");
     textFx(dc,hint,{29,h-37,w-29,h-7},quasarMuted,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
     paintFxHover(fx,dc);SelectObject(dc,old);DeleteObject(label);DeleteObject(body);DeleteObject(bold);DeleteObject(title);
 }
@@ -352,7 +365,10 @@ LRESULT assistantWindowProc(NativeEffect&fx,HWND h,UINT message,WPARAM w,LPARAM 
         ui::messageBox(h,details.c_str(),qLang(L"Quasar  /  Suggested settings",L"Quasar  /  Параметры"),MB_OK);
     };
     switch(message){
-    case WM_CREATE:if(fx.assistantPlan.steps.empty())assistantPreview(fx);fx.drag=-1;refresh();return 0;
+    case WM_CREATE:
+        if(fx.assistantStandalone)ShowScrollBar(h,SB_VERT,FALSE);
+        if(fx.assistantPlan.steps.empty())assistantPreview(fx);
+        fx.drag=-1;refresh();return 0;
     case WM_PRINTCLIENT:drawAssistant(fx,(HDC)w,r.right,r.bottom);return 0;
     case WM_PAINT:paintAssistant(fx);return 0;
     case WM_ERASEBKGND:return 1;
@@ -435,7 +451,17 @@ LRESULT assistantWindowProc(NativeEffect&fx,HWND h,UINT message,WPARAM w,LPARAM 
                 fx.assistantStatus=fx.assistantAuto?qLang(L"Next analysis will choose a profile from the sound.",L"При следующем анализе профиль будет выбран по звуку."):qLang(L"Next analysis will keep the selected profile.",L"При следующем анализе выбранный профиль сохранится.");
             }
             if(button==2)editNumber(1);
-            if(button==3&&fx.assistantApply&&capture==0&&!fx.assistantApplied&&!fx.assistantPlan.steps.empty()){fx.assistantStatus.clear();if(fx.assistantApply&&fx.assistantApply(fx.assistantPlan)){fx.assistantApplied=true;if(fx.assistantStatus.empty())fx.assistantStatus=fx.assistantStandalone?L"Rack applied. Open each effect to review its settings.":L"Chain added. Use Undo to restore the previous rack.";}else if(fx.assistantStatus.empty())fx.assistantStatus=L"Cannot apply: check free slots, frozen track and recording state.";}
+            if(button==3&&fx.assistantApply&&!capture&&!fx.assistantApplied&&!fx.assistantPlan.steps.empty()){
+                fx.assistantStatus.clear();
+                if(fx.assistantApply(fx.assistantPlan)){
+                    fx.assistantApplied=true;
+                    if(fx.assistantStatus.empty())fx.assistantStatus=fx.assistantStandalone
+                        ?L"Rack applied. Open each effect to review its settings."
+                        :L"Chain added. Use Undo to restore the previous rack.";
+                }else if(fx.assistantStatus.empty())fx.assistantStatus=qLang(
+                    L"Cannot apply. Check track freeze and active recording or export.",
+                    L"Не удалось применить. Проверь заморозку дорожки, запись и экспорт.");
+            }
         }
         refresh();return 0;
     }
